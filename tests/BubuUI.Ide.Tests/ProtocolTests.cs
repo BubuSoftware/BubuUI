@@ -16,13 +16,16 @@ namespace BubuUI.Ide.Tests;
 public class ProtocolTests
 {
     [Theory]
-    [InlineData(false, false, false, "\n", "    ", 2, 4, true)]
-    [InlineData(false, false, false, "\r\n", "    ", 2, 4, true)]
-    [InlineData(true, false, false, "\n", "\t\t", 2, 4, false)]
-    [InlineData(true, true, false, "\r\n", "    ", 2, 4, true)]
-    [InlineData(true, true, true, "\n", "    ", 2, 4, true)]
+    [InlineData(false, false, false, "\n", "    ", 2, 4, true, false)]
+    [InlineData(false, false, false, "\r\n", "    ", 2, 4, true, false)]
+    [InlineData(true, false, false, "\n", "\t\t", 2, 4, false, false)]
+    [InlineData(true, true, false, "\r\n", "    ", 2, 4, true, false)]
+    [InlineData(true, true, true, "\n", "    ", 2, 4, true, false)]
+    // VS sends initialize directly, bypassing its custom middle layer.
+    [InlineData(true, true, true, "\r\n", "    ", 2, 4, true, true)]
+    [InlineData(true, true, true, "\n", "\t\t", 4, 4, false, true)]
     public async Task Session_DirectiveTemplatesRespectSnippetAndIndentationCapabilities(
-        bool advertise, bool snippets, bool adjust, string newline, string prefix, int indentSize, int tabSize, bool spaces)
+        bool advertise, bool snippets, bool adjust, string newline, string prefix, int indentSize, int tabSize, bool spaces, bool plainText)
     {
         const string uri = "file:///workspace/DirectiveIndent.bui";
         var text = "@namespace Demo" + newline + "@using BubuUI.Elements" + newline
@@ -44,6 +47,7 @@ public class ProtocolTests
                 },
             };
         var request = Position(uri, 3, prefix.Length + 1);
+        request["_bubuuiPlainText"] = plainText;
         request["_bubuuiFormatting"] = new JsonObject
         {
             ["tabSize"] = tabSize, ["indentSize"] = indentSize, ["insertSpaces"] = spaces,
@@ -51,6 +55,8 @@ public class ProtocolTests
         var transcript = await RunSession(Request(1, "initialize", initialization),
             Notification("initialized", new JsonObject()), DidOpen(uri, text),
             Request(2, "textDocument/completion", request));
+        snippets &= !plainText;
+        adjust &= !plainText;
         var items = transcript.Single(m => m["id"]?.ToString() == "2")["result"]!["items"]!.AsArray();
         foreach (var label in new[] { "@if", "@for", "@foreach", "@while", "@do", "@switch", "@code", "@style" })
         {
@@ -61,6 +67,10 @@ public class ProtocolTests
             else Assert.Equal(adjust ? 2 : 1, item["insertTextMode"]!.GetValue<int>());
             if (snippets) Assert.Contains("$0", insertion);
             else { Assert.DoesNotContain("$0", insertion); Assert.DoesNotContain("${", insertion); }
+            Assert.DoesNotContain(@"\n", insertion);
+            Assert.DoesNotContain(@"\t", insertion);
+            if (!snippets && label == "@for")
+                Assert.StartsWith("@for (var i = 0; i < count; i++) {", insertion);
             if (adjust)
             {
                 // VS Code/Rider can adjust this relative snippet themselves: no prefix duplication.
@@ -79,6 +89,50 @@ public class ProtocolTests
                 if (newline == "\r\n") Assert.DoesNotContain("\n", insertion.Replace("\r\n", ""));
             }
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Session_PlainTextCompletionDoesNotChangeNegotiatedCapabilities(bool explicitFalse)
+    {
+        const string uri = "file:///workspace/Directive.bui";
+        const string text = "@using BubuUI.Elements\n<StackPanel>\n    @fo\n</StackPanel>";
+        var initialization = JsonNode.Parse("""
+            {"capabilities":{"textDocument":{"completion":{"completionItem":{
+                "snippetSupport":true,"insertTextModeSupport":{"valueSet":[1,2]}
+            }}}}}
+            """)!.AsObject();
+        var plainRequest = Position(uri, 2, 7);
+        plainRequest["_bubuuiPlainText"] = true;
+        plainRequest["_bubuuiFormatting"] = new JsonObject
+        {
+            ["indentSize"] = 2, ["tabSize"] = 4, ["insertSpaces"] = true,
+        };
+        var nextRequest = Position(uri, 2, 7);
+        if (explicitFalse) nextRequest["_bubuuiPlainText"] = false;
+        var transcript = await RunSession(Request(1, "initialize", initialization),
+            Notification("initialized", new JsonObject()), DidOpen(uri, text),
+            Request(2, "textDocument/completion", Position(uri, 2, 7)),
+            Request(3, "textDocument/completion", plainRequest),
+            Request(4, "textDocument/completion", nextRequest));
+
+        JsonNode ForItem(int id) => Assert.Single(
+            transcript.Single(m => m["id"]?.ToString() == id.ToString())["result"]!["items"]!.AsArray(),
+            item => item!["label"]!.GetValue<string>() == "@for")!;
+
+        var before = ForItem(2);
+        var plain = ForItem(3);
+        var after = ForItem(4);
+        Assert.Equal(2, before["insertTextFormat"]!.GetValue<int>());
+        Assert.Equal(2, before["insertTextMode"]!.GetValue<int>());
+        Assert.Contains("${", before["textEdit"]!["newText"]!.GetValue<string>());
+        Assert.Equal(1, plain["insertTextFormat"]!.GetValue<int>());
+        Assert.Equal(1, plain["insertTextMode"]!.GetValue<int>());
+        Assert.Equal("@using BubuUI.Elements\n<StackPanel>\n    @for (var i = 0; i < count; i++) {\n      \n    }\n</StackPanel>",
+            ApplyCompletion(text, plain));
+        Assert.True(JsonNode.DeepEquals(before, after),
+            "A plain-text request must not change snippet or indentation capabilities for subsequent requests.");
     }
 
     [Fact]

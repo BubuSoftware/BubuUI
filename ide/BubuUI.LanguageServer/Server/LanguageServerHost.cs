@@ -358,19 +358,24 @@ public sealed class LanguageServerHost
         var descriptionKeys = new List<string>();
         var document = _service.Documents.TryGet(uri, out var doc) ? doc : null;
         var positions = document is null ? null : new PositionMap(document.Text);
+        // Some hosts advertise global snippet support even though this custom editor
+        // cannot expand placeholders. Its request-level constraint takes precedence.
+        var plainText = parameters?["_bubuuiPlainText"]?.GetValue<bool>() == true;
+        var snippetSupport = _snippetSupport && !plainText;
+        var adjustIndentation = _adjustCompletionIndentation && !plainText;
 
         foreach (var item in list.Items)
         {
             var insertion = item.Text;
             var snippet = item.IsSnippet;
-            if (item.CaretOffset is { } caret && !snippet && _snippetSupport)
+            if (item.CaretOffset is { } caret && !snippet && snippetSupport)
             {
                 caret = Math.Clamp(caret, 0, insertion.Length);
                 insertion = EscapeSnippet(insertion[..caret]) + "$0" + EscapeSnippet(insertion[caret..]);
                 snippet = true;
             }
-            if (snippet && !_snippetSupport) insertion = PlainSnippet(insertion);
-            if (item.IsSnippet && !_adjustCompletionIndentation && document is not null)
+            if (snippet && !snippetSupport) insertion = PlainSnippet(insertion);
+            if (item.IsSnippet && !adjustIndentation && document is not null)
                 insertion = CompletionText.IndentTemplate(document.Text,
                     (item.Replacement ?? list.Replacement).Start, insertion,
                     parameters?["_bubuuiFormatting"]);
@@ -378,12 +383,12 @@ public sealed class LanguageServerHost
             {
                 ["label"] = item.Label,
                 ["kind"] = (int)ToCompletionKind(item.Kind),
-                ["insertTextFormat"] = snippet && _snippetSupport
+                ["insertTextFormat"] = snippet && snippetSupport
                     ? (int)InsertTextFormat.Snippet
                     : (int)InsertTextFormat.PlainText,
             };
             if (_completionTextModeSupport)
-                entry["insertTextMode"] = _adjustCompletionIndentation ? 2 : 1;
+                entry["insertTextMode"] = adjustIndentation ? 2 : 1;
             if (item.Detail is not null) entry["detail"] = item.Detail;
             if (item.Documentation is not null)
                 entry["documentation"] = new JsonObject

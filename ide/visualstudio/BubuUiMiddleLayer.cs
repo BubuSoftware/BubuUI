@@ -11,7 +11,7 @@ internal sealed class BubuUiMiddleLayer : ILanguageClientMiddleLayer2<JToken>
 {
     internal JsonRpc? Rpc { get; set; }
     internal string? Workspace { get; set; }
-    internal Func<string, Task<JObject?>>? CompletionOptions { get; set; }
+    internal Func<string, JObject?>? CompletionOptions { get; set; }
     internal string CacheDirectory { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "BubuUI", "VisualStudio", "decompiled");
@@ -43,9 +43,16 @@ internal sealed class BubuUiMiddleLayer : ILanguageClientMiddleLayer2<JToken>
                 initialization["workspaceFolders"] = new JArray(new JObject { ["uri"] = root, ["name"] = Path.GetFileName(Workspace) });
             }
         }
-        if (methodName == "textDocument/completion" && methodParam is JObject request
-            && request["textDocument"]?["uri"]?.Value<string>() is string document && CompletionOptions != null)
-            request["_bubuuiFormatting"] = await CompletionOptions(document).ConfigureAwait(false);
+        if (methodName == "textDocument/completion" && methodParam is JObject request)
+        {
+            // VS sends initialize directly, bypassing this middle layer. Enforce the
+            // code-remote editor's capabilities on the completion path that it does intercept.
+            request["_bubuuiPlainText"] = true;
+            if (request["textDocument"]?["uri"]?.Value<string>() is string document && CompletionOptions != null)
+                request["_bubuuiFormatting"] = CompletionOptions(document);
+        }
+        // ILanguageClientMiddleLayer2 requires forwarding before the first await.
+        // In particular, never switch to the UI thread to read editor options here.
         var result = await sendRequest(methodParam).ConfigureAwait(false);
         if (methodName == "textDocument/definition" && result != null)
         {

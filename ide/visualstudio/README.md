@@ -4,6 +4,10 @@ Visual Studio 的 VSIX 客户端。`.bui` / `.bss` 复用仓库现有的
 `BubuUI.LanguageServer`、TextMate grammar 与 language configuration。
 模板分析和 C# 语义仍由共享服务器负责。
 
+`@for`、`@foreach`、`@if` 等指令补全在 VS 中展开为普通文本，保留默认变量名、真实换行和当前编辑器缩进，不插入 `${1:...}` / `$0` 片段标记。VS 的初始化请求不经过自定义中间层，因此客户端在每次补全请求中显式要求纯文本，服务器据此覆盖初始化时的片段能力。此次修复需要同时更新 VSIX 客户端和内置服务器；配置了 `BUBUUI_SERVER_DLL` 时，也要同步更新对应服务器。VS 当前不提供这些占位符的 Tab 跳转会话。
+
+编辑器缩进设置在视图创建、选项变化和焦点切换时缓存。补全中间层同步读取快照并立即发送请求，遵守 VS `ILanguageClientMiddleLayer2` 的同步转发约束；不能先异步切换 UI 线程再调用发送回调，否则 VS 会拒绝请求，表现为输入时完全没有补全列表。
+
 0.2.7 减少连续输入时补全排队：即时接收 VS 的取消通知，跳过已取消的待处理请求，
 并将取消信号传入正在执行的 Roslyn 补全和语义着色。文档同步仍按顺序执行。
 同时包含 0.2.6 的项目快照、增量生成和编辑器文档复用；标签/属性补全不再等待完整生成与编译诊断。
@@ -128,6 +132,15 @@ F5 启动 `/RootSuffix Exp` 实验实例。普通构建默认不自动安装插�
 不在项目 `AdditionalFiles` 中的文件遵循共享服务器的归属规则。
 
 ## 验证范围
+
+补全回归测试无需启动 Visual Studio：
+
+- `ShellTests.Completion_ForwardsBeforeReturningControlToVisualStudio` 模拟 VS 在中间层返回后关闭转发窗口，覆盖编辑器配置已缓存、尚未缓存和无配置提供者三种情况，并等待延迟返回的服务器结果。
+- `ShellTests.Completion_RequestsPlainTextWithoutInitializeOrEditorOptions` 验证初始化绕过中间层时，补全请求仍要求纯文本。
+- `ProtocolTests.Session_DirectiveTemplatesRespectSnippetAndIndentationCapabilities` 检查八种指令的占位符、真实换行、缩进和替换范围，覆盖 LF、CRLF、空格和制表符。
+- `ProtocolTests.Session_PlainTextCompletionDoesNotChangeNegotiatedCapabilities` 在同一会话中交替请求片段和纯文本补全，验证 `@fo` 的实际替换结果，以及后续请求恢复片段与缩进能力。
+
+上面的客户端测试命令和协议测试命令可单独运行这些回归。默认 `ide/package.ps1` 打包流程会执行两组测试，以及 `verify-server.ps1` 的真实进程检查；IDE 发布工作流也通过该流程执行，显式启用 `SkipTests` 时除外。单元与协议测试不能替代 VS 界面中补全列表是否弹出的交互检查。
 
 已验证：VS MSBuild 实际编译和 VSIX 打包；包内共享资产及服务器完整性；
 Windows 原生参数解析、路径探测、工作区初始化、真实 JSON-RPC 反编译导航、

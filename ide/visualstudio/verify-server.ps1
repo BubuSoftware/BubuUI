@@ -71,7 +71,10 @@ try {
     $started = $true
     $stderr = $process.StandardError.ReadToEndAsync()
     Send-Message @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{
-        rootUri = ([Uri]($workspace + '\')).AbsoluteUri; capabilities = @{}
+        rootUri = ([Uri]($workspace + '\')).AbsoluteUri
+        capabilities = @{ textDocument = @{ completion = @{ completionItem = @{
+            snippetSupport = $true; insertTextModeSupport = @{ valueSet = @(2) }
+        } } } }
     } }
     $initialized = Read-Response 1
     if (-not $initialized.capabilities.completionProvider) { throw 'Server did not advertise completion.' }
@@ -145,12 +148,47 @@ try {
     } }
     $renamedVariable = Read-Response 11
     if (-not $renamedVariable -or ($renamedVariable | ConvertTo-Json -Depth 30 -Compress) -notmatch 'ink') { throw 'Embedded variable rename failed.' }
+    # Reproduce VS's direct initialize path, then enforce the custom editor's
+    # plain-text contract via the completion middle layer's request parameters.
+    $directiveUri = ([Uri](Join-Path $workspace 'Directives.bui')).AbsoluteUri
+    $directiveText = "@namespace Smoke`r`n@using BubuUI.Elements`r`n<StackPanel>`r`n    @`r`n</StackPanel>"
+    Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
+        textDocument = @{ uri = $directiveUri; languageId = 'bubuui'; version = 1; text = $directiveText }
+    } }
+    $directiveParams = @{
+        textDocument = @{ uri = $directiveUri }; position = @{ line = 3; character = 5 }
+        _bubuuiPlainText = $true
+        _bubuuiFormatting = @{ tabSize = 4; indentSize = 2; insertSpaces = $true }
+    }
+    Send-Message @{ jsonrpc = '2.0'; id = 12; method = 'textDocument/completion'; params = $directiveParams }
+    $directives = Read-Response 12
+    foreach ($label in @('@if', '@for', '@foreach', '@while', '@do', '@switch', '@code', '@style')) {
+        $item = @($directives.items | Where-Object { $_.label -eq $label })
+        if ($item.Count -ne 1 -or $item[0].insertTextFormat -ne 1 -or $item[0].insertTextMode -ne 1) {
+            throw "Directive $label was not returned as verbatim plain text."
+        }
+        $insertion = $item[0].textEdit.newText
+        if ($insertion -match '\$\{|\$\d|\\[nt}]' -or -not $insertion.Contains("`r`n      ") -or -not $insertion.Contains("`r`n    }")) {
+            throw "Directive $label contains snippet escapes or incorrect indentation: $insertion"
+        }
+        if ($label -eq '@for' -and $insertion -cne "@for (var i = 0; i < count; i++) {`r`n      `r`n    }") {
+            throw "For-loop defaults were not expanded correctly: $insertion"
+        }
+    }
+    # The override belongs to this editor request, not the whole LSP session.
+    $directiveParams.Remove('_bubuuiPlainText')
+    Send-Message @{ jsonrpc = '2.0'; id = 13; method = 'textDocument/completion'; params = $directiveParams }
+    $snippetDirectives = Read-Response 13
+    $forSnippet = $snippetDirectives.items | Where-Object { $_.label -eq '@for' }
+    if ($forSnippet.insertTextFormat -ne 2 -or -not $forSnippet.textEdit.newText.Contains('${1:i}')) {
+        throw 'Plain-text override leaked into subsequent snippet-capable requests.'
+    }
     Send-Message @{ jsonrpc = '2.0'; id = 8; method = 'shutdown'; params = $null }
     $null = Read-Response 8
     Send-Message @{ jsonrpc = '2.0'; method = 'exit'; params = $null }
     if (-not $process.WaitForExit(5000)) { throw 'Server did not exit after shutdown.' }
     if ($process.ExitCode -ne 0) { throw "Server exited with code $($process.ExitCode)." }
-    Write-Host "Published server verified: completion, navigation, decompilation, control themes, embedded styles, variable rename, shutdown. Log: $workspace\server.log" -ForegroundColor Green
+    Write-Host "Published server verified: completion, plain-text directives, navigation, decompilation, control themes, embedded styles, variable rename, shutdown. Log: $workspace\server.log" -ForegroundColor Green
 }
 finally {
     if ($started) {

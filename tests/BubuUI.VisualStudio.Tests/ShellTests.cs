@@ -100,6 +100,56 @@ public sealed class ShellTests : IDisposable
         });
     }
 
+    [Theory]
+    [InlineData("available")]
+    [InlineData("not-captured")]
+    [InlineData("no-provider")]
+    public async Task Completion_ForwardsBeforeReturningControlToVisualStudio(string settings)
+    {
+        var middle = new BubuUiMiddleLayer
+        {
+            CompletionOptions = settings == "no-provider" ? null
+                : _ => settings == "available" ? new JObject { ["indentSize"] = 2 } : null,
+        };
+        var canForward = true;
+        var forwards = 0;
+        var response = new TaskCompletionSource<JToken?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var request = JObject.Parse("{textDocument:{uri:'file:///workspace/Demo.bui'}}");
+        var pending = middle.HandleRequestAsync("textDocument/completion", request, parameters =>
+        {
+            Assert.True(canForward, "VS closes its forwarding window as soon as HandleRequestAsync returns a Task.");
+            Assert.True(parameters["_bubuuiPlainText"]!.Value<bool>());
+            if (settings == "available")
+                Assert.Equal(2, parameters["_bubuuiFormatting"]!["indentSize"]!.Value<int>());
+            else
+                Assert.True(parameters["_bubuuiFormatting"] == null
+                    || parameters["_bubuuiFormatting"]!.Type == JTokenType.Null);
+            forwards++;
+#pragma warning disable VSTHRD003 // Deliberately model a server response that arrives after VS closes forwarding.
+            return response.Task;
+#pragma warning restore VSTHRD003
+        });
+        canForward = false;
+        Assert.Equal(1, forwards);
+        Assert.False(pending.IsCompleted);
+        response.SetResult(new JObject { ["items"] = new JArray(new JObject { ["label"] = "Button" }) });
+        var result = await pending;
+        Assert.Equal(1, forwards);
+        Assert.Equal("Button", result!["items"]![0]!["label"]!.Value<string>());
+    }
+
+    [Fact]
+    public async Task Completion_RequestsPlainTextWithoutInitializeOrEditorOptions()
+    {
+        var middle = new BubuUiMiddleLayer();
+        var request = JObject.Parse("{textDocument:{uri:'file:///workspace/Demo.bui'}}");
+        await middle.HandleRequestAsync("textDocument/completion", request, parameters =>
+        {
+            Assert.True(parameters["_bubuuiPlainText"]?.Value<bool>());
+            return Task.FromResult<JToken?>(new JObject());
+        });
+    }
+
     [Fact]
     public async Task Completion_ForwardsTheDocumentEditorOptions()
     {
@@ -109,13 +159,14 @@ public sealed class ShellTests : IDisposable
             CompletionOptions = document =>
             {
                 Assert.Equal(uri, document);
-                return Task.FromResult<JObject?>(new JObject { ["tabSize"] = 4, ["indentSize"] = 2, ["insertSpaces"] = true });
+                return new JObject { ["tabSize"] = 4, ["indentSize"] = 2, ["insertSpaces"] = true };
             },
         };
         Assert.True(middle.CanHandle("textDocument/completion"));
         var request = new JObject { ["textDocument"] = new JObject { ["uri"] = uri } };
         await middle.HandleRequestAsync("textDocument/completion", request, parameters =>
         {
+            Assert.True(parameters["_bubuuiPlainText"]?.Value<bool>());
             Assert.Equal(2, parameters["_bubuuiFormatting"]!["indentSize"]!.Value<int>());
             Assert.Equal(4, parameters["_bubuuiFormatting"]!["tabSize"]!.Value<int>());
             Assert.True(parameters["_bubuuiFormatting"]!["insertSpaces"]!.Value<bool>());
