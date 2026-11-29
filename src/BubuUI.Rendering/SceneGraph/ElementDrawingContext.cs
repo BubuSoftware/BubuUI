@@ -20,7 +20,7 @@ internal sealed class ElementDrawingContext : IElementDrawingContext
         _list = list; _offset = offset; _text = text;
         Foreground = Convert(foreground); Background = Convert(background);
         Border = element.BorderBrush;
-        CornerRadius = Visual.GetCornerRadius(element) ?? element.CornerRadius;
+        CornerRadius = element.CornerRadius;
     }
     private static UiColor Convert(Color c) => new(c.R, c.G, c.B, c.A);
     private static Color Convert(UiColor c) => new(c.R, c.G, c.B, c.A);

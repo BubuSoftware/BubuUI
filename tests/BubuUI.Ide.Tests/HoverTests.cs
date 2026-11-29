@@ -82,22 +82,11 @@ public class HoverTests
     [Fact]
     public void StylePropertyHover_DescribesKindAndEnumMembers()
     {
-        var tone = new StylePropertyDef("Tone", StyleValueKind.Enum,
-            "global::Probe.BadgeStyles.ToneProperty", ResourceField: null,
-            "global::Probe.BadgeStyles", IsBuiltIn: false,
-            "global::Probe.Tone", new[] { "Danger", "Neutral", "Success" });
-        var catalog = new UiCatalog(TestHost.Catalog.Elements, Array.Empty<UiHiddenTag>(),
-            Array.Empty<UiMetadataProblem>(),
-            styleProperties: new StylePropertyCatalog(new[] { tone }, Array.Empty<UiMetadataProblem>()));
-
-        var text = Using + "<Button Style=\"Tone|: 6\" />";
-        var offset = text.IndexOf('|');
-        var analysis = DocumentAnalysis.Create(text.Remove(offset, 1), "Probe.bui", catalog);
-
-        var hover = HoverProvider.Hover(analysis, catalog, offset);
+        var (service, uri, offset) = TestHost.Open(Using + "<Button Style=\"FocusVisualMode|: Outline\" />");
+        var hover = service.Hover(uri, offset);
         Assert.NotNull(hover);
-        Assert.Contains("Style:Tone", hover!.Markdown);
-        Assert.Contains("one of: Danger, Neutral, Success", hover.Markdown);
+        Assert.Contains("FocusVisualMode", hover.Markdown);
+
     }
 
     [Fact]

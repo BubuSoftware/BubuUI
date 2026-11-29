@@ -31,6 +31,16 @@ public static class FluentResources
         !element.IsEffectiveEnabled ? theme.ItemBackground :
         element is TreeViewItem { IsSelected: true } ? element.IsPressed ? theme.ItemPressedBackground : element.IsHovered ? theme.ControlAltPressedBackground : theme.SelectionBackground :
         element.IsPressed ? theme.ItemPressedBackground : element.IsHovered ? theme.ItemHoverBackground : theme.ItemBackground);
+    public static readonly ThemeResource<UiColor> ToggleBackground = Color((element, theme) =>
+        element is ToggleButton { Checked: true }
+            ? !element.IsEffectiveEnabled ? theme.AccentDisabled : element.IsPressed ? theme.AccentPressed : element.IsHovered ? theme.AccentHover : theme.Accent
+            : !element.IsEffectiveEnabled ? theme.DisabledBackground : element.IsPressed ? theme.ControlPressedBackground : element.IsHovered ? theme.ControlHoverBackground : theme.ControlBackground);
+    public static readonly ThemeResource<UiColor> ToggleForeground = Color((element, theme) =>
+        element is ToggleButton { Checked: true }
+            ? element.IsEffectiveEnabled ? theme.OnAccent : theme.OnAccentDisabled
+            : !element.IsEffectiveEnabled ? theme.DisabledForeground : element.IsPressed ? theme.PressedForeground : theme.Foreground);
+    public static readonly ThemeResource<UiColor> ToggleBorder = Color((element, theme) =>
+        element is ToggleButton { Checked: true } ? theme.AccentBorder : theme.ControlBorder);
     public static readonly ThemeResource<UiColor> ItemHoverBackground = Color(theme => theme.ItemHoverBackground);
     public static readonly ThemeResource<UiColor> ItemPressedBackground = Color(theme => theme.ItemPressedBackground);
     public static readonly ThemeResource<UiColor> ControlAltBackground = Color(theme => theme.ControlAltBackground);

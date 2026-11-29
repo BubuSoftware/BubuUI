@@ -102,12 +102,7 @@ public static class UiDiagnostics
     public const string StyleSyntax = "EUI050";
     public const string StyleUnknownProperty = "EUI051";
     public const string StyleValueType = "EUI052";
-    // E4（design/17 §4.5/§5）：嵌套塌缩的派生类自动命名冲突——同名派生类声明两次、
-    // 或与样式表里的显式类名撞车。第一版不提供显式改名，拆两个中间类规避。
-    public const string StyleDerivedNameConflict = "EUI053";
-    // E5（design/17 §5/§8）：双通道冲突——样式表类与手写 C# Define 同名注册。
-    // Warning 不短路（运行时「后注册覆盖」既有语义不变）；约定样式表为唯一来源。
-    public const string StyleDualChannelConflict = "EUI054";
+    // EUI053–054 retired with synthetic class names and the Define registration channel.
 
     // spec/02 §2.2：@namespace 是必填契约。EUI055 = 整个模板没声明；EUI056 = 声明了但与
     // 同名 code-behind 类型的命名空间不一致（两者都是 Error，短路生成器产物）。
@@ -117,12 +112,7 @@ public static class UiDiagnostics
 
     // EUI057 retired: @code declarations use the same symbol view as code-behind.
 
-    // E6（design/19 §4/§7/§8，样式属性自定义化）：[UiStyleProperty] 标注字段的声明问题
-    // （类型非 StyledProperty<T> 闭包 / T 含泛型形参 / 字段非 public static readonly /
-    // Name 解析为空）与样式属性名冲突（用户 vs 内建、用户 vs 用户跨程序集——同名即报，
-    // Error 不静默吞掉作者意图；冲突方不进目录，目录取内建）。
-    public const string StylePropertyDeclarationInvalid = "EUI058";
-    public const string StylePropertyNameConflict = "EUI059";
+    // EUI058–059 retired with the separate style-property catalog.
 
     // 内容成员要求 Element，而实际类型不能赋给 Element。
     public const string TemplateRootMisuse = "EUI060";

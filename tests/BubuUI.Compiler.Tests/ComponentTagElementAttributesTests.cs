@@ -23,7 +23,7 @@ public class ComponentTagElementAttributesTests
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .ToList();
         references.Add(MetadataReference.CreateFromFile(typeof(UiObject).Assembly.Location));
-        // Style= 的值走样式属性目录（StyleBuilder/StyledProperty 符号），探针编译必须看得见渲染程序集。
+        // Generated style registration references the rendering registry.
         references.Add(MetadataReference.CreateFromFile(typeof(BubuUI.Rendering.StyleRegistry).Assembly.Location));
         return CSharpCompilation.Create(
             "ComponentTagAttributesProbe",
@@ -121,12 +121,12 @@ public class ComponentTagElementAttributesTests
         var host = GeneratedSource(result, "Host");
 
         // Class：合并进根元素（ApplyClasses 负责与组件自身的根类合并），不是 cmp*.Classes。
-        AssertContains(".ApplyClasses(new global::System.String[] { \"Host__wide\" });", host);
-        AssertDoesNotContain(".Classes = new global::System.String[] { \"Host__wide\" }", host);
+        AssertContains(".ApplyClasses(new global::System.String[] { \"wide\" });", host);
+        AssertDoesNotContain(".Classes = new global::System.String[] { \"wide\" }", host);
         // 附加属性：目标同样是根元素。
         AssertContains("global::BubuUI.Elements.Grid.SetRow(el1, 1);", host);
         // Style=：local 层写根元素。
-        AssertContains("el1.SetValue(", host);
+        AssertContains(".ApplyLocal(el1)", host);
         AssertDoesNotContain(".Root", host);
         AssertCompiles(output);
     }
@@ -213,7 +213,7 @@ public class ComponentTagElementAttributesTests
     }
 
     [Fact]
-    public void InjectedCollapseClasses_AlsoLandOnRoot()
+    public void StructuralRulesMatchRuntimeComponentRoots()
     {
         // E4：塌缩注入（`<Card>` 被 `@style` 结构选择器命中、自身没写 Class=）走同一个入口，
         // 否则这条路径生成的 `cmp0.Classes` 依旧编译不过。
@@ -238,7 +238,8 @@ public class ComponentTagElementAttributesTests
         Assert.Empty(Errors(output));
         var host = GeneratedSource(result, "Host");
         // 注入名形如 `Host__panel__card`——关键不是名字，而是它经 ApplyClasses 落到根元素。
-        AssertContains("ApplyClasses(new global::System.String[] {", host);
+        AssertContains("StyleRegistry.MatchesAncestor", host);
+        AssertDoesNotContain("Host__panel__card", host);
         AssertDoesNotContain("cmp0.Classes", host);
         AssertCompiles(output);
     }

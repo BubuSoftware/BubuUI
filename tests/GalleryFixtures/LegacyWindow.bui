@@ -48,7 +48,7 @@
 
             @* ④ 样式系统：有效值分层 local > class > theme 的按钮五连 + Visual 覆盖卡片
                （theme() 双色经内联 Style= 落 local 层）+ E5 注册伪类（spinning 掩码由宿主翻位）。 *@
-            <Section Title="4. Styles - theme tokens + class layers + registered states">
+            <Section Title="4. Styles - theme tokens + typed rules + registered states">
                 <Slot Name="Body">
                     <StackPanel Gap="10">
                         <WrapPanel Gap="8">
@@ -60,8 +60,8 @@
                         </WrapPanel>
 
                         <StackPanel Gap="6" Padding="14" Style="Background: theme(#26547c, #d0e8f4); CornerRadius: 14">
-                            <TextBlock FontSize="14" TextWrapping="Wrap" Style="Foreground: theme(#e9eef8, #1e222c)">StackPanel + ThemeColor resource (follows theme)</TextBlock>
-                            <TextBlock FontSize="15" TextWrapping="Wrap" Style="Foreground: theme(#7edcb4, #127658)">TextBlock + ThemeColor foreground override (local beats muted-by-size rule)</TextBlock>
+                            <TextBlock FontSize="14" TextWrapping="Wrap" Style="Foreground: theme(#e9eef8, #1e222c)">StackPanel + typed theme value (follows theme)</TextBlock>
+                            <TextBlock FontSize="15" TextWrapping="Wrap" Style="Foreground: theme(#7edcb4, #127658)">TextBlock + typed foreground value (local beats muted-by-size rule)</TextBlock>
                         </StackPanel>
 
                         <WrapPanel Gap="8">
@@ -74,12 +74,12 @@
 
             @* ⑤ 自定义样式属性（design/19 E6）：类通道 .badge 落值 + &:hover 变体翻 Glow。
                标签初值 = {BadgeText} 快照（槽内容 build-once，§4.12.3 规则 8）；hover 翻转由
-               宿主订阅 PropertyChanged 后直接重写 Label（值已落 class 层，无需组件失效）。 *@
+               宿主订阅 PropertyChanged 后直接重写 Label（值已落 类型化规则层，无需组件失效）。 *@
             <Section Title="5. Custom style properties - [UiStyleProperty] catalog union (design/19)">
                 <Slot Name="Body">
                     <StackPanel Gap="8">
                         <TextBlock FontSize="13" TextWrapping="Wrap">App-assembly [UiStyleProperty] fields join the style catalog - no framework changes.</TextBlock>
-                        <Button Class="badge" Ref={BadgeDemo} Label={BadgeText} />
+                        <BadgeStyles Class="badge" Ref={BadgeDemo} Label={BadgeText} />
                         <TextBlock FontSize="12" TextWrapping="Wrap">Number / enum keyword / string - all three forms declared in BadgeStyles.cs; hover flips Glow 6 → 12 via the .badge &:hover variant.</TextBlock>
                         <TextBlock FontSize="12" TextWrapping="Wrap">Inline Style= in Showcase (section 3) writes the same fields locally; its caption reads the values back.</TextBlock>
                     </StackPanel>

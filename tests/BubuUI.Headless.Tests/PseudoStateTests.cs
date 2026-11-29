@@ -304,19 +304,19 @@ public class PseudoStateTests
         var (_, spinner, _) = BuildTree();
         var mask = PseudoStatesRegistry.Register("e5-spin");
         var provider = new StyleRegistry();
-        provider.Define("spinner", s => s.Background(new Color(42, 48, 64)))
+        provider.Class("spinner", s => s.Background(new Color(42, 48, 64)))
             .State(mask, s => s.Background(new Color(34, 197, 94)));
         Styling.Provider = provider;
         try
         {
             spinner.Classes = ["spinner"];
-            Assert.Equal(new Color(42, 48, 64), Visual.GetBackground(spinner)); // 基础
+            Assert.Equal(new Color(42, 48, 64), TestAppearance.GetBackground(spinner)); // 基础
 
             spinner.SetRegisteredState(mask, true);
-            Assert.Equal(new Color(34, 197, 94), Visual.GetBackground(spinner)); // 注册位变体命中
+            Assert.Equal(new Color(34, 197, 94), TestAppearance.GetBackground(spinner)); // 注册位变体命中
 
             spinner.SetRegisteredState(mask, false);
-            Assert.Equal(new Color(42, 48, 64), Visual.GetBackground(spinner)); // 翻回基础
+            Assert.Equal(new Color(42, 48, 64), TestAppearance.GetBackground(spinner)); // 翻回基础
         }
         finally
         {
@@ -332,7 +332,7 @@ public class PseudoStateTests
         var center = CenterOf(spinner);
         var mask = PseudoStatesRegistry.Register("e5-order");
         var provider = new StyleRegistry();
-        provider.Define("spinner", s => s.Background(new Color(42, 48, 64)))
+        provider.Class("spinner", s => s.Background(new Color(42, 48, 64)))
             .Hover(s => s.Background(new Color(1, 1, 1)))
             .State(mask, s => s.Background(new Color(2, 2, 2)));
         Styling.Provider = provider;
@@ -342,10 +342,10 @@ public class PseudoStateTests
             headless.PointerMove(center); // 悬停（IsHovered 由 InputRouter 维护）
             Assert.True(spinner.IsHovered);
             spinner.SetRegisteredState(mask, true);
-            Assert.Equal(new Color(2, 2, 2), Visual.GetBackground(spinner)); // 后声明的 State 胜
+            Assert.Equal(new Color(2, 2, 2), TestAppearance.GetBackground(spinner)); // 后声明的 State 胜
 
             spinner.SetRegisteredState(mask, false);
-            Assert.Equal(new Color(1, 1, 1), Visual.GetBackground(spinner)); // 只剩 hover
+            Assert.Equal(new Color(1, 1, 1), TestAppearance.GetBackground(spinner)); // 只剩 hover
         }
         finally
         {

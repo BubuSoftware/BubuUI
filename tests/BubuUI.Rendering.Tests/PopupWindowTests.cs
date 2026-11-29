@@ -235,7 +235,7 @@ public class PopupWindowTests
         Assert.InRange(pixels.GetPixel((int)((content.X + content.Width / 2) * 2), (int)((content.Bottom + 2) * 2)).A, 1, 254);
         Assert.False(popup.ContainsRootPoint(new(native.Bounds.X + content.X + .01, native.Bounds.Y + content.Y + .01)));
         Assert.True(popup.ContainsRootPoint(new(native.Bounds.X + content.X + content.Width / 2, native.Bounds.Y + content.Y + 2)));
-        Visual.SetCornerRadius(popup, 12);
+        TestAppearance.SetCornerRadius(popup, 12);
         Layout(root, host, manager, theme);
         Assert.Equal(12, native.ShapeRadius);
         Assert.Single(windows.Created);

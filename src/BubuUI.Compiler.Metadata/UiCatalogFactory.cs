@@ -175,7 +175,6 @@ public static class UiCatalogFactory
             var literalParsers = new List<UiLiteralParserDef>();
 
             // 样式属性表面与标签表面同一次符号扫描产出（design/17 §4.3 单一来源）
-            var styleProperties = StylePropertyCatalogFactory.Build(_compilation);
             var cyclicTemplates = FindTemplateInheritanceCycles();
             foreach (var declaration in _declarations)
             {
@@ -188,7 +187,7 @@ public static class UiCatalogFactory
 
             // 没有运行时锚点的编译（例如纯 C# 测试项目）得到空标签目录，而不是异常
             if (_uiObject is null)
-                return new UiCatalog(exposed, hidden, problems, styleProperties: styleProperties,
+                return new UiCatalog(exposed, hidden, problems,
                     literalParsers: literalParsers);
 
             foreach (var assembly in CandidateAssemblies(_compilation))
@@ -241,7 +240,7 @@ public static class UiCatalogFactory
                 }
             }
 
-            return new UiCatalog(exposed, hidden, problems, attached, styleProperties, literalParsers);
+            return new UiCatalog(exposed, hidden, problems, attached, literalParsers);
         }
 
         private HashSet<string> FindTemplateInheritanceCycles()

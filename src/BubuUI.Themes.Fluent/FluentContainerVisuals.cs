@@ -8,7 +8,7 @@ public class FluentListBoxItemVisual : FluentVisual<ListBoxItem>
     public override void Render(IElementDrawingContext context)
     {
         context.FillRectangle(new(Point.Zero, FinalRect.Size), FluentCompositeDrawing.Background(Owner, Palette),
-            Visual.GetCornerRadius(Owner) ?? Owner.CornerRadius);
+            Owner.CornerRadius);
         if (Owner.IsSelected)
             context.FillRectangle(new(3, 6, 3, Math.Max(0, FinalRect.Height - 12)), ColorOf(Owner.IsEffectiveEnabled ? Palette.Accent : Palette.DisabledForeground), 1.5);
     }
@@ -27,7 +27,7 @@ public class FluentPopupVisual : FluentVisual<Popup>
     {
         var rect = new Rect(Point.Zero, FinalRect.Size);
         var size = Math.Max(0, Palette.PopupShadowSize);
-        var radius = Visual.GetCornerRadius(Owner) ?? Owner.CornerRadius;
+        var radius = Owner.CornerRadius;
         if (size > 0)
             context.DrawShadow(rect, ColorOf(Palette.PopupShadow), size * 2, radius, new(0, size));
         context.FillRectangle(rect, FluentCompositeDrawing.Background(Owner, Palette), radius);

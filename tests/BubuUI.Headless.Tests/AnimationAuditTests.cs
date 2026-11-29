@@ -85,12 +85,12 @@ public class AnimationAuditTests
     {
         using var panel = new StackPanel();
         using var host = new HeadlessRoot(panel);
-        panel.SetStyleTransition(Element.CornerRadiusProperty, new TransitionSpec(TimeSpan.FromMilliseconds(100)));
+        panel.SetRuleTransition(Element.CornerRadiusProperty, new TransitionSpec(TimeSpan.FromMilliseconds(100)));
         panel.CornerRadius = 10;
         FrameAnimations.Advance(panel, TimeSpan.FromMilliseconds(50));
         Assert.Equal(5, panel.CornerRadius);
 
-        using (panel.BeginValueBatch()) panel.ClearStyleTransitions();
+        using (panel.BeginValueBatch()) panel.ClearRuleTransitions();
         Assert.Equal(10, panel.CornerRadius);
         FrameAnimations.Advance(panel, TimeSpan.FromMilliseconds(50));
         Assert.Equal(10, panel.CornerRadius);
@@ -103,11 +103,12 @@ public class AnimationAuditTests
     {
         var previous = Styling.Provider;
         var registry = new StyleRegistry();
-        StyleBootstrap.Apply(registry);
+        AnimationStyles.Apply(registry);
         Styling.Provider = registry;
         try
         {
             using var block = new TextBlock { Classes = ["legacy-theme-anim"], Width = 100, Height = 40 };
+            block.SetThemeDefaults(light ? FluentTheme.Light : FluentTheme.Dark);
             using var host = new HeadlessRoot(block);
             host.UpdateLayout();
             var painter = new ElementPainter(light ? FluentTheme.Light : FluentTheme.Dark);
@@ -127,7 +128,7 @@ public class AnimationAuditTests
     {
         var previous = Styling.Provider;
         var registry = new StyleRegistry();
-        StyleBootstrap.Apply(registry);
+        AnimationStyles.Apply(registry);
         Styling.Provider = registry;
         try
         {

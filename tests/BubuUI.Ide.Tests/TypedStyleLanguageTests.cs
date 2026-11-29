@@ -4,22 +4,92 @@ using Xunit;
 
 namespace BubuUI.Ide.Tests;
 
-public sealed class LegacyStyleLanguageTests
+public sealed class TypedStyleLanguageTests
 {
+    [Theory]
+    [InlineData("Button { @tran| }", "@transition")]
+    [InlineData("Button { @transition Back|ground { Duration: 140ms; } }", "Background")]
+    [InlineData("Button { @transition Background { Dur|ation: 140ms; } }", "Duration")]
+    [InlineData("Button { @transition Background { Duration: 14|0ms; } }", "140ms")]
+    [InlineData("Button { @transition Background { Easing: Cub|icOut; } }", "CubicOut")]
+    [InlineData("Button { transition: Back|ground 140ms Linear; }", "Background")]
+    [InlineData("Button { transition: Background 14|0ms Linear; }", "140ms")]
+    [InlineData("Button { transition: Background 140ms Lin|ear; }", "Linear")]
+    [InlineData("Button { LabelAlignment: theme(Le|ft, Right); }", "Left")]
+    [InlineData("Button { IsVisible: theme(true, fa|lse); }", "false")]
+    public void TypedValuesAndTransitionsCompleteInSheetsAndBlocks(string source, string expected)
+    {
+        foreach (var ui in new[] { false, true })
+        {
+            var marked = ui ? "@namespace Demo\n@using BubuUI.Elements\n@style { " + source + " }\n<Button />" : "@using BubuUI.Elements\n" + source;
+            var (service, uri, offset) = Open(marked, ui);
+            var completion = service.Complete(uri, offset);
+            Assert.Contains(completion.Items, i => i.Label == expected);
+            var replaced = marked.Replace("|", "").Substring(completion.Replacement.Start, completion.Replacement.Length);
+            Assert.StartsWith(replaced, expected);
+        }
+    }
+
+    [Theory]
+    [InlineData("Button { @transition | { } }", "Width")]
+    [InlineData("Button:hover { @tran| }", "@transition")]
+    [InlineData("Button { @transition Background { | } }", "Background")]
+    [InlineData("Button { IsVisible: theme(true, |); }", "resource")]
+    public void CompletionExcludesInvalidTransitionAndThemeChoices(string source, string excluded)
+    {
+        var (service, uri, offset) = Open("@using BubuUI.Elements\n" + source);
+        Assert.DoesNotContain(service.Complete(uri, offset).Items, i => i.Label == excluded);
+    }
+
     [Fact]
-    public async Task StyleClassesNavigateCompleteAndRenameWithComponentShadowing()
+    public void TransitionCandidatesUseInlineElementAndExposeOnlyAnimationProperties()
+    {
+        var (service, uri, offset) = Open("@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"@transition | { Duration: 140ms; }\" />", true);
+        var items = service.Complete(uri, offset).Items;
+        Assert.Contains(items, i => i.Label == "Background");
+        Assert.Contains(items, i => i.Label == "CornerRadius");
+        Assert.DoesNotContain(items, i => i.Label == "Width");
+    }
+
+    [Fact]
+    public void ClassCandidatesIncludeNestedDeclarationsAndRespectTheirTarget()
+    {
+        var (service, uri, offset) = Open("@using BubuUI.Elements\n.panel { > Button.primary { Width: 20; } }\nTextBlock.caption { FontSize: 13; }\nButton.| {}");
+        var items = service.Complete(uri, offset).Items;
+        Assert.Contains(items, i => i.Label == "primary");
+        Assert.DoesNotContain(items, i => i.Label == "caption");
+    }
+
+    [Fact]
+    public void TransitionFieldsDoNotOfferStyledPropertySpellingFixes()
+    {
+        var (service, uri, offset) = Open("@using BubuUI.Elements\nButton { @transition Background { Duration: 140ms; Easing: CubicOut; } }|");
+        Assert.DoesNotContain(service.CodeActions(uri), a => a.Title.Contains("Replace"));
+    }
+
+    [Theory]
+    [InlineData("@using BubuUI.Elements\n.panel > Button { HorizontalP| }")]
+    [InlineData("@using BubuUI.Elements\n.panel { > Button { HorizontalP| } }")]
+    public void StructuralSelectorsCompletePropertiesOnTheRightmostTarget(string marked)
+    {
+        var (service, uri, offset) = Open(marked);
+        Assert.Contains(service.Complete(uri, offset).Items, i => i.Label == "HorizontalPadding");
+    }
+
+    [Fact]
+    public async Task DistinctGlobalAndLocalClassesNavigateCompleteAndRename()
     {
         var (service, style, offset) = Open(".pri|mary { Background: #fff; }");
-        var global = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "legacy-style-tests", "Global.bui"));
-        var local = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "legacy-style-tests", "Local.bui"));
+        var global = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", "Global.bui"));
+        var local = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", "Local.bui"));
         service.Documents.Open(global, "@namespace Demo\n@using BubuUI.Elements\n<Button Class=\"primary\" />", 1);
-        service.Documents.Open(local, "@namespace Demo\n@using BubuUI.Elements\n@style { .primary { Background: #111; } }\n<Button Class=\"primary\" />", 1);
+        service.Documents.Open(local, "@namespace Demo\n@using BubuUI.Elements\n@style { .local-primary { Background: #111; } }\n<Button Class=\"local-primary\" />", 1);
         var rename = Assert.IsType<UiRenameResult>(service.Rename(style, offset, "accent"));
         Assert.Equal(2, rename.Files.Count);
         Assert.DoesNotContain(rename.Files, f => f.Path!.EndsWith("Local.bui"));
         var text = service.Documents.All.Single(d => d.Uri == local).Text;
         var at = text.LastIndexOf("primary") + 3;
-        Assert.Contains((await service.CompleteAsync(local, at)).Items, i => i.Label == "primary");
+        Assert.Contains((await service.CompleteAsync(local, at)).Items, i => i.Label == "local-primary");
         var definition = Assert.IsType<UiDefinition>(service.Definition(local, at));
         Assert.Null(definition.Uri);
         Assert.True(definition.Span.Start < at);
@@ -37,7 +107,7 @@ public sealed class LegacyStyleLanguageTests
     private static (LanguageService Service, string Uri, int Offset) Open(string marked, bool ui = false)
     {
         var service = TestHost.Service();
-        var uri = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "legacy-style-tests", ui ? "Widget.bui" : "styles.bss"));
+        var uri = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", ui ? "Widget.bui" : "styles.bss"));
         var offset = marked.IndexOf('|');
         service.Documents.Open(uri, marked.Replace("|", ""), 1);
         return (service, uri, offset);
@@ -50,7 +120,7 @@ public sealed class LegacyStyleLanguageTests
     [InlineData(".x { &:focus-v| { Background: #fff; } }", "focus-visible")]
     [InlineData(".panel { > But| {} }", "Button")]
     [InlineData("$accent: #123456; .x { Background: $acc|; }", "$accent")]
-    public async Task LegacyCompletionAlsoWorksInsideUiBlock(string source, string expected)
+    public async Task TypedCompletionAlsoWorksInsideUiBlock(string source, string expected)
     {
         foreach (var ui in new[] { false, true })
         {
@@ -85,7 +155,7 @@ public sealed class LegacyStyleLanguageTests
     public async Task RegisteredStatesNavigateAndRenameAcrossOpenStyleSources()
     {
         var (service, uri, offset) = Open(".a:vali|d { Background: #111; } // valid\n.a { Label: \"valid\"; }");
-        var other = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "legacy-style-tests", "States.bui"));
+        var other = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", "States.bui"));
         service.Documents.Open(other, "@namespace Demo\n@style { @states { valid; } .b:valid { Background: #fff; } }", 1);
         var definition = Assert.IsType<UiDefinition>(service.Definition(uri, offset));
         Assert.EndsWith("States.bui", definition.Uri);
@@ -150,11 +220,11 @@ public sealed class LegacyStyleLanguageTests
     }
 
     [Fact]
-    public void InlineStylesDoNotOfferUnsupportedVariablesOrThemeForNumbers()
+    public void InlineVariablesRemainLocalAndThemeSupportsNumbers()
     {
         var (service, uri, offset) = Open("@namespace Demo\n@style { $radius: 4; }\n<Border Style=\"CornerRadius: $ra|;\" />", true);
         Assert.Empty(service.Complete(uri, offset).Items);
         (service, uri, offset) = Open(".x { CornerRadius: th|; }");
-        Assert.Empty(service.Complete(uri, offset).Items);
+        Assert.Contains(service.Complete(uri, offset).Items, i => i.Label == "theme");
     }
 }

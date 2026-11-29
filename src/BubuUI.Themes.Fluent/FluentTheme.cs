@@ -41,9 +41,9 @@ public sealed class FluentTheme : ElementTheme, IElementThemeDefaults
         {
             [TextBlock.FontSizeProperty] = 14d,
             [Element.ForegroundProperty] = ToUi(Foreground),
-            [Visual.FocusRingWidthProperty] = 2d,
-            [Visual.FocusRingOffsetProperty] = 2d,
-            [Visual.FocusRingColorProperty] = FocusRing,
+            [Element.FocusRingWidthProperty] = 2d,
+            [Element.FocusRingOffsetProperty] = 2d,
+            [Element.FocusRingColorProperty] = ToUi(FocusRing),
         };
     }
 
@@ -90,33 +90,33 @@ public sealed class FluentTheme : ElementTheme, IElementThemeDefaults
 
     private static readonly IReadOnlyDictionary<Type, ControlTheme> ControlThemes = new Dictionary<Type, ControlTheme>
     {
-        [typeof(Button)] = StyleBootstrap.FluentButton,
-        [typeof(ToggleButton)] = StyleBootstrap.FluentToggleButton,
-        [typeof(CheckBox)] = StyleBootstrap.FluentCheckBox,
-        [typeof(RadioButton)] = StyleBootstrap.FluentRadioButton,
-        [typeof(ToggleSwitch)] = StyleBootstrap.FluentToggleSwitch,
-        [typeof(Slider)] = StyleBootstrap.FluentSlider,
-        [typeof(ProgressBar)] = StyleBootstrap.FluentProgressBar,
-        [typeof(TextBox)] = StyleBootstrap.FluentTextBox,
-        [typeof(PasswordBox)] = StyleBootstrap.FluentPasswordBox,
-        [typeof(NumericUpDown)] = StyleBootstrap.FluentNumericUpDown,
-        [typeof(ComboBox)] = StyleBootstrap.FluentComboBox,
-        [typeof(DatePicker)] = StyleBootstrap.FluentDatePicker,
-        [typeof(Calendar)] = StyleBootstrap.FluentCalendar,
-        [typeof(DropDownButton)] = StyleBootstrap.FluentDropDownButton,
-        [typeof(DataGridColumnHeader)] = StyleBootstrap.FluentDataGridColumnHeader,
-        [typeof(MenuItem)] = StyleBootstrap.FluentMenuItem,
-        [typeof(TreeViewItem)] = StyleBootstrap.FluentTreeViewItem,
-        [typeof(TreeView)] = StyleBootstrap.FluentTreeView,
-        [typeof(TabControl)] = StyleBootstrap.FluentTabControl,
-        [typeof(DataGrid)] = StyleBootstrap.FluentDataGrid,
-        [typeof(ListBoxItem)] = StyleBootstrap.FluentListBoxItem,
-        [typeof(ItemsControl)] = StyleBootstrap.FluentItemsControl,
-        [typeof(ScrollViewer)] = StyleBootstrap.FluentScrollViewer,
-        [typeof(Popup)] = StyleBootstrap.FluentPopup,
+        [typeof(Button)] = FluentControlStyles.FluentButton,
+        [typeof(ToggleButton)] = FluentValueStyles.FluentToggleButton,
+        [typeof(CheckBox)] = FluentValueStyles.FluentCheckBox,
+        [typeof(RadioButton)] = FluentValueStyles.FluentRadioButton,
+        [typeof(ToggleSwitch)] = FluentValueStyles.FluentToggleSwitch,
+        [typeof(Slider)] = FluentValueStyles.FluentSlider,
+        [typeof(ProgressBar)] = FluentValueStyles.FluentProgressBar,
+        [typeof(TextBox)] = FluentTextStyles.FluentTextBox,
+        [typeof(PasswordBox)] = FluentTextStyles.FluentPasswordBox,
+        [typeof(NumericUpDown)] = FluentTextStyles.FluentNumericUpDown,
+        [typeof(ComboBox)] = FluentCompositeStyles.FluentComboBox,
+        [typeof(DatePicker)] = FluentCompositeStyles.FluentDatePicker,
+        [typeof(Calendar)] = FluentCompositeStyles.FluentCalendar,
+        [typeof(DropDownButton)] = FluentCompositeStyles.FluentDropDownButton,
+        [typeof(DataGridColumnHeader)] = FluentCompositeStyles.FluentDataGridColumnHeader,
+        [typeof(MenuItem)] = FluentCompositeStyles.FluentMenuItem,
+        [typeof(TreeViewItem)] = FluentCompositeStyles.FluentTreeViewItem,
+        [typeof(TreeView)] = FluentContainerStyles.FluentTreeView,
+        [typeof(TabControl)] = FluentCompositeStyles.FluentTabControl,
+        [typeof(DataGrid)] = FluentCompositeStyles.FluentDataGrid,
+        [typeof(ListBoxItem)] = FluentContainerStyles.FluentListBoxItem,
+        [typeof(ItemsControl)] = FluentContainerStyles.FluentItemsControl,
+        [typeof(ScrollViewer)] = FluentContainerStyles.FluentScrollViewer,
+        [typeof(Popup)] = FluentContainerStyles.FluentPopup,
     };
 
-    public T GetDefault<T>(Element element, StyledProperty<T> property)
+    public override T GetDefault<T>(Element element, StyledProperty<T> property)
     {
         if (ReferenceEquals(property, Element.ThemeProperty))
             for (var type = element.GetType(); type is not null; type = type.BaseType)

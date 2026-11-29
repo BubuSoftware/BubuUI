@@ -102,7 +102,7 @@
        reads the values back off this element after Style= applied - storage-layer proof
        without a painter. *@
     <TextBlock TextWrapping="Wrap" FontSize="13">Custom style properties - catalog union from [UiStyleProperty]; inline Style= writes the local layer</TextBlock>
-    <TextBlock TextWrapping="Wrap" Ref={inlineBadge} FontSize="12" Style="Glow: 6; Tone: Success; BadgeLabel: inline">{InlineDesc}</TextBlock>
+    <BadgeStyles Ref={inlineBadge} Style="Glow: 6; Tone: Success; BadgeLabel: inline" Label={InlineDesc} />
 
     <TextBlock TextWrapping="Wrap" FontSize="13">SwitchBlock - conditional branches rebuilt on state</TextBlock>
     <Button OnClick={() => mode = (mode + 1) % 3}>Cycle mode (currently {mode})</Button>
@@ -129,7 +129,7 @@
 
     // design/19：Ref + 内联 Style= —— 元素构造后三种值已写进 local 层，渲染期读回成文案
     // （属性访问形态与 {mode} 同一条表达式通道；Ref 在 Build 里先于首次渲染赋值）。
-    public TextBlock inlineBadge = null!;
+    public BadgeStyles inlineBadge = null!;
 
     public string InlineDesc => inlineBadge is null
         ? ""

@@ -45,7 +45,7 @@ public class ThemeResourceTests
     private static (GeneratorRunResult Result, Compilation Output) Compile(string style, string source = Resources,
         IEnumerable<MetadataReference>? references = null, string? template = null)
     {
-        var files = new List<AdditionalText> { new Input("resources.bss", style) };
+        var files = new List<AdditionalText> { new Input("resources.bss", "@class ResourceStyles\n" + style) };
         if (template is not null) files.Add(new Input("ButtonSkin.bui", template));
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new TemplateGenerator().AsSourceGenerator()], files);
         driver = driver.RunGeneratorsAndUpdateCompilation(Source(source, references), out var output, out _);

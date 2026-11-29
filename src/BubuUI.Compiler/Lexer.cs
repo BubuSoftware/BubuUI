@@ -730,6 +730,8 @@ public sealed class Lexer
             return ParseNamespaceDirective(start);
         if (name == "template")
             return ParseNamespaceDirective(start, "template");
+        if (name is "styles" or "class")
+            return ParseNamespaceDirective(start, name);
 
         // @inject {TypeName} {PropertyName}（K37，spec/01 §4.18）：服务注入声明。单行、
         // 结尾分号可选；类型名形态与 @using 别名目标同口径（可带 global::，非泛型）。

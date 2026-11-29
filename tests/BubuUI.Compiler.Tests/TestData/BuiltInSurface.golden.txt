@@ -1,16 +1,19 @@
 # BubuUI 内置模板表面（design/14 §14.11.1）。
 # 由 CatalogScannerTests.Surface_MatchesGoldenSnapshotFile 生成/比对；控件 API 变化时必须连同变更记录一起更新。
-# 标签 48 / 属性项 1192 / 事件项 693 / 附加属性项 7
+# 标签 48 / 属性项 1333 / 事件项 693 / 附加属性项 7
 
 [Border] global::BubuUI.Elements.Border content=Children:Content
-    prop   Background BubuUI.UiColor declared=global::BubuUI.Elements.Border field=BackgroundProperty writable=True
+    prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   BorderColor BubuUI.UiColor declared=global::BubuUI.Elements.Border field=BorderColorProperty writable=True
     prop   BorderGradient BubuUI.UiLinearGradient declared=global::BubuUI.Elements.Border field=BorderGradientProperty writable=True
     prop   BorderThickness double declared=global::BubuUI.Elements.Border field=BorderThicknessProperty writable=True
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
-    prop   CornerRadius double declared=global::BubuUI.Elements.Border field=CornerRadiusProperty writable=True
+    prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -51,6 +54,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -98,6 +104,9 @@
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
     prop   DayHeight double declared=global::BubuUI.Elements.Calendar field=DayHeightProperty writable=True
     prop   DisplayMonth System.DateTime declared=global::BubuUI.Elements.Calendar field=DisplayMonthProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   HeaderHeight double declared=global::BubuUI.Elements.Calendar field=HeaderHeightProperty writable=True
@@ -145,6 +154,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -185,6 +197,9 @@
     prop   Checked bool declared=global::BubuUI.Elements.CheckBox field=CheckedProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   GlyphSize double declared=global::BubuUI.Elements.CheckBox field=GlyphSizeProperty writable=True
@@ -229,6 +244,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -276,6 +294,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -317,6 +338,9 @@
     prop   Content BubuUI.Element declared=global::BubuUI.Elements.ContentPresenter field=ContentProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -361,6 +385,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -414,6 +441,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -462,6 +492,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -509,6 +542,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -554,6 +590,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -595,6 +634,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -641,6 +683,9 @@
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
     prop   Fill BubuUI.UiColor declared=global::BubuUI.Elements.Shape field=FillProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -683,6 +728,9 @@
     prop   ColumnDefinitions string declared=global::BubuUI.Elements.Grid field=ColumnDefinitionsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.Grid field=GapProperty writable=True
@@ -724,6 +772,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -766,6 +817,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -809,6 +863,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -850,6 +907,9 @@
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
     prop   Fill BubuUI.UiColor declared=global::BubuUI.Elements.Shape field=FillProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -895,6 +955,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -945,6 +1008,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -988,6 +1054,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -1031,6 +1100,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1080,6 +1152,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1136,6 +1211,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1188,6 +1266,9 @@
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
     prop   Data string declared=global::BubuUI.Elements.Path field=DataProperty writable=True
     prop   Fill BubuUI.UiColor declared=global::BubuUI.Elements.Shape field=FillProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1229,6 +1310,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1279,6 +1363,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1323,6 +1410,9 @@
     prop   Checked bool declared=global::BubuUI.Elements.CheckBox field=CheckedProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   GlyphSize double declared=global::BubuUI.Elements.CheckBox field=GlyphSizeProperty writable=True
@@ -1368,6 +1458,9 @@
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
     prop   Fill BubuUI.UiColor declared=global::BubuUI.Elements.Shape field=FillProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1410,6 +1503,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1459,6 +1555,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1506,6 +1605,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -1548,6 +1650,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   HeaderHeight double declared=global::BubuUI.Elements.TabControl field=HeaderHeightProperty writable=True
@@ -1592,6 +1697,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Header string declared=global::BubuUI.Elements.TabItem field=HeaderProperty writable=True
@@ -1633,6 +1741,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1673,6 +1784,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   FontSize double declared=global::BubuUI.Elements.TextBlock field=FontSizeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
@@ -1715,6 +1829,9 @@
     prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1766,6 +1883,9 @@
     prop   CompositionUnderlineBrush BubuUI.UiColor declared=global::BubuUI.Elements.TextPresenter field=CompositionUnderlineBrushProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1810,6 +1930,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1857,6 +1980,9 @@
     prop   Checked bool declared=global::BubuUI.Elements.CheckBox field=CheckedProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   GlyphSize double declared=global::BubuUI.Elements.CheckBox field=GlyphSizeProperty writable=True
@@ -1901,6 +2027,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
@@ -1953,6 +2082,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -2001,6 +2133,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
@@ -2051,6 +2186,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.VirtualizingStackPanel field=GapProperty writable=True
@@ -2109,6 +2247,9 @@
     prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
     prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
     prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
     prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
     prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
     prop   Gap double declared=global::BubuUI.Elements.WrapPanel field=GapProperty writable=True

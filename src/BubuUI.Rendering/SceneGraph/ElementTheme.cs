@@ -7,7 +7,7 @@ namespace BubuUI.Rendering;
 /// 实现 Runtime 的 <see cref="IHostTheme"/> 标记（D101）：AppBuilder/Window 描述默认主题时
 /// 不依赖 Rendering 类型（调用侧直接传 <c>ElementTheme.Dark/Light</c>，隐式向上转型）。
 /// </summary>
-public class ElementTheme : IHostTheme
+public class ElementTheme : IHostTheme, IElementThemeDefaults
 {
     /// <summary>预置深色主题（原默认值）。</summary>
     public static ElementTheme Dark { get; } = new();
@@ -15,9 +15,18 @@ public class ElementTheme : IHostTheme
     /// <summary>预置浅色主题。</summary>
     public static ElementTheme Light { get; } = new LightTheme();
 
-    /// <summary>明暗标志（S-C 主题资源用）：<see cref="ThemeColor"/> 据此取色。
+    /// <summary>明暗标志（S-C 主题资源用）：<see cref="ThemeResource{T}"/> 据此取色。
     /// 自定义 token 表按视觉明暗覆盖此属性。</summary>
     public virtual bool IsLight => false;
+
+    public virtual T GetDefault<T>(Element element, StyledProperty<T> property)
+    {
+        object? value = ReferenceEquals(property, Element.ForegroundProperty) ? new UiColor(Foreground.R, Foreground.G, Foreground.B, Foreground.A) :
+            ReferenceEquals(property, Element.FocusRingColorProperty) ? new UiColor(FocusRing.R, FocusRing.G, FocusRing.B, FocusRing.A) :
+            ReferenceEquals(property, Element.FocusRingWidthProperty) ? FocusRingWidth :
+            ReferenceEquals(property, Element.FocusRingOffsetProperty) ? FocusRingOffset : null;
+        return value is T typed ? typed : property.DefaultValue;
+    }
 
     // ---- 颜色（深色）----
     public virtual Color Surface { get; init; } = new(15, 17, 25);

@@ -1,7 +1,6 @@
 using BubuUI.Elements;
 using BubuUI.Themes.Fluent;
 using Xunit;
-using FluentStyles = BubuUI.Themes.Fluent.StyleBootstrap;
 
 namespace BubuUI.Headless.Tests;
 
@@ -46,7 +45,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void CheckStateUpdatesTheGlyphWithoutReplacingItsTemplate()
     {
-        using var check = new CheckBox { Theme = FluentStyles.FluentCheckBox };
+        using var check = new CheckBox { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentCheckBox };
         check.SetThemeDefaults(FluentTheme.Light);
         using var host = new HeadlessRoot(check);
         host.UpdateLayout();
@@ -89,7 +88,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void SliderPointerUsesTheSameThemeThumbInsetAsItsVisual()
     {
-        using var slider = new Slider { Theme = FluentStyles.FluentSlider, Width = 160, Height = 32 };
+        using var slider = new Slider { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentSlider, Width = 160, Height = 32 };
         using var host = new HeadlessRoot(slider);
         host.UpdateLayout();
         Assert.Equal(22, slider.ThumbSize);
@@ -104,7 +103,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void ProgressAnimationBelongsToTheTemplateAndStopsWhenItIsRemoved()
     {
-        using var progress = new ProgressBar { Theme = FluentStyles.FluentProgressBar, IsIndeterminate = true };
+        using var progress = new ProgressBar { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentProgressBar, IsIndeterminate = true };
         using var host = new HeadlessRoot(progress);
         host.UpdateLayout();
         var visual = progress.Descendants().OfType<FluentProgressBarVisual>().Single();
@@ -125,7 +124,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void SwitchThumbMovesFromCurrentPositionWhenRapidlyReversed()
     {
-        using var control = new ToggleSwitch { Theme = FluentStyles.FluentToggleSwitch, Width = 160, Height = 32 };
+        using var control = new ToggleSwitch { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleSwitch, Width = 160, Height = 32 };
         using var host = new HeadlessRoot(control);
         host.UpdateLayout();
         var glyph = control.Descendants().OfType<FluentToggleSwitchGlyph>().Single();
@@ -163,7 +162,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void DisablingAnimationsOnOwnerCompletesItsThumbAndAffectsNewTransitions()
     {
-        using var control = new ToggleSwitch { Theme = FluentStyles.FluentToggleSwitch };
+        using var control = new ToggleSwitch { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleSwitch };
         using var host = new HeadlessRoot(control);
         host.UpdateLayout();
         var glyph = control.Descendants().OfType<FluentToggleSwitchGlyph>().Single();
@@ -186,7 +185,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void SwitchThumbInitializesFromCheckedAndResynchronizesAfterReattachment()
     {
-        using var control = new ToggleSwitch { Theme = FluentStyles.FluentToggleSwitch, Checked = true };
+        using var control = new ToggleSwitch { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleSwitch, Checked = true };
         FluentToggleSwitchGlyph glyph;
         using (var host = new HeadlessRoot(control))
         {
@@ -210,7 +209,7 @@ public class FluentValueControlTemplateTests
     [Fact]
     public void ReplacingSwitchTemplateCancelsTheOldThumbTransition()
     {
-        using var control = new ToggleSwitch { Theme = FluentStyles.FluentToggleSwitch };
+        using var control = new ToggleSwitch { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleSwitch };
         using var host = new HeadlessRoot(control);
         host.UpdateLayout();
         var glyph = control.Descendants().OfType<FluentToggleSwitchGlyph>().Single();
@@ -228,12 +227,12 @@ public class FluentValueControlTemplateTests
 
     private static Element Create(string kind) => kind switch
     {
-        "CheckBox" => new CheckBox { Theme = FluentStyles.FluentCheckBox },
-        "RadioButton" => new RadioButton { Theme = FluentStyles.FluentRadioButton },
-        "ToggleSwitch" => new ToggleSwitch { Theme = FluentStyles.FluentToggleSwitch },
-        "ToggleButton" => new ToggleButton { Theme = FluentStyles.FluentToggleButton },
-        "Slider" => new Slider { Theme = FluentStyles.FluentSlider },
-        "ProgressBar" => new ProgressBar { Theme = FluentStyles.FluentProgressBar },
+        "CheckBox" => new CheckBox { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentCheckBox },
+        "RadioButton" => new RadioButton { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentRadioButton },
+        "ToggleSwitch" => new ToggleSwitch { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleSwitch },
+        "ToggleButton" => new ToggleButton { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentToggleButton },
+        "Slider" => new Slider { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentSlider },
+        "ProgressBar" => new ProgressBar { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentProgressBar },
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

@@ -35,4 +35,5 @@
     <Compile Include="..\Shared\UiTestCatalogs.cs" Link="UiTestCatalogs.cs" />
   </ItemGroup>
 
+  <ItemGroup><Compile Include="../Shared/TypedStyleTestHelpers.cs" Link="TypedStyleTestHelpers.cs" /></ItemGroup>
 </Project>

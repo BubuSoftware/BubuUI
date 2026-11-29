@@ -48,7 +48,7 @@ public static class DefinitionProvider
             CursorKind.AttributeValue when context.AttributeName is "Class" && catalog is not null =>
                 StyleClassDefinition(analysis, catalog, context),
             CursorKind.AttributeValue when context.AttributeName is "Style" && catalog is not null =>
-                StyleDeclarationDefinition(analysis, catalog, context, compilation),
+                null, // Shared StyleLanguageProvider handles style islands.
 
             // L6 属性转定义（§6.9.0 第 4 条）：属性 / 事件 / 组件参数 / 附加属性都按
             // 目录里的 CLR 成员名在项目 Compilation 上做符号查询，落点是成员声明。
@@ -221,7 +221,6 @@ public static class DefinitionProvider
         DocumentAnalysis analysis, UiCatalog? catalog, CursorContext context)
     {
         if (analysis.Ast is null) return null;
-        var properties = catalog?.StyleProperties ?? StylePropertyCatalog.Empty;
 
         // 光标在属性名上时取属性值里的类名序列；光标在值 token 上时取光标下的完整词
         // （TokenStart 只是补全前缀起点——curser 在词中间时 Prefix 是半截，跳转必须全名）。
@@ -243,9 +242,9 @@ public static class DefinitionProvider
 
         foreach (var block in analysis.Ast.Nodes.OfType<UiStyleBlock>())
         {
-            var rule = FindClassRule(block.Code, block.CodeSpan.Start, className, properties);
+            var rule = FindClassRule(block.Code, block.CodeSpan.Start, className);
             if (rule is not null)
-                return new UiDefinition(null, rule.NameSpan, className);
+                return new UiDefinition(null, rule.Value, className);
         }
 
         var project = analysis.Project;
@@ -258,9 +257,9 @@ public static class DefinitionProvider
                 {
                     if (!File.Exists(file)) continue;
                     var text = File.ReadAllText(file);
-                    var rule = FindClassRule(text, 0, className, properties);
+                    var rule = FindClassRule(text, 0, className);
                     if (rule is not null)
-                        return new UiDefinition(Path.GetFullPath(file), rule.NameSpan, className, text);
+                        return new UiDefinition(Path.GetFullPath(file), rule.Value, className, text);
                 }
                 catch (Exception)
                 {
@@ -269,46 +268,6 @@ public static class DefinitionProvider
             }
         }
         return null;
-    }
-
-    /// <summary>
-    /// <c>Style="P: v"</c> 值里的属性名 F12：跳该样式属性的**唯一事实源**——目录
-    /// <see cref="StylePropertyDef"/> 记着 StyledProperty 字段全限定名与声明类型
-    /// （含 StyleBuilder setter，如 CornerRadius），仍是符号查询。未知名（EUI051）与
-    /// 值 token（18 / #FFF）返回 null，不猜。
-    /// </summary>
-    private static UiDefinition? StyleDeclarationDefinition(
-        DocumentAnalysis analysis, UiCatalog catalog, CursorContext context, Compilation? compilation)
-    {
-        if (compilation is null) return null;
-        var property = TokenAt(analysis, context);
-        if (property.Length == 0 || !IsIdentifier(property)) return null;
-
-        var def = catalog.StyleProperties.Find(property);
-        if (def is null || def.PropertyField.Length == 0) return null;
-
-        var fieldName = def.PropertyField[(def.PropertyField.LastIndexOf('.') + 1)..];
-        if (fieldName.Length == 0) return null;
-        var typeNames = new[] { def.DeclaringTypeName };
-        var names = new[] { fieldName };
-
-        foreach (var typeName in typeNames)
-        {
-            var type = FindTypeSymbol(compilation, typeName);
-            if (type is null) continue;
-            var member = FindMember(type, names);
-            if (member is null) continue;
-            var source = member.Locations.FirstOrDefault(static l => l.IsInSource);
-            if (source is not null)
-                return FromSourceLocation(analysis, source, member.Name)
-                       ?? FromLocation(analysis, source, member.Name);
-        }
-
-        // 框架类型是元数据引用时：仓库里以源码编译同一类型的项目仍是符号查询；
-        // 都不可达才反编译（字段名来自目录，是真实成员，反编译有意义）。
-        var workspace = WorkspaceSourceDefinition(analysis, typeNames, names);
-        if (workspace is not null) return workspace;
-        return DecompileProvider.Definition(analysis, typeNames[0], names[0]);
     }
 
     /// <summary>光标下 token 的完整原文：TokenStart 是补全前缀起点，光标在词中间时 Prefix 是半截。</summary>
@@ -324,13 +283,14 @@ public static class DefinitionProvider
 
     /// <summary>样式表里的类规则：诊断丢弃（IDE 只借 span），spanOffset 保证 span 是宿主绝对坐标。
     /// 属性目录用真实目录（Empty 会让含未知属性的整条规则被解析器丢弃）。</summary>
-    private static BssRule? FindClassRule(
-        string stylesheet, int spanOffset, string className, StylePropertyCatalog properties)
+    private static TextSpan? FindClassRule(string stylesheet, int spanOffset, string className)
     {
-        var sheet = Bss.Parse(stylesheet, "", new List<UiDiagnostic>(),
-            properties, spanOffset);
-        return sheet.Rules.FirstOrDefault(r =>
-            string.Equals(r.ClassName, className, StringComparison.Ordinal));
+        var document = new StyleDocument("", stylesheet);
+        foreach (var node in document.AllNodes.Where(n => n.Block))
+            for (var i = 1; i < node.Header.Count; i++)
+                if (node.Header[i - 1].Value == "." && node.Header[i].Value == className)
+                    return new(node.Header[i].Span.Start + spanOffset, node.Header[i].Span.Length);
+        return null;
     }
 
     private static bool IsIdentifier(string text) =>

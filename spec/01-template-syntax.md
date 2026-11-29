@@ -430,7 +430,7 @@ string        ::= '"' raw-char* '"'
 | Key={expr} | foreach 枚举时计算条目身份 |
 | Ref={field} | 初始化时赋实际实例；必须可写字段 |
 | Class="a b" / Class={expr} | 初始及动态类集；模板类和使用点类合并 |
-| Style="P: value;" | 静态内联 setter；表达式形式拒绝 |
+| Style="P: value;" | 类型化内联声明；支持 theme()/resource()/template()，C# 表达式形式拒绝 |
 | P:bind / P:value | 已移除，EUI046 |
 
 ### 4.4 单向赋值 `P={expr}`
@@ -651,7 +651,7 @@ string        ::= '"' raw-char* '"'
 
 `IsFocused`、`IsFocusWithin`、`IsFocusVisible` 是 FocusManager 维护的只读状态，不接受模板赋值或 @bind。对应平台伪类为 `:focus`、`:focus-within`、`:focus-visible`，无需 @states 注册；`:focus` 仍表示直接拥有焦点。
 
-Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取值 Auto / Outline / Control / None。样式目录同时提供 FocusRingWidth、FocusRingOffset、支持 theme() 的 FocusRingColor。文本编辑器默认使用自身边框，普通控件在键盘交互时显示外圈。Window 的 AlwaysShowFocusVisuals 参数配置本窗口的始终提示偏好。完整运行时与绘制契约见 [design/25](../design/25-focus-visuals.md)。
+Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取值 Auto / Outline / Control / None。Element 同时拥有 FocusRingWidth、FocusRingOffset、FocusRingColor 属性；三种样式入口共享这些属性及 theme() 检查。文本编辑器默认使用自身边框，普通控件在键盘交互时显示外圈。Window 的 AlwaysShowFocusVisuals 参数配置本窗口的始终提示偏好。完整运行时与绘制契约见 [design/25](../design/25-focus-visuals.md)。
 
 ### 4.14 可复用 UI 类型
 
@@ -1107,3 +1107,7 @@ public partial class TodoList
 | `UiBinding` v3 订阅签名 | v4 `UiBinding.TwoWay(..., invalidate)` | spec/03 §8.2 |
 | `EUI036`/`EUI038`/`EUI041`/`EUI044` Warning | 无 | 停用 |
 | `EUI014`/`EUI039`/`EUI042` Error | 无 | 停用 |
+
+## 显式样式模块（2026-11-30）
+
+`.bui` 顶层可写 `@styles ModuleType`，支持 `@using` 和完整限定名；按声明顺序将模块规则应用到当前组件声明的元素。`.bss` 使用必填 `@class` 声明模块。类名不再改写，`Class` 允许外部模块使用的标识。完整优先级、作用域和迁移规则见 [06-style-modules](06-style-modules.md)。

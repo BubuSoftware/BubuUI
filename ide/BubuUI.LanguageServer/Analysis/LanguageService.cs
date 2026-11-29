@@ -187,7 +187,6 @@ public sealed class LanguageService
                 else
                 {
                     var theme = ControlThemeSyntax.Parse(styleDocument.Text, result);
-                    Bss.Parse(theme.LegacyText, path, result, properties: _legacy.Catalog.StyleProperties);
                 }
             }
         }
@@ -319,8 +318,9 @@ public sealed class LanguageService
 
     private UiCompletionList CompleteMarkup(string uri, DocumentAnalysis analysis, int offset)
     {
-        var result = CompletionProvider.Complete(analysis, CatalogFor(uri), offset);
         var context = CursorScanner.Scan(analysis.Text, offset);
+        if (context.Kind == CursorKind.DirectiveArgument && context.Directive == "styles" && StyleFor(uri)?.ModuleCompletion(offset) is { } modules) return modules;
+        var result = CompletionProvider.Complete(analysis, CatalogFor(uri), offset);
         if (context.Kind != CursorKind.AttributeValue || context.AttributeName != "Class") return result;
         if (StyleFor(uri)?.ClassCompletion(offset) is not { Items.Count: > 0 } classes) return result;
         return classes with { Items = classes.Items.Concat(result.Items).DistinctBy(i => i.Label).ToArray() };
@@ -330,6 +330,7 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.Hover(offset);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.Hover(offset);
+        if (StyleFor(uri)?.ModuleHover(offset) is { } module) return module;
         var analysis = Analyze(uri);
         return analysis is null ? null : HoverProvider.Hover(analysis, CatalogFor(uri), offset);
     }
@@ -339,6 +340,7 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.Definition(offset);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.Definition(offset);
+        if (StyleFor(uri)?.ModuleDefinition(offset) is { } module) return module;
         if (StyleFor(uri)?.ClassDefinitionAt(offset) is { } styleClass) return styleClass;
         var style = StyleFor(uri);
         if (style?.CSharpThemeAt(offset) is { } theme) return style.ThemeDefinition(theme.Name);
@@ -390,8 +392,9 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.PrepareRename(offset);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.PrepareRename(offset);
+        if (StyleFor(uri)?.ModulePrepareRename(offset) is { } module) return module;
         if (StyleFor(uri)?.ClassPrepareRename(offset) is { } styleClass) return styleClass;
-        if (StyleFor(uri)?.CSharpThemeAt(offset) is { } theme) return new(theme.Span, theme.Name);
+        if (StyleFor(uri)?.CSharpThemeAt(offset) is { } theme) return new(theme.Span, theme.Name.Split('.').Last());
         var analysis = Analyze(uri);
         return analysis is null ? null : RenameProvider.Prepare(analysis, offset);
     }
@@ -401,6 +404,7 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.Rename(offset, newName);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.Rename(offset, newName);
+        if (StyleFor(uri) is { } moduleProvider && moduleProvider.ModulePrepareRename(offset) is not null) return moduleProvider.RenameModule(offset, newName);
         if (StyleFor(uri) is { } classProvider && classProvider.ClassPrepareRename(offset) is not null) return classProvider.RenameClassAt(offset, newName);
         var style = StyleFor(uri);
         if (style?.CSharpThemeAt(offset) is { } theme) return style.RenameTheme(theme.Name, newName);
@@ -421,8 +425,9 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.PrepareRename(offset);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.PrepareRename(offset);
+        if (StyleFor(uri)?.ModulePrepareRename(offset) is { } module) return module;
         if (StyleFor(uri)?.ClassPrepareRename(offset) is { } styleClass) return styleClass;
-        if (StyleFor(uri)?.CSharpThemeAt(offset) is { } theme) return new(theme.Span, theme.Name);
+        if (StyleFor(uri)?.CSharpThemeAt(offset) is { } theme) return new(theme.Span, theme.Name.Split('.').Last());
         var analysis = Analyze(uri);
         if (analysis is null) return null;
         if (UseWorkspaceRename(analysis, offset))
@@ -436,6 +441,7 @@ public sealed class LanguageService
     {
         if (!IsTemplate(uri)) return StyleFor(uri)?.Rename(offset, newName);
         if (EmbeddedStyleFor(uri, offset) is { } embedded) return embedded.Rename(offset, newName);
+        if (StyleFor(uri) is { } moduleProvider && moduleProvider.ModulePrepareRename(offset) is not null) return moduleProvider.RenameModule(offset, newName);
         if (StyleFor(uri) is { } classProvider && classProvider.ClassPrepareRename(offset) is not null) return classProvider.RenameClassAt(offset, newName);
         var style = StyleFor(uri);
         if (style?.CSharpThemeAt(offset) is { } theme) return style.RenameTheme(theme.Name, newName);

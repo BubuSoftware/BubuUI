@@ -14,7 +14,7 @@ public class ControlThemeLanguageTests
             <ContentPresenter Part="PART_Content" Content={Owner.Content} />
         </Border>
         """;
-    private const string Themes = Imports + "@theme Rounded for Button { Template: template(ButtonSkin); Background: #ffffff; }\n";
+    private const string Themes = "@namespace Demo\n@class ThemeStyles\n" + Imports + "@theme Rounded for Button { Template: template(ButtonSkin); Background: #ffffff; }\n";
 
     private static (LanguageService Service, string Uri, int Offset) Open(string marked, bool themes = true)
     {
@@ -23,6 +23,7 @@ public class ControlThemeLanguageTests
         void Add(string name, string text) => service.Documents.Open(DocumentStore.PathToUri(Path.Combine(directory, name)), text, 1);
         Add("ButtonSkin.bui", Skin);
         if (themes) Add("themes.bss", Themes);
+        if (!marked.Contains("@class ")) marked = "@class UseStyles\n" + marked;
         var offset = marked.IndexOf('|');
         var uri = DocumentStore.PathToUri(Path.Combine(directory, "use.bss"));
         service.Documents.Open(uri, marked.Replace("|", ""), 1);
@@ -34,7 +35,7 @@ public class ControlThemeLanguageTests
     [InlineData("Button { | }", "Background")]
     [InlineData("@theme NewTheme for But|ton { }", "Button")]
     [InlineData("@theme NewTheme for Button { | }", "Background")]
-    [InlineData("Button { Theme: resource(Rou|nded); }", "Rounded")]
+    [InlineData("Button { Theme: resource(ThemeStyles.Rou|nded); }", "ThemeStyles.Rounded")]
     [InlineData("@theme NewTheme for Button { Template: template(But|tonSkin); }", "ButtonSkin")]
     [InlineData("@theme NewTheme for Button { Template: template(Demo.But|tonSkin); }", "Demo.ButtonSkin")]
     [InlineData("Button:hov|er { }", "hover")]
@@ -55,10 +56,10 @@ public class ControlThemeLanguageTests
     }
 
     [Theory]
-    [InlineData("// resource(Rou|nded)")]
+    [InlineData("// resource(ThemeStyles.Rou|nded)")]
     [InlineData("/* @theme Fake for But|ton { } */")]
-    [InlineData("Button { Label: \"resource(Rou|nded)\"; }")]
-    [InlineData("Border { Theme: resource(Rou|nded); }")]
+    [InlineData("Button { Label: \"resource(ThemeStyles.Rou|nded)\"; }")]
+    [InlineData("Border { Theme: resource(ThemeStyles.Rou|nded); }")]
     [InlineData("@theme Bad for TextBox { Template: template(But|tonSkin); }")]
     public void CompletionDoesNotInventIncompatibleOrCommentReferences(string marked)
     {
@@ -69,7 +70,7 @@ public class ControlThemeLanguageTests
     [Fact]
     public void ResourceDefinitionAndRenameUseUnsavedModuleDocuments()
     {
-        var (service, uri, offset) = Open(Imports + "Button { Theme: resource(Rou|nded); } // resource(Rounded)");
+        var (service, uri, offset) = Open(Imports + "Button { Theme: resource(ThemeStyles.Rou|nded); } // resource(ThemeStyles.Rounded)");
         var definition = Assert.IsType<UiDefinition>(service.Definition(uri, offset));
         Assert.EndsWith("themes.bss", definition.Uri);
         Assert.Equal("Rounded", definition.Text!.Substring(definition.Span.Start, definition.Span.Length));
@@ -129,14 +130,14 @@ public class ControlThemeLanguageTests
     {
         var (service, uri, _) = Open(Imports + "Button { Theme: resource(Missing); }");
         Assert.Contains(service.GetDiagnostics(uri), d => d.Code == "EUI050" && d.Message.Contains("Missing"));
-        service.Documents.Change(uri, Imports + "Button { Theme: resource(Rounded); }", 2);
+        service.Documents.Change(uri, "@class UseStyles\n" + Imports + "Button { Theme: resource(ThemeStyles.Rounded); }", 2);
         Assert.Empty(service.GetDiagnostics(uri));
     }
 
     [Fact]
     public void DuplicateThemeNamesDisableAmbiguousNavigationAndRename()
     {
-        var (service, uri, offset) = Open(Themes + "Button { Theme: resource(Rou|nded); }");
+        var (service, uri, offset) = Open(Themes + "Button { Theme: resource(ThemeStyles.Rou|nded); }");
         Assert.Null(service.Definition(uri, offset));
         Assert.Null(service.PrepareRename(uri, offset));
     }
@@ -212,7 +213,7 @@ public class ControlThemeLanguageTests
     [InlineData("Button /template/ Border.chr|", "chrome")]
     [InlineData("Button /temp|", "/template/")]
     [InlineData("Button { Back|", "Background")]
-    [InlineData("Button { Theme: resource(Rou|", "Rounded")]
+    [InlineData("Button { Theme: resource(ThemeStyles.Rou|", "ThemeStyles.Rounded")]
     [InlineData("@theme NewTheme for Button { Template: template(But|", "ButtonSkin")]
     [InlineData("@theme NewTheme for Button { &:hover /template/ Bor|", "Border")]
     [InlineData("@us|ing BubuUI.Elements", "@using")]

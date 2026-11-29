@@ -177,7 +177,7 @@ Render 只调用动态槽和 Refresh，不直接构造静态节点、安装绑�
 
 ## 6. 样式、覆盖与继承
 
-StyledProperty 有效值优先级：local > template > class > template rule > control theme > skin > inherited > host theme default > property default。普通根属性使用 BeginTemplateValues，控件皮肤内部使用 BeginSkinValues；两者均保留 setter 校验，使调用方赋值和应用样式稳定覆盖皮肤默认值。控件主题和 `/template/` 规则的完整边界见 [05](./05-control-themes.md)。
+StyledProperty 有效值优先级：local > template > typed rule > control theme > skin > inherited > host theme default > property default。普通根属性使用 BeginTemplateValues，控件皮肤内部使用 BeginSkinValues；两者均保留 setter 校验，使调用方赋值和应用样式稳定覆盖皮肤默认值。控件主题和 `/template/` 规则的完整边界见 [05](./05-control-themes.md)。
 
 模板内部 Class 使用 ApplyTemplateClasses，使用点使用 ApplyClasses；类集内部在前、外部在后。Style 内联转换为相同值层的静态 setter。附加属性仍调用声明宿主的 setter，不做根转发。
 
@@ -229,3 +229,7 @@ IDE 补全需要交付完整编辑：主替换与可回映的附加编辑一起�
 | K36 | 项目只保留上述机制；无旧组件兼容层、来源枚举、窗口专用模板分支 |
 | K37 | `@inject TypeName Name` 服务注入：生成注入属性 + `InitializeUi` 最前从 `Application.Current.Services` 解析（R11）；重名 EUI065，成员冲突 EUI045；纯 C# 等价路径为手动解析 |
 | K21–K34 延续项 | @code/using/alias/namespace、普通状态、显式失效、块协调、Class/Style 与源映射按现行规范继续执行；旧类型实现细节已由 K35/K36 取代 |
+
+## 独立样式模块契约（2026-11-30）
+
+不再生成项目级 StyleBootstrap。每个 `.bss @class` 生成带 StyleModule 元数据的公开静态类及 Apply / ApplyScoped 方法。组件的 @styles 调用 ApplyScoped，模块与作用域共同去重；组件初始化结束前给自身声明的元素附加作用域身份，包含插槽填充与动态块。局部规则、引入规则和全局规则按固定层级排序。详见 [06-style-modules](06-style-modules.md)。

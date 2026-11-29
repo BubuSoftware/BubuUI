@@ -97,8 +97,8 @@ public class ControlInteractionRegressionTests
     public void FrameClockAdvancesOnlyActiveVisibleAnimations()
     {
         var root = new StackPanel();
-        var progress = new ProgressBar { IsIndeterminate = true, Theme = BubuUI.Themes.Fluent.StyleBootstrap.FluentProgressBar };
-        var idle = new ProgressBar { Theme = BubuUI.Themes.Fluent.StyleBootstrap.FluentProgressBar };
+        var progress = new ProgressBar { IsIndeterminate = true, Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentProgressBar };
+        var idle = new ProgressBar { Theme = BubuUI.Themes.Fluent.FluentValueStyles.FluentProgressBar };
         root.Children.Add(progress); root.Children.Add(idle);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
         var movingVisual = progress.Descendants().OfType<BubuUI.Themes.Fluent.FluentProgressBarVisual>().Single();

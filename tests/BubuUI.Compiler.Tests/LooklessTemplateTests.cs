@@ -19,7 +19,7 @@ public class LooklessTemplateTests
     }
 
     [Fact]
-    public void CompiledLegacyClassTransitionAnimatesOnHover()
+    public void CompiledTypedClassTransitionAnimatesOnHover()
     {
         const string sheet = """
             .animated {
@@ -32,7 +32,7 @@ public class LooklessTemplateTests
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var assembly = LoadCompiled(output);
         var registry = new StyleRegistry();
-        assembly.GetTypes().Single(t => t.Name == "StyleBootstrap").GetMethod("Apply")!.Invoke(null, [registry]);
+        assembly.GetTypes().Single(t => t.Name == "TestStyles").GetMethod("Apply")!.Invoke(null, [registry]);
         var previous = Styling.Provider;
         try
         {
@@ -41,7 +41,7 @@ public class LooklessTemplateTests
             using var host = new HeadlessRoot(button);
             host.UpdateLayout(); host.PointerMove(new Point(10, 10));
             host.AdvanceAnimations(TimeSpan.FromMilliseconds(50));
-            Assert.Equal(new Color(50, 0, 0), Visual.GetBackground(button));
+            Assert.Equal(new UiColor(50, 0, 0), button.Background);
         }
         finally { Styling.Provider = previous; }
     }
@@ -57,7 +57,7 @@ public class LooklessTemplateTests
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var assembly = LoadCompiled(output);
         var registry = new StyleRegistry();
-        assembly.GetTypes().Single(t => t.Name == "StyleBootstrap").GetMethod("Apply")!.Invoke(null, [registry]);
+        assembly.GetTypes().Single(t => t.Name == "TestStyles").GetMethod("Apply")!.Invoke(null, [registry]);
         var previous = Styling.Provider;
         try
         {
@@ -66,15 +66,15 @@ public class LooklessTemplateTests
             using var host = new HeadlessRoot(button);
             host.UpdateLayout();
             button.Classes = ["baseline", "target"];
-            Assert.Equal(new Color(0, 0, 0), Visual.GetBackground(button));
+            Assert.Equal(new UiColor(0, 0, 0), button.Background);
             host.AdvanceAnimations(TimeSpan.FromMilliseconds(50));
-            Assert.Equal(new Color(50, 0, 0), Visual.GetBackground(button));
+            Assert.Equal(new UiColor(50, 0, 0), button.Background);
         }
         finally { Styling.Provider = previous; }
     }
 
     [Fact]
-    public void CompiledLegacyThemeResourceTransitionAnimatesOnHover()
+    public void CompiledTypedThemeResourceTransitionAnimatesOnHover()
     {
         const string sheet = """
             .animated {
@@ -87,7 +87,7 @@ public class LooklessTemplateTests
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var assembly = LoadCompiled(output);
         var registry = new StyleRegistry();
-        assembly.GetTypes().Single(t => t.Name == "StyleBootstrap").GetMethod("Apply")!.Invoke(null, [registry]);
+        assembly.GetTypes().Single(t => t.Name == "TestStyles").GetMethod("Apply")!.Invoke(null, [registry]);
         var previous = Styling.Provider;
         try
         {
@@ -96,7 +96,7 @@ public class LooklessTemplateTests
             using var host = new HeadlessRoot(button);
             host.UpdateLayout(); host.PointerMove(new Point(10, 10));
             host.AdvanceAnimations(TimeSpan.FromMilliseconds(50));
-            Assert.Equal(new ThemeColor(new Color(50, 0, 0), new Color(50, 0, 0)), Visual.GetBackgroundResource(button));
+            Assert.Equal(new UiColor(50, 0, 0), button.Background);
         }
         finally { Styling.Provider = previous; }
     }
@@ -111,7 +111,7 @@ public class LooklessTemplateTests
         var (result, output) = Compile(("ButtonSkin.bui", Template), ("theme.bss", theme));
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var assembly = LoadCompiled(output);
-        var controlTheme = (ControlTheme)assembly.GetTypes().Single(t => t.Name == "StyleBootstrap")
+        var controlTheme = (ControlTheme)assembly.GetTypes().Single(t => t.Name == "TestStyles")
             .GetProperty("Rounded")!.GetValue(null)!;
         var button = new Button { Theme = controlTheme, Width = 100, Height = 40 };
         using var host = new HeadlessRoot(button);
@@ -157,7 +157,7 @@ public class LooklessTemplateTests
         var compilation = CSharpCompilation.Create("LooklessProbe", references: refs,
             options: new(OutputKind.DynamicallyLinkedLibrary));
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new TemplateGenerator().AsSourceGenerator()],
-            files.Select(f => new Input(f.Path, f.Text)));
+            files.Select(f => new Input(f.Path, f.Path.EndsWith(".bss") ? "@class TestStyles\n" + f.Text : f.Text)));
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
         var result = driver.GetRunResult().Results.Single();
         Assert.Null(result.Exception);
@@ -252,18 +252,18 @@ public class LooklessTemplateTests
         var compilation = CSharpCompilation.Create("Consumer", references: library.References.Append(MetadataReference.CreateFromImage(stream.ToArray())),
             options: new(OutputKind.DynamicallyLinkedLibrary));
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new TemplateGenerator().AsSourceGenerator()],
-            [new Input("theme.bss", Theme.Replace("template(ButtonSkin)", "template(Probe.ButtonSkin)"))]);
+            [new Input("theme.bss", "@class TestStyles\n" + Theme.Replace("template(ButtonSkin)", "template(Probe.ButtonSkin)"))]);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
         Assert.DoesNotContain(diagnostics, d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
         Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
     }
 
     [Fact]
-    public void ThemeParserKeepsLegacySheetsUnchangedAndHandlesCommentBraces()
+    public void StyleParserUsesOneTreeAndHandlesCommentBraces()
     {
         const string legacy = ".primary { Background: #abcdef; &:hover { Background: #111111; } }";
         var errors = new List<UiDiagnostic>();
-        Assert.Equal(legacy, ControlThemeSyntax.Parse(legacy, errors).LegacyText);
+        Assert.Equal(".primary", Assert.Single(ControlThemeSyntax.Parse(legacy, errors).Nodes).Header);
         var parsed = ControlThemeSyntax.Parse("/* { } */\n" + Theme, errors);
         Assert.Empty(errors);
         Assert.Equal(2, parsed.Nodes.Count);
@@ -286,8 +286,7 @@ public class LooklessTemplateTests
         Assert.Empty(errors);
         Assert.Equal(new[] { "BubuUI.Elements", "Probe" }, parsed.Imports);
         Assert.Equal(new[] { "@theme Rounded for Button", "Button.primary" }, parsed.Nodes.Select(n => n.Header));
-        Assert.Equal(text.Length, parsed.LegacyText.Length);
-        Assert.Equal(text.Where(c => c is '\r' or '\n'), parsed.LegacyText.Where(c => c is '\r' or '\n'));
+        Assert.Equal(text.IndexOf("Button.primary", StringComparison.Ordinal), parsed.Nodes[1].Span.Start);
     }
 
     [Theory]

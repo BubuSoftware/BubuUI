@@ -1,3 +1,4 @@
+@class ControlThemeStyles
 @using BubuUI.Elements
 @using BubuUI.Headless.Tests.Fixtures
 

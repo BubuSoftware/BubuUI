@@ -20,8 +20,7 @@
     <!-- 让 BubuUI.Runtime.dll 落在测试输出目录：CatalogProvider 的"server 同目录"探测
          因此零配置命中，测试也就不必硬编码 bin 路径。 -->
     <ProjectReference Include="..\..\src\BubuUI.Runtime\BubuUI.Runtime.csproj" />
-    <!-- 样式属性目录由 StyleBuilder/StyledProperty 符号派生（design/17 §4.3）；
-         缺了渲染程序集，`Style="CornerRadius: 8"` 的补全会是空表。 -->
+    <!-- Include symbols used by generated typed rule registration. -->
     <ProjectReference Include="..\..\src\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <!-- ProjectReferenceContextTests evaluates Gallery from disk. Restore its assets
          and build its dependencies in Debug, the workspace evaluator's default,

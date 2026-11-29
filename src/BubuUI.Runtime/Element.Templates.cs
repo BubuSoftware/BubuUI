@@ -4,6 +4,12 @@ namespace BubuUI;
 
 public abstract partial class Element
 {
+    public static readonly StyledProperty<double> FocusRingWidthProperty = StyledProperty<double>.Register<Element>(nameof(FocusRingWidth), 2, new() { Invalidate = InvalidateKind.Render });
+    public static readonly StyledProperty<double> FocusRingOffsetProperty = StyledProperty<double>.Register<Element>(nameof(FocusRingOffset), 2, new() { Invalidate = InvalidateKind.Render });
+    public static readonly StyledProperty<UiColor> FocusRingColorProperty = StyledProperty<UiColor>.Register<Element>(nameof(FocusRingColor), new(52, 118, 255), new() { Invalidate = InvalidateKind.Render });
+    public double FocusRingWidth { get => GetValue(FocusRingWidthProperty); set => SetValue(FocusRingWidthProperty, value); }
+    public double FocusRingOffset { get => GetValue(FocusRingOffsetProperty); set => SetValue(FocusRingOffsetProperty, value); }
+    public UiColor FocusRingColor { get => GetValue(FocusRingColorProperty); set => SetValue(FocusRingColorProperty, value); }
     [UiAnimatable]
     public static readonly StyledProperty<UiColor> BackgroundProperty = StyledProperty<UiColor>.Register<Element>(nameof(Background), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render, Animatable = true });
     public static readonly StyledProperty<UiColor> ForegroundProperty = StyledProperty<UiColor>.Register<Element>(nameof(Foreground), new(0, 0, 0), new() { Inherits = true, Invalidate = InvalidateKind.Render });

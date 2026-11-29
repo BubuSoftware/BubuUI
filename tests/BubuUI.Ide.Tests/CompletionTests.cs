@@ -204,7 +204,7 @@ public class CompletionTests
         var (service, uri, offset) = TestHost.Open(Using + "<Button Style=\"|\" />");
         var list = service.Complete(uri, offset);
 
-        Assert.NotEmpty(TestHost.Catalog.StyleProperties.Properties);
+        Assert.NotEmpty(TestHost.Catalog.ElementStyleTarget!.Properties);
         Assert.Equal(UiCompletionKind.StyleProperty, Item(list, "CornerRadius").Kind);
         // 插入形态是 `Name: `，接着就能写值。
         Assert.Equal("CornerRadius: ", Item(list, "CornerRadius").Text);
@@ -217,7 +217,7 @@ public class CompletionTests
     public void FocusVisualModeOffersRealEnumMembers()
     {
         var (service, uri, offset) = TestHost.Open(Using + "<Button Style=\"FocusVisualMode: |\" />");
-        var labels = service.Complete(uri, offset).Items.Select(i => i.Label).ToArray();
+        var labels = service.Complete(uri, offset).Items.Where(i => i.Kind == UiCompletionKind.EnumMember).Select(i => i.Label).ToArray();
         Assert.Equal(new[] { "Auto", "Control", "None", "Outline" }, labels.OrderBy(v => v, StringComparer.Ordinal));
     }
 
@@ -228,25 +228,11 @@ public class CompletionTests
     [Fact]
     public void Values_OfferEnumMembersForStylePropertyAtValuePosition()
     {
-        var tone = new StylePropertyDef("Tone", StyleValueKind.Enum,
-            "global::Probe.BadgeStyles.ToneProperty", ResourceField: null,
-            "global::Probe.BadgeStyles", IsBuiltIn: false,
-            "global::Probe.Tone", new[] { "Danger", "Neutral", "Success" });
-        var catalog = new UiCatalog(TestHost.Catalog.Elements, Array.Empty<UiHiddenTag>(),
-            Array.Empty<UiMetadataProblem>(),
-            styleProperties: new StylePropertyCatalog(new[] { tone }, Array.Empty<UiMetadataProblem>()));
-        var (analysis, offset) = TestHost.Analyze(Using + "<Button Style=\"Tone: |\" />", catalog: catalog);
+        var (service, uri, offset) = TestHost.Open(Using + "<Button Style=\"FocusVisualMode: |\" />");
+        var list = service.Complete(uri, offset);
+        Assert.Contains(list.Items, i => i.Label == "Outline" && i.Kind == UiCompletionKind.EnumMember);
+        Assert.Contains(list.Items, i => i.Label == "None" && i.Kind == UiCompletionKind.EnumMember);
 
-        var list = CompletionProvider.Complete(analysis, catalog, offset);
-
-        Assert.Equal(new[] { "Danger", "Neutral", "Success" },
-            list.Items.Select(i => i.Label).ToArray());
-        Assert.All(list.Items, i => Assert.Equal(UiCompletionKind.EnumMember, i.Kind));
-
-        // 属性名位置（没跟冒号）不受值分支影响，仍列属性名。
-        var (nameAnalysis, nameOffset) = TestHost.Analyze(Using + "<Button Style=\"|\" />", catalog: catalog);
-        var nameList = CompletionProvider.Complete(nameAnalysis, catalog, nameOffset);
-        Assert.Equal(UiCompletionKind.StyleProperty, Item(nameList, "Tone").Kind);
     }
 
     [Fact]

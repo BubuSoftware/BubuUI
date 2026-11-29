@@ -1,0 +1,55 @@
+{
+  "Typed style rule": {
+    "prefix": "rule",
+    "body": [
+      "${1:Button}.${2:primary} {",
+      "    ${3:Background}: ${4:#6D28D9};",
+      "    $0",
+      "}"
+    ],
+    "description": "Style properties checked against the selector target type"
+  },
+  "Theme colors": {
+    "prefix": "theme",
+    "body": "theme(${1:#A78BFA}, ${2:#6D28D9})",
+    "description": "Dark and light values of the same property type"
+  },
+  "Typed transition": {
+    "prefix": "transition",
+    "body": [
+      "@transition ${1:Background} {",
+      "    Duration: ${2:140ms};",
+      "    Easing: ${3|Linear,CubicOut|};",
+      "}"
+    ],
+    "description": "Animate a supported styled property"
+  },
+  "Typed resource": {
+    "prefix": "resource",
+    "body": "resource(${1:FluentResources}.${2:ControlBackground})",
+    "description": "Public static ThemeResource<T> with the same value type as the property"
+  },
+  "Control theme": {
+    "prefix": "control-theme",
+    "body": [
+      "@theme ${1:Primary} for ${2:Button} {",
+      "    Template: template(${3:ButtonSkin});",
+      "    $0",
+      "}"
+    ],
+    "description": "Reusable typed control theme"
+  },
+  "Style module": {
+    "prefix": "module",
+    "body": [
+      "@namespace ${1:Gallery.Styles}",
+      "@class ${2:ButtonStyles}",
+      "@using BubuUI.Elements",
+      "",
+      "${3:Button}.${4:primary} {",
+      "    $0",
+      "}"
+    ],
+    "description": "An explicitly named, opt-in style module"
+  }
+}

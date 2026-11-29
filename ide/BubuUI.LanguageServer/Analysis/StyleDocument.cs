@@ -23,19 +23,27 @@ internal sealed class StyleDocument
     public bool Inline { get; }
     public List<Token> Tokens { get; } = new();
     public List<Node> Nodes { get; } = new();
-    public string? Namespace => Nodes.Where(n => n.Header.FirstOrDefault()?.Value == "@namespace")
+    public string? HostTag { get; }
+    private readonly string? _hostNamespace;
+    private readonly string[] _hostImports = [];
+    public string? Namespace => _hostNamespace ?? Nodes.Where(n => n.Header.FirstOrDefault()?.Value == "@namespace")
         .Select(n => string.Concat(n.Header.Skip(1).TakeWhile(t => t.Value != ";").Select(t => t.Value)).Trim())
         .FirstOrDefault(value => value.Length > 0);
     public string[] EnclosingNamespaces => TemplateAnalyzer.EnclosingNamespaces(Namespace).ToArray();
-    public string[] Imports => Nodes.Where(n => n.Header.FirstOrDefault()?.Value == "@using")
-        .Select(n => string.Concat(n.Header.Skip(1).TakeWhile(t => t.Value != ";").Select(t => t.Value))).ToArray();
-    public bool Advanced => !Embedded && Nodes.Any(n => n.Header.FirstOrDefault()?.Value is "@theme" or "@using" or "@namespace" ||
-        n.Block && n.Header.FirstOrDefault()?.Value is not "." and not "@states");
+    public string[] Imports => _hostImports.Concat(Nodes.Where(n => n.Header.FirstOrDefault()?.Value == "@using")
+        .Select(n => string.Concat(n.Header.Skip(1).TakeWhile(t => t.Value != ";").Select(t => t.Value)))).Distinct().ToArray();
 
     public StyleDocument(string path, string text, TextSpan? region = null, bool inline = false)
     {
         Path = path; Text = text;
         Region = region ?? new(0, text.Length); Embedded = region is not null; Inline = inline;
+        if (Embedded)
+        {
+            var ast = FrontEnd.Parse(text, path, new List<UiDiagnostic>());
+            _hostNamespace = ast.Namespace;
+            _hostImports = TemplateAnalyzer.CollectUsingLines(ast.Nodes).Where(u => !u.Contains('=')).Select(u => u.TrimEnd(';')).ToArray();
+            if (Inline) HostTag = StyleLanguageProvider.Elements(ast.Nodes).FirstOrDefault(e => e.Attributes.Any(a => a.Name == "Style" && a.ValueSpan.Start <= Region.Start && a.ValueSpan.End >= Region.End))?.Tag;
+        }
         // Keep host offsets and newlines intact; the parser only sees this language island.
         if (region is { } span)
             text = new string(text[..span.End].Select((c, i) => i >= span.Start || c is '\r' or '\n' ? c : ' ').ToArray());
@@ -89,7 +97,7 @@ internal sealed class StyleDocument
                 if (active[index].Value == "}") { if (parent is not null) parent.End = active[index].Span.End; index++; return; }
                 var node = new Node { Start = active[index].Span.Start, End = Region.End, Parent = parent };
                 nodes.Add(node);
-                if (parent is null && active[index].Value is "@using" or "@namespace")
+                if (parent is null && active[index].Value is "@using" or "@namespace" or "@class" or "@styles")
                 {
                     var lineEnd = text.IndexOfAny(['\r', '\n'], node.Start);
                     node.End = lineEnd < 0 ? Region.End : Math.Min(lineEnd, Region.End);
@@ -118,7 +126,7 @@ internal sealed class StyleDocument
     public IEnumerable<Node> AllNodes => Descend(Nodes);
     private static IEnumerable<Node> Descend(IEnumerable<Node> nodes) => nodes.SelectMany(n => new[] { n }.Concat(Descend(n.Children)));
     public Node? At(int offset) => AllNodes.Where(n => n.Start <= offset && offset <= n.End).LastOrDefault();
-    public Token? TokenAt(int offset) => Tokens.FirstOrDefault(t => t.Span.Start <= offset && offset < t.Span.End)
+    public Token? TokenAt(int offset) => Tokens.LastOrDefault(t => !t.Trivia && !t.Quoted && t.Span.End == offset && t.Value.Length > 0 && (char.IsLetterOrDigit(t.Value[0]) || t.Value[0] == '$')) ?? Tokens.FirstOrDefault(t => t.Span.Start <= offset && offset < t.Span.End)
         ?? Tokens.LastOrDefault(t => t.Span.End == offset);
     public bool InCommentOrString(int offset) => Tokens.Any(t => (t.Trivia || t.Quoted) && offset > t.Span.Start &&
         (offset < t.Span.End || t.Value.StartsWith("//", StringComparison.Ordinal) && offset == t.Span.End || offset == Region.End && t.Span.End == offset &&

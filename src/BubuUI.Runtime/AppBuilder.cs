@@ -11,7 +11,7 @@ namespace BubuUI;
 ///     .UseVello()                         // 渲染表面（Rendering.Vello 扩展）
 ///     .UseHarfBuzzText()                  // 文本管线（Text.Shaping 扩展）
 ///     .UseTheme(ElementTheme.Dark)
-///     .UseStyles(StyleRegistry.Instance, StyleBootstrap.Apply)
+///     .UseStyles(StyleRegistry.Instance, AppStyles.Apply)
 ///     .ConfigureServices(s => s.AddSingleton(options))
 ///     .Start(args);
 /// </code>

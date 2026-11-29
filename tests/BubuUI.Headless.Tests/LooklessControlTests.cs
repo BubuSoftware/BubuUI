@@ -20,7 +20,7 @@ public class LooklessControlTests
     [Fact]
     public void InvalidFactoryCannotDisposeItsOwner()
     {
-        using var button = new Button { Theme = StyleBootstrap.TestButton };
+        using var button = new Button { Theme = ControlThemeStyles.TestButton };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot;
         Assert.Throws<InvalidOperationException>(() => button.Template = new FuncControlTemplate<Button>(owner => new TemplateInstance(owner)));
@@ -32,7 +32,7 @@ public class LooklessControlTests
     [Fact]
     public void DuplicatePartsRejectAndCleanUpTheNewTree()
     {
-        using var button = new Button { Theme = StyleBootstrap.TestButton };
+        using var button = new Button { Theme = ControlThemeStyles.TestButton };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot;
         var invalidRoot = new StackPanel();
@@ -47,7 +47,7 @@ public class LooklessControlTests
     [Fact]
     public void FailedRetemplateKeepsPreviousTreeAndContentAlive()
     {
-        using var button = new Button { Theme = StyleBootstrap.TestButton, Content = new TextBox { Text = "state" } };
+        using var button = new Button { Theme = ControlThemeStyles.TestButton, Content = new TextBox { Text = "state" } };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot!;
         var invalid = new FuncControlTemplate<Button>(_ => throw new InvalidOperationException("construction failed"));
@@ -64,10 +64,10 @@ public class LooklessControlTests
     public void CallerContentDoesNotBecomeOwnedTemplateParts()
     {
         var content = new Border { Part = "PART_ContentPresenter" };
-        using var button = new Button { Theme = StyleBootstrap.TestButton, Content = content };
+        using var button = new Button { Theme = ControlThemeStyles.TestButton, Content = content };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         Assert.Null(content.TemplatedParent);
-        button.Theme = StyleBootstrap.Alternative;
+        button.Theme = ControlThemeStyles.Alternative;
         Assert.False(content.IsDisposed);
     }
 
@@ -89,8 +89,8 @@ public class LooklessControlTests
     public void CompiledTemplateCreatesIndependentTreesAndUpdatesOwnerBindings()
     {
         using var root = new StackPanel();
-        var first = new Button { Label = "First", Theme = StyleBootstrap.TestButton };
-        var second = new Button { Label = "Second", Theme = StyleBootstrap.TestButton };
+        var first = new Button { Label = "First", Theme = ControlThemeStyles.TestButton };
+        var second = new Button { Label = "Second", Theme = ControlThemeStyles.TestButton };
         root.Children.Add(first); root.Children.Add(second);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
         Assert.NotNull(first.TemplateRoot);
@@ -107,11 +107,11 @@ public class LooklessControlTests
     public void ThemeSwapPreservesCallerContentAndDisposesOnlyOldVisuals()
     {
         var content = new TextBox { Text = "Keep me" };
-        using var button = new Button { Content = content, Theme = StyleBootstrap.TestButton };
+        using var button = new Button { Content = content, Theme = ControlThemeStyles.TestButton };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot!;
         host.Focus.Focus(content);
-        button.Theme = StyleBootstrap.Alternative;
+        button.Theme = ControlThemeStyles.Alternative;
         host.UpdateLayout();
         Assert.True(old.IsDisposed);
         Assert.False(content.IsDisposed);
@@ -127,7 +127,7 @@ public class LooklessControlTests
     [Fact]
     public void StateRulesRestoreBindingsAndLocalValuesWin()
     {
-        using var button = new Button { Label = "Click", Theme = StyleBootstrap.TestButton };
+        using var button = new Button { Label = "Click", Theme = ControlThemeStyles.TestButton };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var border = Assert.IsAssignableFrom<Border>(button.TemplateRoot);
         Assert.Equal(UiColor.Parse("#112233"), border.Background);
@@ -146,7 +146,7 @@ public class LooklessControlTests
     public void TypedStylesCrossOnlyTheExplicitTemplateBoundary()
     {
         var previous = Styling.Provider;
-        var registry = new StyleRegistry(); StyleBootstrap.Apply(registry); Styling.Provider = registry;
+        var registry = new StyleRegistry(); ControlThemeStyles.Apply(registry); Styling.Provider = registry;
         try
         {
             using var button = new Button { Label = "Styled", Width = 100, Height = 40 };
@@ -178,7 +178,7 @@ public class LooklessControlTests
     [Fact]
     public void TemplateButtonKeepsKeyboardAndPointerBehavior()
     {
-        using var button = new Button { Label = "Click", Theme = StyleBootstrap.TestButton, Width = 100, Height = 40 };
+        using var button = new Button { Label = "Click", Theme = ControlThemeStyles.TestButton, Width = 100, Height = 40 };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var count = 0; button.AddHandler(Button.ClickEvent, _ => count++);
         host.Focus.Focus(button); host.KeyPress(Key.Space);

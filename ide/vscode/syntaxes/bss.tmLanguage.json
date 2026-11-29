@@ -2,138 +2,318 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Bss",
   "scopeName": "source.bss",
-  "fileTypes": ["bss"],
-  "comment": "Bss：SCSS 子集，编译成 StyleRegistry 调用（design/17 §4.8）。同一份 grammar 也嵌在 .bui 的 @style 块里。",
+  "fileTypes": [
+    "bss"
+  ],
+  "comment": "Typed BubuUI styles, shared by .bss, @style and inline Style. Property semantics come from the language server.",
   "patterns": [
-    { "include": "#comment" },
-    { "include": "#string" },
-    { "include": "#theme-declaration" },
-    { "include": "#template-boundary" },
-    { "include": "#namespace-directive" },
-    { "include": "#directive" },
-    { "include": "#variable" },
-    { "include": "#function" },
-    { "include": "#color" },
-    { "include": "#property" },
-    { "include": "#class-selector" },
-    { "include": "#pseudo-class" },
-    { "include": "#type-selector" },
-    { "include": "#number" },
-    { "include": "#punctuation" }
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#theme-declaration"
+    },
+    {
+      "include": "#template-boundary"
+    },
+    {
+      "include": "#namespace-directive"
+    },
+    {
+      "include": "#module-declaration"
+    },
+    {
+      "include": "#transition"
+    },
+    {
+      "include": "#directive"
+    },
+    {
+      "include": "#variable"
+    },
+    {
+      "include": "#typed-reference"
+    },
+    {
+      "include": "#function"
+    },
+    {
+      "include": "#color"
+    },
+    {
+      "include": "#typed-state-selector"
+    },
+    {
+      "include": "#property"
+    },
+    {
+      "include": "#class-selector"
+    },
+    {
+      "include": "#pseudo-class"
+    },
+    {
+      "include": "#literal-value"
+    },
+    {
+      "include": "#type-selector"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#punctuation"
+    }
   ],
   "repository": {
     "string": {
-      "begin": "\"", "end": "\"", "name": "string.quoted.double.bss",
-      "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.bss" }]
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.bss",
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.bss"
+        }
+      ]
     },
     "theme-declaration": {
       "match": "(@)(theme)\\b\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(for)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.directive.bss" },
-        "2": { "name": "keyword.control.directive.bss" },
-        "3": { "name": "entity.name.type.bss" },
-        "4": { "name": "keyword.control.bss" },
-        "5": { "name": "entity.name.tag.bss" }
+        "1": {
+          "name": "punctuation.definition.directive.bss"
+        },
+        "2": {
+          "name": "keyword.control.directive.bss"
+        },
+        "3": {
+          "name": "entity.name.type.bss"
+        },
+        "4": {
+          "name": "keyword.control.bss"
+        },
+        "5": {
+          "name": "entity.name.tag.bss"
+        }
       }
     },
     "namespace-directive": {
-      "match": "(@)(namespace)\\b\\s+([A-Za-z_][A-Za-z0-9_.]*)",
+      "match": "(@)(namespace|using)\\b\\s+([A-Za-z_][A-Za-z0-9_.]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.directive.bss" },
-        "2": { "name": "keyword.control.directive.bss" },
-        "3": { "name": "entity.name.namespace.bss" }
+        "1": {
+          "name": "punctuation.definition.directive.bss"
+        },
+        "2": {
+          "name": "keyword.control.directive.bss"
+        },
+        "3": {
+          "name": "entity.name.namespace.bss"
+        }
       }
     },
-    "template-boundary": { "match": "/template/", "name": "keyword.operator.template.bss" },
+    "template-boundary": {
+      "match": "/template/",
+      "name": "keyword.operator.template.bss"
+    },
     "comment": {
       "patterns": [
-        { "match": "//.*$", "name": "comment.line.double-slash.bss" },
-        { "begin": "/\\*", "end": "\\*/", "name": "comment.block.bss" }
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.bss"
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.bss"
+        }
       ]
     },
-
     "directive": {
-      "match": "(@)(namespace|states|style|using|theme)\\b",
+      "match": "(@)(namespace|states|using|theme|transition|class)\\b",
       "captures": {
-        "1": { "name": "punctuation.definition.directive.bss" },
-        "2": { "name": "keyword.control.directive.bss" }
+        "1": {
+          "name": "punctuation.definition.directive.bss"
+        },
+        "2": {
+          "name": "keyword.control.directive.bss"
+        }
       }
     },
-
     "variable": {
       "comment": "定义形态（$name:）必须排在引用形态之前，否则冒号会落到 property 规则上。",
       "patterns": [
         {
-          "match": "(\\$)([A-Za-z_][A-Za-z0-9_-]*)(\\s*)(:)",
+          "match": "(\\$)([A-Za-z_][A-Za-z0-9_]*)(\\s*)(:)",
           "name": "meta.definition.variable.bss",
           "captures": {
-            "1": { "name": "punctuation.definition.variable.bss" },
-            "2": { "name": "variable.other.bss" },
-            "4": { "name": "punctuation.separator.key-value.bss" }
+            "1": {
+              "name": "punctuation.definition.variable.bss"
+            },
+            "2": {
+              "name": "variable.other.bss"
+            },
+            "4": {
+              "name": "punctuation.separator.key-value.bss"
+            }
           }
         },
         {
-          "match": "(\\$)([A-Za-z_][A-Za-z0-9_-]*)",
+          "match": "(\\$)([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
-            "1": { "name": "punctuation.definition.variable.bss" },
-            "2": { "name": "variable.other.bss" }
+            "1": {
+              "name": "punctuation.definition.variable.bss"
+            },
+            "2": {
+              "name": "variable.other.bss"
+            }
           }
         }
       ]
     },
-
     "function": {
-      "match": "\\b(theme|template|resource|rgb|rgba)\\b(?=\\s*\\()",
+      "match": "\\b(theme)\\b(?=\\s*\\()",
       "name": "support.function.bss"
     },
-
     "color": {
       "match": "#[0-9a-fA-F]{3,8}\\b",
       "name": "constant.other.color.bss"
     },
-
     "property": {
       "match": "([A-Za-z_][A-Za-z0-9_]*)(\\s*)(:)(?!:)",
       "captures": {
-        "1": { "name": "support.type.property-name.bss" },
-        "3": { "name": "punctuation.separator.key-value.bss" }
+        "1": {
+          "name": "support.type.property-name.bss"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.bss"
+        }
       }
     },
-
     "class-selector": {
       "match": "(\\.)([A-Za-z_][A-Za-z0-9_-]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.selector.bss" },
-        "2": { "name": "entity.other.attribute-name.class.bss" }
+        "1": {
+          "name": "punctuation.definition.selector.bss"
+        },
+        "2": {
+          "name": "entity.other.attribute-name.class.bss"
+        }
       }
     },
-
     "pseudo-class": {
       "match": "(::?)([A-Za-z_][A-Za-z0-9_-]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.pseudo.bss" },
-        "2": { "name": "entity.other.attribute-name.pseudo-class.bss" }
+        "1": {
+          "name": "punctuation.definition.pseudo.bss"
+        },
+        "2": {
+          "name": "entity.other.attribute-name.pseudo-class.bss"
+        }
       }
     },
-
     "type-selector": {
       "match": "\\b[A-Z][A-Za-z0-9]*\\b",
       "name": "entity.name.tag.bss"
     },
-
     "number": {
-      "match": "\\b\\d+(?:\\.\\d+)?\\b",
+      "match": "(?<![\\w.])-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?(?:ms|s)?\\b",
       "name": "constant.numeric.bss"
     },
-
     "punctuation": {
       "patterns": [
-        { "match": "[{}]", "name": "punctuation.section.block.bss" },
-        { "match": "[()]", "name": "punctuation.section.parens.bss" },
-        { "match": "[;]", "name": "punctuation.terminator.bss" },
-        { "match": "[>,]", "name": "punctuation.separator.selector.bss" },
-        { "match": "&", "name": "keyword.operator.nesting.bss" }
+        {
+          "match": "[{}]",
+          "name": "punctuation.section.block.bss"
+        },
+        {
+          "match": "[()]",
+          "name": "punctuation.section.parens.bss"
+        },
+        {
+          "match": "[;]",
+          "name": "punctuation.terminator.bss"
+        },
+        {
+          "match": "[>,]",
+          "name": "punctuation.separator.selector.bss"
+        },
+        {
+          "match": "&",
+          "name": "keyword.operator.nesting.bss"
+        }
       ]
+    },
+    "transition": {
+      "match": "(@)(transition)\\b\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.directive.bss"
+        },
+        "2": {
+          "name": "keyword.control.directive.bss"
+        },
+        "3": {
+          "name": "support.type.property-name.bss"
+        }
+      }
+    },
+    "typed-state-selector": {
+      "match": "\\b[A-Za-z_]\\w*(?=:[a-z-]+(?:[.:][\\w-]+)*\\s*(?:\\{|/template/|>|$))",
+      "name": "entity.name.tag.bss"
+    },
+    "typed-reference": {
+      "begin": "\\b(resource|template)(\\s*)(\\()",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": {
+          "name": "support.function.bss"
+        },
+        "3": {
+          "name": "punctuation.section.parens.bss"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.parens.bss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "match": "\\b[A-Za-z_]\\w*\\b",
+          "name": "entity.name.type.bss"
+        },
+        {
+          "match": "\\.",
+          "name": "punctuation.accessor.bss"
+        }
+      ]
+    },
+    "literal-value": {
+      "match": "\\b(?:true|false|[A-Z][A-Za-z0-9_]*)(?=\\s*[,;)])",
+      "name": "constant.language.bss"
+    },
+    "module-declaration": {
+      "match": "(@)(class)\\b\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.directive.bss"
+        },
+        "2": {
+          "name": "keyword.control.directive.bss"
+        },
+        "3": {
+          "name": "entity.name.type.bss"
+        }
+      }
     }
   }
 }

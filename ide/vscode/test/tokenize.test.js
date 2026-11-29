@@ -288,6 +288,47 @@ $accent: theme(#ffffff, #000000);
   expectAt(styleDoc, 6, '@states', 2, 'keyword.control.directive.bss', '@states');
   expectAt(styleDoc, 7, '$accent', 1, 'variable.other.bss', '$variable');
 
+  const typedStyle = await tokenize('source.bss', [
+    '@using BubuUI.Elements',
+    'Button:hover {',
+    '  @transition Background {',
+    '    Duration: 140ms;',
+    '    Easing: CubicOut;',
+    '  }',
+    '  Background: resource(FluentResources.ControlBackground);',
+    '  FocusVisualMode: Outline;',
+    '  IsVisible: false;',
+    '}',
+  ].join('\n'));
+  expectAt(typedStyle, 0, 'BubuUI.Elements', 2, 'entity.name.namespace.bss', 'using namespace');
+  expectAt(typedStyle, 1, 'Button', 1, 'entity.name.tag.bss', 'typed state selector');
+  expectNotAt(typedStyle, 1, 'Button', 1, 'support.type.property-name.bss', 'selector is not a setter');
+  expectAt(typedStyle, 1, ':hover', 2, 'entity.other.attribute-name.pseudo-class.bss', 'typed hover');
+  expectAt(typedStyle, 2, '@transition', 2, 'keyword.control.directive.bss', 'transition directive');
+  expectAt(typedStyle, 2, 'Background', 2, 'support.type.property-name.bss', 'transition target');
+  expectAt(typedStyle, 3, '140ms', 3, 'constant.numeric.bss', 'duration includes its unit');
+  expectAt(typedStyle, 4, 'CubicOut', 2, 'constant.language.bss', 'easing value');
+  expectAt(typedStyle, 6, 'resource', 2, 'support.function.bss', 'typed resource function');
+  expectAt(typedStyle, 6, 'ControlBackground', 2, 'entity.name.type.bss', 'qualified resource');
+  expectNotAt(typedStyle, 6, 'ControlBackground', 2, 'entity.other.attribute-name.class.bss', 'resource is not a style class');
+  expectAt(typedStyle, 7, 'Outline', 2, 'constant.language.bss', 'enum value');
+  expectAt(typedStyle, 8, 'false', 2, 'constant.language.bss', 'boolean value');
+
+  const moduleDoc = await tokenize('source.bss', '@class ButtonStyles');
+  expectAt(moduleDoc, 0, 'class', 1, 'keyword.control.directive.bss', 'module declaration');
+  expectAt(moduleDoc, 0, 'ButtonStyles', 1, 'entity.name.type.bss', 'module type');
+  const moduleUse = await tokenize('source.bubuui', '@styles Gallery.Styles.ButtonStyles');
+  expectAt(moduleUse, 0, 'styles', 1, 'keyword.control.directive.bubuui', 'module use');
+  expectAt(moduleUse, 0, 'ButtonStyles', 1, 'entity.name.type.bubuui', 'module reference');
+  const galleryBss = fs.readFileSync(path.join(root, '../../samples/Gallery/gallery.bss'), 'utf8');
+  for (const scope of ['source.bss', 'source.bubuui']) {
+    const source = scope === 'source.bss' ? galleryBss : '@style {\n' + galleryBss + '\n}';
+    const example = await tokenize(scope, source);
+    const line = source.split(/\r?\n/).findIndex(l => l.includes('Duration:'));
+    expectAt(example, line, 'Duration', 2, 'support.type.property-name.bss', 'Gallery transition property');
+    expectAt(example, line, '140ms', 3, 'constant.numeric.bss', 'Gallery transition unit');
+  }
+
   const templateDoc = await tokenize('source.bubuui', '@template Button\n<Border Part="PART_Chrome" />');
   expectAt(templateDoc, 0, '@template', 2, 'keyword.control.directive.bubuui', 'template directive');
   expectAt(templateDoc, 0, 'Button', 1, 'entity.name.type.bubuui', 'template target');

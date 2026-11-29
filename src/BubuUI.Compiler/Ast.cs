@@ -8,6 +8,12 @@ public abstract class UiNode
     public TextSpan Span { get; set; }
 }
 
+public sealed class UiStylesDirective : UiNode
+{
+    public string TypeName { get; set; } = "";
+    public TextSpan TypeNameSpan { get; set; }
+}
+
 public enum AttrValueKind
 {
     Literal,
@@ -74,7 +80,7 @@ public sealed class UiAttribute
     public UiClassListKind ClassListKind { get; set; }
 
     /// <summary>E2：Style="…" 解析出的声明序列（Analyzer 填充；解析失败或表达式形态为 null）。</summary>
-    public IReadOnlyList<BssSetter>? StyleSetters { get; set; }
+    public IReadOnlyList<string>? StyleStatements { get; set; }
 }
 
 public sealed class UiElement : UiNode
@@ -93,7 +99,6 @@ public sealed class UiElement : UiNode
     /// 发射时排在 <see cref="UiAttribute.ClassNames"/> 之后——派生类胜）。表达式 Class
     /// 与 C# 动态建树拿不到注入（明示边界）；去重由填充方保证。
     /// </summary>
-    public List<string>? InjectedClasses { get; set; }
 }
 
 /// <summary>

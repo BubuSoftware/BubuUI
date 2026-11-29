@@ -67,11 +67,8 @@ public sealed class Emitter
     private readonly IReadOnlyList<UiCodeBlock> _codeBlocks;
     /// <summary>@style 组件块的解析产物（E1，design/17 §4.8）：类名已加组件前缀，
     /// 发射为静态幂等注册方法，Build 首行调用。</summary>
-    private readonly IReadOnlyList<BssRule> _styleRules;
-    /// <summary>本组件 @style 块的 @states 声明（E5）：__RegisterStyles 先发注册序列。</summary>
-    private readonly IReadOnlyList<BssStateDecl> _styleStates;
-    /// <summary>编译期符号派生的可样式属性目录（Style= 内联发射的目标字段唯一来源）。</summary>
-    private readonly StylePropertyCatalog _styleProperties;
+    private readonly string _styleRegistration;
+    private string StyleScopeType => _className + (_doc.TemplateTarget is null ? "" : "__TemplateView");
     /// <summary>自身 code-behind 组件的插槽（spec/02 §4.12.5）——TemplateGenerator 按
     /// code-behind 符号精确匹配传入；分析器的短名近似只用于诊断，发射以此为准。</summary>
     private readonly IReadOnlyDictionary<string, UiSlotDef> _ownSlots;
@@ -96,9 +93,8 @@ public sealed class Emitter
         IReadOnlyDictionary<int, string>? switchValueTypes = null,
         IReadOnlyList<string>? usings = null,
         IReadOnlyList<UiCodeBlock>? codeBlocks = null,
-        IReadOnlyList<BssRule>? styleRules = null,
-        IReadOnlyList<BssStateDecl>? styleStates = null,
-        StylePropertyCatalog? styleProperties = null,
+        string styleRegistration = "",
+        IReadOnlyDictionary<string, string>? localStyleClasses = null,
         IReadOnlyDictionary<int, IReadOnlyList<(string Type, string Name)>>? loopLocals = null)
     {
         _doc = doc;
@@ -110,9 +106,7 @@ public sealed class Emitter
         _switchValueTypes = switchValueTypes ?? new Dictionary<int, string>();
         _usings = usings ?? Array.Empty<string>();
         _codeBlocks = codeBlocks ?? Array.Empty<UiCodeBlock>();
-        _styleRules = styleRules ?? Array.Empty<BssRule>();
-        _styleStates = styleStates ?? Array.Empty<BssStateDecl>();
-        _styleProperties = styleProperties ?? StylePropertyCatalog.Empty;
+        _styleRegistration = styleRegistration;
         _ownSlots = ownSlots ?? new Dictionary<string, UiSlotDef>(StringComparer.Ordinal);
         // #line 的文件名不是 C# 字符串字面量：反斜杠原样写入，否则映射路径会变成双反斜杠。
         _linePath = filePath.Replace("\"", "\\\"");
@@ -141,7 +135,7 @@ public sealed class Emitter
         Line("{");
         _indent++;
         // E1：组件私有样式在 Build 首行幂等注册（类名带组件前缀，树重建重复调用零开销）。
-        if (_styleRules.Count > 0)
+        if (_styleRegistration.Length > 0)
             Line("__RegisterStyles();");
         EmitElement(root, parentVar: null, EmitContext.Root(), receiver: "this");
         Line("__euiConstruction.Complete();");
@@ -220,21 +214,19 @@ public sealed class Emitter
         // E1（design/17 §4.8）：@style 组件块的注册方法——静态幂等（守卫位），类名在
         // TemplateGenerator 已加组件前缀；注册目标是全局 StyleRegistry.Instance（与
         // AppBuilder.UseStyles 装配的 Provider 同源），运行时零新机制。
-        if (_styleRules.Count > 0)
+        if (_styleRegistration.Length > 0)
         {
-            _sb.AppendLine("    private static bool __euiStylesRegistered;");
+
             _sb.AppendLine();
             _sb.AppendLine("    private static void __RegisterStyles()");
             _sb.AppendLine("    {");
-            _sb.AppendLine("        if (__euiStylesRegistered) return;");
-            _sb.AppendLine("        __euiStylesRegistered = true;");
+
             // E5：@states 声明先注册（幂等）——变体链内联 Register 自足，此处保证未引用的
             // 声明位也完成注册。
-            _sb.Append(BssGenerator.EmitStateRegisters(_styleStates, "        "));
-            _sb.Append(BssGenerator.EmitDefines(
-                new BssStylesheet(_styleRules),
-                "global::BubuUI.Rendering.StyleRegistry.Instance",
-                _styleProperties));
+            _sb.AppendLine("        var registry = global::BubuUI.Styling.Provider as global::BubuUI.Rendering.StyleRegistry ?? global::BubuUI.Rendering.StyleRegistry.Instance;");
+            _sb.AppendLine("        global::BubuUI.Styling.Provider ??= registry;");
+            _sb.AppendLine($"        if (!registry.InstallModule(typeof({StyleScopeType}), typeof({StyleScopeType}))) return;");
+            _sb.Append(_styleRegistration);
             _sb.AppendLine("    }");
             _sb.AppendLine();
         }
@@ -634,19 +626,8 @@ public sealed class Emitter
     private void EmitClassAttribute(UiAttribute attr, UiElement element, string target,
         EmitContext ctx, bool call)
     {
-        var pending = element.InjectedClasses;
-        // E4：塌缩注入的派生类排在解析类名之后（design/17 §2.2 派生类胜）。
-        if (attr.ClassNames is { Count: > 0 } names)
-        {
-            var all = pending is { Count: > 0 } ? names.Concat(pending) : (IEnumerable<string>)names;
-            MappedToken(AttrSpan(attr), ClassStatement(target, ClassArrayLiteral(all), call) + ";", attr.Value.Trim());
-        }
-        else if (attr.ClassNames is not null)
-        {
-            // Class=""（空类列表）：仅注入命中时发注入数组；无注入保持 no-op
-            if (pending is { Count: > 0 })
-                Mapped(attr.ValueSpan, ClassStatement(target, ClassArrayLiteral(pending), call) + ";");
-        }
+        if (attr.ClassNames is { } names)
+            MappedToken(AttrSpan(attr), ClassStatement(target, ClassArrayLiteral(names), call) + ";", attr.Value.Trim());
         else if (attr.Kind == AttrValueKind.Expression)
         {
             // 表达式形态拿不到编译期类列表——塌缩注入跳过（design/17 §4.5-3 明示边界）
@@ -708,10 +689,13 @@ public sealed class Emitter
             }
 
             // E2：元素级内联样式——local 层直赋（最高优先级），每条声明独立 #line 映射到值 span。
-            if (attr.Name == "Style" && attr.StyleSetters is { Count: > 0 } setters)
+            if (attr.Name == "Style" && attr.StyleStatements is { Count: > 0 } statements)
             {
-                foreach (var (statement, valueSpan) in BssGenerator.EmitLocalSetters(setters, v, _styleProperties))
-                    Mapped(valueSpan, _doc.TemplateTarget is not null ? $"using ({v}.BeginSkinValues()) {statement}" : receiver is null ? statement : $"using (this.BeginTemplateValues()) {statement}");
+                foreach (var raw in statements)
+                {
+                    var statement = raw.Replace("$target", v);
+                    Mapped(attr.ValueSpan, _doc.TemplateTarget is not null ? $"using ({v}.BeginSkinValues()) {statement}" : receiver is null ? statement : $"using ({v}.BeginTemplateValues()) {statement}");
+                }
                 continue;
             }
 
@@ -770,11 +754,6 @@ public sealed class Emitter
             }
         }
 
-        // E4：无 Class 属性但被塌缩注入命中的元素——发注入类列表（派生类直配）。
-        if (element.InjectedClasses is { Count: > 0 } injected &&
-            element.Attributes.All(static a => a.Name != "Class"))
-            Line($"{v}." + (receiver is null ? "ApplyClasses" : "ApplyTemplateClasses") + $"({ClassArrayLiteral(injected)});");
-
         if (contentParameter is not null)
         {
             if (receiver is null) EmitContentParameter(element, v, contentParameter, ctx);
@@ -803,6 +782,8 @@ public sealed class Emitter
             EmitSlotFills(element, v, ctx);
             Line($"{v}.EnsureInitialized();");
         }
+
+        if (def.IsEmbeddable) Line($"{v}.AddStyleScope(typeof({StyleScopeType}), this);");
 
         if (parentVar is not null)
             Line($"{ChildCollection(parentVar)}.Add({v});");

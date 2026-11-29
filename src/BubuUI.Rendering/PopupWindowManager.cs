@@ -206,7 +206,7 @@ public sealed class PopupWindowManager : IDisposable
         var arranged = new Rect(actual.X + left, actual.Y + top,
             Math.Max(0, actual.Width - left - right), Math.Max(0, actual.Height - top - bottom));
         popup.ArrangeWindowContent(arranged);
-        var radius = Visual.GetCornerRadius(popup) ?? popup.CornerRadius;
+        var radius = popup.CornerRadius;
         if (!double.IsFinite(radius) || radius < 0) radius = 0;
         radius = Math.Min(radius, Math.Min(arranged.Width, arranged.Height) / 2);
         popup.SetWindowCornerRadius(radius);

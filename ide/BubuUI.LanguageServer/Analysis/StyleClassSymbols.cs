@@ -7,10 +7,24 @@ namespace BubuUI.LanguageServer.Analysis;
 internal sealed partial class StyleLanguageProvider
 {
     private sealed record StyleClass(StyleDocument Doc, Token Token, string? Target);
-    private IEnumerable<StyleClass> Classes() => _styles.SelectMany(d => d.Nodes.Where(n => n.Block &&
-        n.Header.Count >= 2 && !n.Header.Any(t => t.Value is "/template/" or "@theme" or "@states"))
-        .SelectMany(n => n.Header.Skip(1).Where(t => n.Header[n.Header.IndexOf(t) - 1].Value == ".")
-            .Select(t => new StyleClass(d, t, n.Header[0].Value == "." ? null : n.Header[0].Value))));
+    private IEnumerable<StyleClass> Classes() => _styles.SelectMany(d => d.AllNodes.Where(n => n.Block &&
+        n.Header.Count >= 2 && !IsThemeRule(n) && !n.Header[0].Value.StartsWith('@'))
+        .SelectMany(n => n.Header.TakeWhile(t => t.Value != "/template/").Skip(1)
+            .Where(t => n.Header[n.Header.IndexOf(t) - 1].Value == ".")
+            .Select(t => new StyleClass(d, t, ClassTarget(d, n, t)))));
+    private static bool IsThemeRule(StyleDocument.Node node)
+    {
+        for (var n = node; n is not null; n = n.Parent)
+            if (n.Header.FirstOrDefault()?.Value == "@theme") return true;
+        return false;
+    }
+    private string? ClassTarget(StyleDocument doc, StyleDocument.Node node, Token token)
+    {
+        var prefix = doc.Text[node.Start..token.Span.Start];
+        var match = Regex.Match(prefix, @"(?:^|[\s>])(?<type>[A-Za-z_]\w*|&)?(?:[.:][\w-]+)*\.$");
+        var type = match.Groups["type"].Value;
+        return type == "&" ? Target(node.Parent, doc)?.Tag : type.Length == 0 ? null : type;
+    }
 
     private StyleClass? BindClass(string name, string path, string? target)
     {
@@ -35,7 +49,7 @@ internal sealed partial class StyleLanguageProvider
         if (token is null || node is null || node.Header.Any(t => t.Value == "/template/")) return null;
         var index = node.Header.IndexOf(token);
         if (index < 1 || node.Header[index - 1].Value != ".") return null;
-        var type = node.Header[0].Value == "." ? null : node.Header.FirstOrDefault(t => t.Value != ">")?.Value;
+        var type = ClassTarget(_document, node, token);
         var match = BindClass(token.Value, _document.Path, type);
         return match is null ? null : (match, token.Span);
     }
@@ -53,6 +67,7 @@ internal sealed partial class StyleLanguageProvider
             (!c.Doc.Embedded || string.Equals(c.Doc.Path, _document.Path, StringComparison.OrdinalIgnoreCase)) &&
             (c.Target is null || c.Target == context.TagName) && c.Token.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             .Select(c => new UiCompletionItem(c.Token.Value, UiCompletionKind.Variable, c.Doc.Embedded ? "Component style class" : "Style class"))
+            .Concat(ImportedClassCandidates().Where(c => c.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             .DistinctBy(c => c.Label).OrderBy(c => c.Label).ToArray());
     }
 
@@ -60,11 +75,14 @@ internal sealed partial class StyleLanguageProvider
         ? new(string.Equals(hit.Class.Doc.Path, _document.Path, StringComparison.OrdinalIgnoreCase) ? null : hit.Class.Doc.Path,
             hit.Class.Target is null ? new(hit.Class.Token.Span.Start - 1, hit.Class.Token.Span.Length + 1) : hit.Class.Token.Span,
             hit.Class.Token.Value, hit.Class.Doc.Text) : null;
-    public UiPrepareRename? ClassPrepareRename(int offset) => ClassAt(offset) is { } hit ? new(hit.Span, hit.Class.Token.Value) : null;
+    private bool CanRenameClass(StyleClass symbol) => !Classes().Any(c => c.Token.Value == symbol.Token.Value &&
+        (c.Doc.Path != symbol.Doc.Path || c.Doc.Region != symbol.Doc.Region));
+    public UiPrepareRename? ClassPrepareRename(int offset) => ClassAt(offset) is { } hit && CanRenameClass(hit.Class) ? new(hit.Span, hit.Class.Token.Value) : null;
     public UiRenameResult? RenameClassAt(int offset, string name)
     {
         if (!Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_-]*$") || ClassAt(offset) is not { } hit) return null;
         var symbol = hit.Class;
+        if (!CanRenameClass(symbol)) return null;
         // Conservatively reject collisions in every affected lookup scope.
         if (Classes().Any(c => c.Token.Value == name && c != symbol)) return null;
         var edits = new List<(string Path, string Text, UiTextEdit Edit)>();
@@ -73,7 +91,7 @@ internal sealed partial class StyleLanguageProvider
                 for (var i = 1; i < node.Header.Count; i++)
                 {
                     var token = node.Header[i];
-                    var target = node.Header[0].Value == "." ? null : node.Header.FirstOrDefault(t => t.Value != ">")?.Value;
+                    var target = ClassTarget(doc, node, token);
                     if (node.Header[i - 1].Value == "." && token.Value == symbol.Token.Value && BindClass(token.Value, doc.Path, target) == symbol)
                         edits.Add((doc.Path, doc.Text, new(token.Span, name)));
                 }

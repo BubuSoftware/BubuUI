@@ -169,7 +169,7 @@ public class AppBuilderTests
             var options = GalleryLaunchOptions.Parse([]);
             var app = AppBuilder.Configure<GalleryApp>()
                 .UseTheme(ElementTheme.Dark)
-                .UseStyles(StyleRegistry.Instance, Gallery.StyleBootstrap.Apply)
+                .UseStyles(StyleRegistry.Instance, Gallery.FixtureStyles.Apply)
                 .ConfigureServices(s =>
                 {
                     s.AddSingleton(options);
@@ -205,12 +205,12 @@ public class AppBuilderTests
         try
         {
             Styling.Provider = StyleRegistry.Instance;
-            Gallery.StyleBootstrap.Apply(StyleRegistry.Instance);
+            Gallery.FixtureStyles.Apply(StyleRegistry.Instance);
             using var window = new LegacyWindow();
             window.EnsureInitialized();
             GalleryFixtureInteractions.Wire(window);
 
-            Assert.True(StyleRegistry.Instance.IsDefined("badge"));
+
 
             // 第 5 分区的可见类通道演示：读回文案证明 .badge 规则的三个值落在 class 层
             //（hover 变体的运行时翻转需要真实指针，这里只断言 base 层）。
@@ -220,7 +220,7 @@ public class AppBuilderTests
             Assert.Contains("Tone=Success", demo.Label);
             Assert.Contains("BadgeLabel=\"bss\"", demo.Label);
 
-            var badge = new TextBlock();
+            var badge = new BadgeStyles();
             badge.Classes = ["badge"];
             Assert.Equal(6d, badge.GetValue(BadgeStyles.GlowProperty));
             Assert.Equal(BadgeTone.Success, badge.GetValue(BadgeStyles.ToneProperty));

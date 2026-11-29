@@ -1,3 +1,4 @@
+@class FluentContainerStyles
 @namespace BubuUI.Themes.Fluent
 @using BubuUI.Elements;
 

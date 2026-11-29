@@ -79,9 +79,13 @@ internal interface IValueBox
 /// </summary>
 internal sealed class ValueBox<T> : IValueBox
 {
-    public T Value;
-
-    public ValueBox(T value) => Value = value;
+    private T _value;
+    private Func<Element, T>? _resource;
+    public bool IsDynamic => _resource is not null;
+    public T Value { get => _value; set { _resource = null; _value = value; } }
+    public T Resolve(Element element) => _resource is { } resolve ? resolve(element) : _value;
+    public ValueBox(T value) => _value = value;
+    public ValueBox(Func<Element, T> resource) { _resource = resource; _value = default!; }
 }
 
 /// <summary>属性注册表：编译器与 LSP 未来的组件元数据查询入口。</summary>

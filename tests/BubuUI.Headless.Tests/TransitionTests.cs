@@ -90,19 +90,19 @@ public class TransitionTests
     public void BatchIgnoresTemporaryStyleValuesAndTransitionRemovalCancels()
     {
         var probe = new Probe(); using var host = new HeadlessRoot(probe);
-        probe.SetStyleValue(Probe.AmountProperty, 10);
-        probe.SetStyleTransition(Probe.AmountProperty, Linear);
+        probe.SetRuleValue(Probe.AmountProperty, 10);
+        probe.SetRuleTransition(Probe.AmountProperty, Linear);
         using (probe.BeginValueBatch())
         {
-            probe.ClearStyleTransitions();
-            probe.ClearStyleValues();
-            probe.SetStyleTransition(Probe.AmountProperty, Linear);
-            probe.SetStyleValue(Probe.AmountProperty, 20);
+            probe.ClearRuleTransitions();
+            probe.ReplaceRuleValues(new Dictionary<StyledProperty, ThemeSetter>());
+            probe.SetRuleTransition(Probe.AmountProperty, Linear);
+            probe.SetRuleValue(Probe.AmountProperty, 20);
         }
         Assert.Equal(10, probe.Amount);
         FrameAnimations.Advance(probe, TimeSpan.FromMilliseconds(500));
         Assert.Equal(15, probe.Amount, 8);
-        using (probe.BeginValueBatch()) probe.ClearStyleTransitions();
+        using (probe.BeginValueBatch()) probe.ClearRuleTransitions();
         Assert.Equal(20, probe.Amount);
     }
 
@@ -110,11 +110,11 @@ public class TransitionTests
     public void BatchCapturesOldValueEvenWhenTransitionIsDeclaredAfterValue()
     {
         var probe = new Probe(); using var host = new HeadlessRoot(probe);
-        probe.SetStyleValue(Probe.AmountProperty, 5);
+        probe.SetRuleValue(Probe.AmountProperty, 5);
         using (probe.BeginValueBatch())
         {
-            probe.SetStyleValue(Probe.AmountProperty, 10);
-            probe.SetStyleTransition(Probe.AmountProperty, Linear);
+            probe.SetRuleValue(Probe.AmountProperty, 10);
+            probe.SetRuleTransition(Probe.AmountProperty, Linear);
         }
         Assert.Equal(5, probe.Amount);
         FrameAnimations.Advance(probe, TimeSpan.FromMilliseconds(500));
@@ -177,11 +177,11 @@ public class TransitionTests
     public void ClearingAnUnbatchedStyleTransitionRestoresBaseValue()
     {
         var probe = new Probe(); using var host = new HeadlessRoot(probe);
-        probe.SetStyleTransition(Probe.AmountProperty, Linear);
+        probe.SetRuleTransition(Probe.AmountProperty, Linear);
         probe.Amount = 10;
         FrameAnimations.Advance(probe, TimeSpan.FromMilliseconds(400));
         Assert.Equal(4, probe.Amount, 8);
-        probe.ClearStyleTransitions();
+        probe.ClearRuleTransitions();
         Assert.Equal(10, probe.Amount);
     }
 

@@ -237,21 +237,7 @@ public static class HoverProvider
 
     private static string? ValueMarkdown(DocumentAnalysis analysis, UiCatalog catalog, CursorContext context)
     {
-        if (string.Equals(context.AttributeName, "Style", StringComparison.Ordinal))
-        {
-            var property = catalog.StyleProperties.Find(context.Prefix);
-            if (property is null) return null;
-            var kindText = property.Kind switch
-            {
-                StyleValueKind.Color => "color (hex or `theme(dark, light)`)",
-                StyleValueKind.Number => "number",
-                StyleValueKind.Enum when property.Candidates is { Count: > 0 } members =>
-                    "enum keyword — one of: " + string.Join(", ", members),
-                StyleValueKind.Enum => "enum keyword",
-                _ => "string",
-            };
-            return $"**Style:{property.Name}** — {kindText}";
-        }
+        if (context.AttributeName == "Style") return null; // Typed style provider handles this island.
 
         var candidate = analysis.FindAttribute(catalog, context);
         if (candidate?.Shape is not { } shape) return null;

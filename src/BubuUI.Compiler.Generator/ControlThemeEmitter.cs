@@ -9,8 +9,11 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace BubuUI.Compiler.Generator;
 
 /// <summary>Binds theme setters to the same property identities and literal converters as .bui.</summary>
-internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTemplateDeclaration> templates, Compilation compilation)
+internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTemplateDeclaration> templates, Compilation compilation, IReadOnlyCollection<string>? externalStates = null, string? scopeType = null, string ruleRegistry = "registry", string? scopeExpression = null)
 {
+    private readonly HashSet<string> _states = new(externalStates ?? Array.Empty<string>(), StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal);
+    private static string ClassName(string name) => name;
     private readonly Dictionary<string, (string Type, string Field)> _themes = new(StringComparer.Ordinal);
     private static string Quote(string value) => SymbolDisplay.FormatLiteral(value, true);
     private static string Field(UiPropDef property) => property.DeclaringTypeName + "." + property.PropertyFieldName;
@@ -22,25 +25,40 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
     public string Fields => _fields.ToString();
     public string Apply => _apply.ToString();
 
-    public void Declare(ThemeStyleDocument doc)
+    public void Declare(ThemeStyleDocument doc, string fieldPrefix = "")
     {
         SetScope(doc);
+        foreach (var state in ControlThemeSyntax.States(doc)) _states.Add(state);
         foreach (var node in doc.Nodes.Where(n => n.Header.StartsWith("@theme ", StringComparison.Ordinal)))
         {
             var header = Regex.Match(node.Header, @"^@theme\s+([A-Za-z_]\w*)\s+for\s+([A-Za-z_]\w*)$");
             if (!header.Success) continue;
             var type = Resolve(header.Groups[2].Value);
             if (type is not null && !_themes.ContainsKey(header.Groups[1].Value))
-                _themes.Add(header.Groups[1].Value, (type.ClrTypeDisplayName, header.Groups[1].Value));
+                _themes.Add(header.Groups[1].Value, (type.ClrTypeDisplayName, fieldPrefix + header.Groups[1].Value));
         }
     }
     private readonly HashSet<string> _emitted = new(StringComparer.Ordinal);
     public IReadOnlyList<UiDiagnostic> Emit(ThemeStyleDocument doc)
     {
-        _diagnostics.Clear(); SetScope(doc);
+        _diagnostics.Clear(); SetScope(doc); _variables.Clear();
         foreach (var node in doc.Nodes)
         {
-            if (node.Header.StartsWith("@theme ", StringComparison.Ordinal)) EmitTheme(node);
+            if (node.Header.StartsWith("$", StringComparison.Ordinal))
+            {
+                if (node.Value is null || !Regex.IsMatch(node.Header, @"^\$[A-Za-z_]\w*$")) Error(node, "Expected $name: value;");
+                else _variables[node.Header] = Expand(node.Value, node);
+            }
+            else if (node.Header == "@states")
+            {
+                foreach (var state in node.Children)
+                {
+                    if (!Regex.IsMatch(state.Header, @"^[A-Za-z_][\w-]*$") || PlatformState(state.Header) is not null)
+                        Error(state, "Invalid or reserved custom state name.");
+                    else _apply.Append("global::BubuUI.PseudoStatesRegistry.Register(").Append(Quote(state.Header)).AppendLine(");");
+                }
+            }
+            else if (node.Header.StartsWith("@theme ", StringComparison.Ordinal)) EmitTheme(node);
             else EmitStyle(node);
         }
         return _diagnostics.ToArray();
@@ -59,29 +77,18 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
         var header = Regex.Match(node.Header, @"^@theme\s+([A-Za-z_]\w*)\s+for\s+([A-Za-z_]\w*)$");
         if (!header.Success) { Error(node, "Expected @theme Name for ControlType { ... }"); return; }
         var name = header.Groups[1].Value;
-        if (!SyntaxFacts.IsValidIdentifier(name) || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || name is "Apply" or "ApplyControlThemes" or "StyleBootstrap")
+        if (!SyntaxFacts.IsValidIdentifier(name) || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || name is "Apply" or "ApplyScoped" or "ApplyCore")
         { Error(node, "Control theme name conflicts with a generated member or is not a valid C# identifier."); return; }
         var target = Resolve(header.Groups[2].Value);
         if (target is null || !target.Properties.ContainsKey("Template")) { Error(node, "Theme target must be a visible Element type."); return; }
         if (!_emitted.Add(name)) { Error(node, $"Duplicate control theme '{name}'."); return; }
+        if (ContainsThemeAssignment(node.Children)) { Error(node, "A control theme cannot assign another Theme; reference themes from style rules."); return; }
         var templateNodes = node.Children.Where(n => n.Header == "Template" && n.Value is not null).ToArray();
         if (templateNodes.Length != 1) { Error(node, "A control theme requires exactly one Template: template(Type) declaration."); return; }
         var match = Regex.Match(templateNodes[0].Value!, @"^template\(([\w.]+)\)$");
         if (!match.Success) { Error(templateNodes[0], "Expected template(TemplateType)."); return; }
-        var templateName = match.Groups[1].Value;
-        string? templateType = ResolveTemplate(templateName);
-        if (templateType is null)
-        {
-            var symbol = ResolveVisibleType(templateName);
-            if (symbol is not null) templateType = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        }
-        if (templateType is null) { Error(templateNodes[0], $"Unknown or ambiguous template '{templateName}'; declare its namespace with @namespace or import it with @using."); return; }
-        var templateSymbol = compilation.GetTypeByMetadataName(templateType.Substring(8));
-        var templateBase = templateSymbol?.BaseType;
-        var targetSymbol = compilation.GetTypeByMetadataName(target.ClrTypeDisplayName.Substring(8));
-        if (templateBase?.OriginalDefinition.ToDisplayString() != "BubuUI.ControlTemplate<T>" ||
-            !Assignable(targetSymbol, templateBase.TypeArguments.FirstOrDefault()))
-        { Error(templateNodes[0], "Template target is incompatible with this control theme."); return; }
+        var templateType = TemplateType(match.Groups[1].Value, target, templateNodes[0]);
+        if (templateType is null) return;
 
         var rules = new List<string>();
         var defaults = node.Children.Where(n => (n.Value is not null && n.Header != "Template") || n.Header.StartsWith("@transition ", StringComparison.Ordinal)).ToArray();
@@ -93,9 +100,26 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
             if (child.Children.Any(n => n.Value is null)) { Error(child, "Theme rules accept declarations; deeper selector nesting is not supported."); continue; }
             rules.Add(Rule(selector.Value.States, selector.Value.PartPredicate, Setters(child.Children, selector.Value.PartType ?? target, false)));
         }
+        _fields.Append("    [global::BubuUI.StyleTheme(typeof(").Append(target.ClrTypeDisplayName).AppendLine("))]");
         _fields.Append("    public static global::BubuUI.ControlTheme ").Append(name).Append(" { get; } = new(typeof(")
             .Append(target.ClrTypeDisplayName).Append("), new ").Append(templateType).Append("(), ").Append(string.Join(", ", rules)).AppendLine(");");
     }
+    private string? TemplateType(string name, UiElementDef target, ThemeStyleNode node)
+    {
+        var type = ResolveTemplate(name) ?? ResolveVisibleType(name)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        if (type is null) { Error(node, $"Unknown or ambiguous template '{name}'; declare its namespace with @namespace or import it with @using."); return null; }
+        var symbol = FindType(type.Substring(8));
+        if (symbol is null || symbol.IsAbstract || !compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly) ||
+            !symbol.InstanceConstructors.Any(c => c.Parameters.Length == 0 && compilation.IsSymbolAccessibleWithin(c, compilation.Assembly)))
+        { Error(node, "Template must be an accessible concrete type with a parameterless constructor."); return null; }
+        for (var parent = symbol.BaseType; parent is not null; parent = parent.BaseType)
+            if (parent.OriginalDefinition.ToDisplayString() == "BubuUI.ControlTemplate<T>" &&
+                Assignable(FindType(target.ClrTypeDisplayName.Substring(8)), parent.TypeArguments[0])) return type;
+        Error(node, "Template target is incompatible with this control."); return null;
+    }
+    private static bool ContainsThemeAssignment(IEnumerable<ThemeStyleNode> nodes) =>
+        nodes.Any(n => n.Header == "Theme" || ContainsThemeAssignment(n.Children));
+
     private static bool Assignable(ITypeSymbol? target, ITypeSymbol? expected)
     {
         for (var current = target as INamedTypeSymbol; current is not null; current = current.BaseType)
@@ -135,33 +159,70 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
     private static string Rule(string states, string part, IEnumerable<string> setters) =>
         $"new global::BubuUI.ThemeRule({states}, {part}, new global::BubuUI.ThemeSetter[] {{ {string.Join(", ", setters)} }})";
 
+    private string Expand(string value, ThemeStyleNode node) => Regex.Replace(value, "\"(?:\\\\.|[^\"\\\\])*\"|\\$[A-Za-z_]\\w*", match =>
+    {
+        if (match.Value[0] != '$') return match.Value;
+        if (_variables.TryGetValue(match.Value, out var replacement)) return replacement;
+        Error(node, $"Undefined variable '{match.Value}'."); return match.Value;
+    });
+    private static string? PlatformState(string state) => state switch
+    {
+        "hover" => "Hover", "pressed" or "active" => "Pressed", "focus" => "Focused",
+        "focus-visible" => "FocusVisible", "focus-within" => "FocusWithin", "disabled" => "Disabled", _ => null
+    };
+    public (IReadOnlyList<string> Statements, IReadOnlyList<UiDiagnostic> Diagnostics) Inline(
+        IReadOnlyList<ThemeStyleNode> nodes, UiElementDef target, ThemeStyleDocument scope)
+    {
+        _diagnostics.Clear(); SetScope(scope); _variables.Clear();
+        var statements = Setters(nodes, target, local: true);
+        return (statements, _diagnostics.ToArray());
+    }
     private void EmitStyle(ThemeStyleNode node)
     {
         if (node.Value is not null) { Error(node, "Expected a typed style rule or @theme declaration."); return; }
-        var selector = Selector(node.Header, node, null);
+        EmitRule(node, node.Header);
+    }
+    private void EmitRule(ThemeStyleNode node, string header)
+    {
+        var selector = Selector(header, node, null);
         if (selector is null) return;
-        var s = selector.Value;
-        var defaults = node.Children.Where(n => n.Value is not null || n.Header.StartsWith("@transition ", StringComparison.Ordinal)).ToArray();
-        AddStyle(s, defaults);
+        AddStyle(selector.Value, node.Children.Where(n => n.Value is not null || n.Header.StartsWith("@transition ", StringComparison.Ordinal)).ToArray());
         foreach (var nested in node.Children.Where(n => n.Value is null && !n.Header.StartsWith("@transition ", StringComparison.Ordinal)))
         {
-            if (!nested.Header.StartsWith("&", StringComparison.Ordinal)) { Error(nested, "Nested rules must start with '&'."); continue; }
-            var expanded = Selector(node.Header + nested.Header.Substring(1), nested, null);
-            if (expanded is { } e) AddStyle(e, nested.Children);
+            var expanded = nested.Header.StartsWith("&", StringComparison.Ordinal)
+                ? header + nested.Header.Substring(1) : header + " " + nested.Header;
+            EmitRule(nested, expanded);
         }
     }
     private void AddStyle((UiElementDef OwnerType, UiElementDef? PartType, string OwnerPredicate, string PartPredicate, string States, int Specificity) selector, IReadOnlyList<ThemeStyleNode> declarations)
     {
         var setters = Setters(declarations, selector.PartType ?? selector.OwnerType,
             selector.States == "global::BubuUI.PseudoStates.None");
-        _apply.Append("        registry.AddRule(").Append(selector.OwnerPredicate).Append(", ").Append(selector.PartPredicate)
+        _apply.Append(scopeType is null ? "        " + ruleRegistry + ".AddRule(" : "        registry.AddScopedRule(typeof(" + scopeType + "), ").Append(selector.OwnerPredicate).Append(", ").Append(selector.PartPredicate)
             .Append(", ").Append(selector.Specificity).Append(", new global::BubuUI.ThemeSetter[] { ").Append(string.Join(", ", setters)).AppendLine(" });");
     }
     private (UiElementDef OwnerType, UiElementDef? PartType, string OwnerPredicate, string PartPredicate, string States, int Specificity)? Selector(string text, ThemeStyleNode source, UiElementDef? owner)
     {
         var halves = text.Split(new[] { "/template/" }, StringSplitOptions.None);
         if (halves.Length > 2) { Error(source, "Only one explicit template boundary is supported per selector."); return null; }
-        var match = Regex.Match(halves[0].Trim(), @"^(?<type>[A-Za-z_]\w*|&)?(?<classes>(?:\.[A-Za-z_][\w-]*)*)(?<states>(?::[a-z-]+)*)$");
+        var ownerSelector = halves[0].Trim();
+        string? ancestorPredicate = null;
+        var ancestorSpecificity = 0;
+        if (owner is null)
+        {
+            var chain = Regex.Match(ownerSelector, @"^(.*?)(\s*>\s*|\s+)([A-Za-z_.][\w.:-]*)$");
+            if (chain.Success)
+            {
+                var ancestor = Selector(chain.Groups[1].Value.Trim(), source, null);
+                if (ancestor is null) return null;
+                ancestorSpecificity = ancestor.Value.Specificity;
+                ancestorPredicate = "global::BubuUI.Rendering.StyleRegistry.MatchesAncestor(e, " +
+                    ancestor.Value.OwnerPredicate + ", " + (chain.Groups[2].Value.Contains(">") ? "true" : "false") + ", " +
+                    (scopeExpression ?? (scopeType is null ? "null" : "typeof(" + scopeType + ")")) + ")";
+                ownerSelector = chain.Groups[3].Value;
+            }
+        }
+        var match = Regex.Match(ownerSelector, @"^(?<type>[A-Za-z_]\w*|&)?(?<classes>(?:\.[A-Za-z_][\w-]*)*)(?<states>(?::[a-z-]+)*)$");
         if (!match.Success || match.Value.Length == 0) { Error(source, "Unsupported selector; use Type.class:state /template/ Type.class."); return null; }
         var typeName = match.Groups["type"].Value;
         var specificity = (typeName.Length > 0 && typeName != "&" ? 1 : 0) + 100 *
@@ -169,14 +230,17 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
         var target = owner ?? (typeName.Length == 0 ? catalog.ElementStyleTarget : Resolve(typeName));
         if (target is null) { Error(source, $"Unknown or ambiguous selector type '{typeName}'."); return null; }
         var conditions = new List<string> { "e is " + target.ClrTypeDisplayName };
+        if (ancestorPredicate is not null) conditions.Add(ancestorPredicate);
+        specificity += ancestorSpecificity;
         foreach (var cls in match.Groups["classes"].Value.Split('.').Where(c => c.Length > 0))
-            conditions.Add($"global::System.Linq.Enumerable.Contains(e.Classes, {Quote(cls)})");
+            conditions.Add($"global::System.Linq.Enumerable.Contains(e.Classes, {Quote(ClassName(cls))})");
         var states = new List<string>();
         foreach (var state in match.Groups["states"].Value.Split(':').Where(c => c.Length > 0))
         {
-            var name = state switch { "hover" => "Hover", "pressed" or "active" => "Pressed", "focus" => "Focused", "focus-visible" => "FocusVisible", "focus-within" => "FocusWithin", "disabled" => "Disabled", _ => null };
-            if (name is null) { Error(source, $"Unsupported theme state '{state}'."); return null; }
-            states.Add("global::BubuUI.PseudoStates." + name);
+            var name = PlatformState(state);
+            if (name is not null) states.Add("global::BubuUI.PseudoStates." + name);
+            else if (_states.Contains(state)) states.Add("global::BubuUI.PseudoStatesRegistry.Register(" + Quote(state) + ")");
+            else { Error(source, $"Unknown state '{state}'; declare it in @states."); return null; }
         }
         var mask = states.Count == 0 ? "global::BubuUI.PseudoStates.None" : string.Join(" | ", states);
         conditions.Add($"(e.PseudoStates & ({mask})) == ({mask})");
@@ -194,7 +258,7 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
         }
         return (target, partType, "e => " + string.Join(" && ", conditions), part, mask, specificity);
     }
-    private List<string> Setters(IReadOnlyList<ThemeStyleNode> nodes, UiElementDef target, bool allowTransitions = true)
+    private List<string> Setters(IReadOnlyList<ThemeStyleNode> nodes, UiElementDef target, bool allowTransitions = true, bool local = false)
     {
         var result = new List<string>();
         foreach (var node in nodes)
@@ -203,12 +267,12 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
             {
                 if (!allowTransitions) { Error(node, "Transition configuration is only supported in a base rule, not a state variant."); continue; }
                 var transition = Transition(node, target);
-                if (transition is not null) result.Add(transition);
+                if (transition is not null) result.Add(local ? transition + ".ApplyLocal($target);" : transition);
                 continue;
             }
             if (node.Value is null) { Error(node, "Expected a property declaration."); continue; }
-            if (!target.Properties.TryGetValue(node.Header, out var property)) { Error(node, $"'{node.Header}' is not a styled property on {target.Tag}."); continue; }
-            var value = node.Value;
+            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite) { Error(node, $"'{node.Header}' is not a styled property on {target.Tag}."); continue; }
+            var value = Expand(node.Value, node);
             var dynamic = false;
             string? expression;
             if (value.StartsWith("resource(", StringComparison.Ordinal))
@@ -218,7 +282,11 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
                 {
                     if (!Assignable(compilation.GetTypeByMetadataName(target.ClrTypeDisplayName.Substring(8)), compilation.GetTypeByMetadataName(theme.Type.Substring(8))))
                     { Error(node, "Control theme resource target is incompatible with the selector."); continue; }
-                    expression = name;
+                    expression = theme.Field;
+                }
+                else if (node.Header == "Theme" && name.IndexOf('.') >= 0)
+                {
+                    expression = ControlThemeReference(name, target, node);
                 }
                 else if (name.IndexOf('.') >= 0)
                 {
@@ -229,14 +297,23 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
             }
             else if (value.StartsWith("theme(", StringComparison.Ordinal) && value.EndsWith(")", StringComparison.Ordinal))
             {
-                var pair = value.Substring(6, value.Length - 7).Split(',');
+                var pair = TypedStyleValues.SplitArguments(value.Substring(6, value.Length - 7));
                 if (pair.Length != 2) { Error(node, "theme() requires dark and light literals."); continue; }
                 var dark = Literal(property, pair[0].Trim(), node); var light = Literal(property, pair[1].Trim(), node);
                 if (dark is null || light is null) continue;
                 expression = $"e => e.IsLightTheme ? {light} : {dark}"; dynamic = true;
             }
+            else if (node.Header == "Template" && Regex.Match(value, @"^template\(([\w.]+)\)$") is { Success: true } template)
+            {
+                var type = TemplateType(template.Groups[1].Value, target, node);
+                expression = type is null ? null : "new " + type + "()";
+            }
             else expression = Literal(property, value, node);
-            if (expression is not null) result.Add($"global::BubuUI.ThemeSetter.{(dynamic ? "Dynamic" : "Value")}({Field(property)}, {expression})");
+            if (expression is not null)
+            {
+                var setter = $"global::BubuUI.ThemeSetter.{(dynamic ? "Dynamic" : "Value")}({Field(property)}, {expression})";
+                result.Add(local ? setter + ".ApplyLocal($target);" : setter);
+            }
         }
         return result;
     }
@@ -268,10 +345,25 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
         if (field is null || !field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "BubuUI.UiAnimatableAttribute") ||
             (valueType?.SpecialType != SpecialType.System_Double && valueType?.ToDisplayString() != "BubuUI.UiColor"))
         { Error(node, $"Property '{name}' does not support animation."); return null; }
-        if (!Bss.TryParseTransition(fields, out var ms, out var easing, out var error))
+        if (!StyleTransitions.TryParseTransition(fields, out var ms, out var easing, out var error))
         { Error(node, error); return null; }
         return $"global::BubuUI.ThemeSetter.Transition({Field(property)}, new global::BubuUI.TransitionSpec(global::System.TimeSpan.FromMilliseconds({ms.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}), global::BubuUI.Easings.{easing}))";
     }
+    private string? ControlThemeReference(string name, UiElementDef target, ThemeStyleNode node)
+    {
+        var split = name.LastIndexOf('.');
+        var module = ResolveVisibleType(name.Substring(0, split));
+        var member = module?.GetMembers(name.Substring(split + 1)).OfType<IPropertySymbol>().SingleOrDefault();
+        var type = member?.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == Metadata.StyleModuleCatalog.ThemeAttributeName)
+            ?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
+        if (module is null || !Metadata.StyleModuleCatalog.IsModule(module, compilation) || member is null ||
+            !member.IsStatic || member.GetMethod?.DeclaredAccessibility != Accessibility.Public ||
+            member.Type.ToDisplayString() != "BubuUI.ControlTheme" || type is null ||
+            !Assignable(FindType(target.ClrTypeDisplayName.Replace("global::", "")), type))
+        { Error(node, $"Unknown or incompatible control theme resource '{name}'."); return null; }
+        return module.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + member.Name;
+    }
+
     private string? Resource(string name, UiPropDef property, ThemeStyleNode node)
     {
         if (!Regex.IsMatch(name, @"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$"))
@@ -324,8 +416,7 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
     }
     private string? Literal(UiPropDef property, string value, ThemeStyleNode node)
     {
-        if (value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"') value = value.Substring(1, value.Length - 2);
-        if (UiLiterals.TryConvert(property.TypeShape, value, catalog.FindLiteralParser(property.TypeShape.CanonicalKey), out var expression, out var error)) return expression;
+        if (TypedStyleValues.TryLiteral(catalog, property, value, out var expression, out var error)) return expression;
         Error(node, error ?? $"Cannot convert value for {property.Name}."); return null;
     }
 }

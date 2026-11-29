@@ -50,7 +50,7 @@ public class ComponentTagElementAttributeTests
         var (_, target) = Mount();
 
         // local 层压过类层：根自己的 @style 类给 6，标签上的 Style= 给 20。
-        Assert.Equal(20, Visual.GetCornerRadius(target));
+        Assert.Equal(20, TestAppearance.GetCornerRadius(target));
     }
 
     [Fact]

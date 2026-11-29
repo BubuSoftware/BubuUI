@@ -298,7 +298,7 @@
       </dict>
       <dict>
         <key>scope</key>
-        <string>entity.other.attribute-name.bubuui, support.type.property-name.bss, entity.other.attribute-name.class.bss, entity.other.attribute-name.pseudo-class.bss</string>
+        <string>entity.other.attribute-name.bubuui, support.type.property-name.bss, entity.other.attribute-name.class.bss, entity.other.attribute-name.pseudo-class.bss, variable.other.bss</string>
         <key>settings</key>
         <dict>
           <key>vsclassificationtype</key>
@@ -307,7 +307,7 @@
       </dict>
       <dict>
         <key>scope</key>
-        <string>punctuation.definition.directive.bubuui, keyword.control.directive.bubuui, keyword.control.namespace.bubuui, keyword.control.import.bubuui, keyword.control.binding.bubuui, keyword.control.conditional.bubuui, keyword.control.loop.bubuui, keyword.control.switch.bubuui, punctuation.definition.directive.bss, keyword.control.directive.bss, keyword.control.bss</string>
+        <string>punctuation.definition.directive.bubuui, keyword.control.directive.bubuui, keyword.control.namespace.bubuui, keyword.control.import.bubuui, keyword.control.binding.bubuui, keyword.control.conditional.bubuui, keyword.control.loop.bubuui, keyword.control.switch.bubuui, punctuation.definition.directive.bss, keyword.control.directive.bss, keyword.control.bss, support.function.bss, keyword.operator.template.bss, keyword.operator.nesting.bss</string>
         <key>settings</key>
         <dict>
           <key>vsclassificationtype</key>
@@ -316,7 +316,7 @@
       </dict>
       <dict>
         <key>scope</key>
-        <string>string.quoted.double.bubuui, punctuation.definition.string.begin.bubuui, punctuation.definition.string.end.bubuui, string.quoted.double.bss</string>
+        <string>string.quoted.double.bubuui, punctuation.definition.string.begin.bubuui, punctuation.definition.string.end.bubuui, string.quoted.double.bss, constant.numeric.bss, constant.other.color.bss, constant.language.bss</string>
         <key>settings</key>
         <dict>
           <key>vsclassificationtype</key>
@@ -334,7 +334,7 @@
       </dict>
       <dict>
         <key>scope</key>
-        <string>punctuation.definition.tag.begin.bubuui, punctuation.definition.tag.end.bubuui, punctuation.definition.tag.self-close.bubuui, punctuation.separator.bubuui, punctuation.separator.key-value.bubuui, punctuation.section.expression.begin.bubuui, punctuation.section.expression.end.bubuui, punctuation.section.block.begin.bubuui, punctuation.section.block.end.bubuui, punctuation.section.parens.begin.bubuui, punctuation.section.parens.end.bubuui, punctuation.section.block.bss, punctuation.section.parens.bss, punctuation.terminator.bss, punctuation.separator.key-value.bss, punctuation.separator.selector.bss</string>
+        <string>punctuation.definition.tag.begin.bubuui, punctuation.definition.tag.end.bubuui, punctuation.definition.tag.self-close.bubuui, punctuation.separator.bubuui, punctuation.separator.key-value.bubuui, punctuation.section.expression.begin.bubuui, punctuation.section.expression.end.bubuui, punctuation.section.block.begin.bubuui, punctuation.section.block.end.bubuui, punctuation.section.parens.begin.bubuui, punctuation.section.parens.end.bubuui, punctuation.section.block.bss, punctuation.section.parens.bss, punctuation.terminator.bss, punctuation.separator.key-value.bss, punctuation.separator.selector.bss, punctuation.accessor.bss</string>
         <key>settings</key>
         <dict>
           <key>vsclassificationtype</key>

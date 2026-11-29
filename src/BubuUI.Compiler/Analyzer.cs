@@ -473,6 +473,10 @@ public static class TemplateAnalyzer
                         "'@code' is only allowed at the top level of the document; move it outside the element (K21)",
                         node.Span));
                 break;
+            case UiStylesDirective:
+                if (ctx != Ctx.Root)
+                    diags.Add(UiDiagnostics.Error(UiDiagnostics.Syntax, "'@styles' is only allowed at document level", node.Span));
+                break;
             case UiStyleBlock:
                 // E1（design/17 §4.8）：与 @code 同款「仅顶层」位置校验
                 if (ctx != Ctx.Root)
@@ -580,11 +584,11 @@ public static class TemplateAnalyzer
     /// 生成器语境传真实目录（可为空集 = 项目无任何样式类，写了就报）。未知类名报 EUI031。
     /// Class 表达式：合法入口，string/集合形态由生成器探针推断（ProbeSemantics）。
     /// Style=：只允许字面量声明序列——表达式报 EUI031（元素属性没有状态语境，变体走类名通道）；
-    /// 字面量经 <see cref="Bss.ParseDeclarations"/> 解析，诊断 EUI050/051/052 的 span
+    /// 字面量经 <see cref="ControlThemeSyntax.Declarations"/> 解析，诊断 EUI050/051/052 的 span
     /// 已经 <c>attr.ValueSpan.Start</c> 偏移映射回宿主 .bui 文件。
     /// </summary>
     private static void ValidateStyleAttribute(UiAttribute attr, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses, StylePropertyCatalog properties,
+        IReadOnlyDictionary<string, string>? localStyleClasses, UiCatalog catalog, UiElementDef target,
         List<UiDiagnostic> diags)
     {
         if (attr.IsBind)
@@ -606,36 +610,24 @@ public static class TemplateAnalyzer
         if (attr.Name == "Class")
         {
             var names = attr.Value.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            var resolved = new List<string>(names.Length);
-            foreach (var name in names)
-            {
-                // ① 本文件 @style 块（裸名 → 带组件前缀的注册名，遮蔽同名全局类）
-                if (localStyleClasses is not null && localStyleClasses.TryGetValue(name, out var registered))
-                {
-                    resolved.Add(registered);
-                    continue;
-                }
-                // ② 全局样式目录
-                if (styleClasses is null || styleClasses.Contains(name))
-                {
-                    resolved.Add(name);
-                    continue;
-                }
-                diags.Add(UiDiagnostics.Error(UiDiagnostics.StyleAttributeInvalid,
-                    $"unknown style class '{name}'; define it in a .bss stylesheet, " +
-                    "an @style block, or via StyleRegistry.Define", attr.ValueSpan));
-            }
-            if (resolved.Count == names.Length)
-                attr.ClassNames = resolved;
+            attr.ClassNames = names;
             return;
         }
 
-        // Style= 字面量：解析声明序列（失败诊断已报，不回写 → 生成侧跳过）
-        var styleDiags = new List<UiDiagnostic>();
-        var declarations = Bss.ParseDeclarations(attr.Value, "", styleDiags, properties, attr.ValueSpan.Start);
-        diags.AddRange(styleDiags);
-        if (!styleDiags.Exists(static d => d.IsError))
-            attr.StyleSetters = declarations.Setters;
+        foreach (var node in ControlThemeSyntax.Declarations(attr.Value, diags, attr.ValueSpan.Start))
+        {
+            if (node.Header.StartsWith("@transition ", StringComparison.Ordinal) || node.Header == "transition") continue;
+            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite)
+            {
+                diags.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax, $"'{node.Header}' is not a styled property on {target.Tag}.", node.Span));
+                continue;
+            }
+            if (node.Value is null) { diags.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax, "Expected a property declaration.", node.Span)); continue; }
+            if (node.Value.StartsWith("resource(", StringComparison.Ordinal) || node.Value.StartsWith("theme(", StringComparison.Ordinal) || node.Value.StartsWith("template(", StringComparison.Ordinal)) continue;
+            if (!TypedStyleValues.TryLiteral(catalog, property, node.Value, out _, out var error))
+                diags.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax, error ?? $"Cannot convert value for {property.Name}.", node.Span));
+        }
+
     }
 
     /// <summary><c>Ref={ident}</c> 的值必须是简单 C# 标识符（spec/01 §4.3 表）。</summary>
@@ -778,8 +770,8 @@ public static class TemplateAnalyzer
             // Style= 只允许字面量声明序列（Bss 解析，EUI050–052 定位到属性值 span）。
             if (attr.Name is "Class" or "Style")
             {
-                ValidateStyleAttribute(attr, styleClasses, localStyleClasses,
-                    catalog.StyleProperties, diags);
+                ValidateStyleAttribute(attr, styleClasses, localStyleClasses, catalog, def,
+                    diags);
                 continue;
             }
             // G4：附加属性（design/14 §14.5.5）——Owner.Prop 点号形式查目录附加属性表。

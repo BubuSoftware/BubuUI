@@ -8,7 +8,7 @@
         BorderColor={Owner.BorderBrush}
         BorderGradient={EdgeGradient()}
         BorderThickness="1"
-        CornerRadius={Visual.GetCornerRadius(Owner) ?? Owner.CornerRadius}>
+        CornerRadius={Owner.CornerRadius}>
     <ContentPresenter Part="PART_ContentPresenter"
                       Content={Owner.Content}
                       Label={Owner.Label}
@@ -21,10 +21,8 @@
 @code {
     private static UiColor ColorOf(Color color) => new(color.R, color.G, color.B, color.A);
     private FluentTheme Palette => Owner.ThemeDefaults as FluentTheme ?? FluentTheme.Light;
-    private UiColor ResolveBackground() => Visual.GetBackgroundResource(Owner) is { } resource
-        ? ColorOf(resource.Resolve(Palette)) : Visual.GetBackground(Owner) is { } color ? ColorOf(color) : Owner.Background;
-    private UiColor ResolveForeground() => Visual.GetForegroundResource(Owner) is { } resource
-        ? ColorOf(resource.Resolve(Palette)) : Visual.GetForeground(Owner) is { } color ? ColorOf(color) : Owner.Foreground;
+    private UiColor ResolveBackground() => Owner.Background;
+    private UiColor ResolveForeground() => Owner.Foreground;
     private UiLinearGradient? EdgeGradient()
     {
         if (!Owner.IsEffectiveEnabled || Owner.IsPressed) return null;

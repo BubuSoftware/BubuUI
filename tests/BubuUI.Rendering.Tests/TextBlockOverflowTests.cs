@@ -101,7 +101,7 @@ public class TextBlockOverflowTests
         var (root, panel, text) = Scene();
         var sibling = new Button { Width = 40, Height = 24 };
         var siblingColor = new Color(60, 170, 240);
-        Visual.SetBackground(sibling, siblingColor);
+        TestAppearance.SetBackground(sibling, siblingColor);
         Canvas.SetLeft(sibling, 230); Canvas.SetTop(sibling, 20); root.Children.Add(sibling);
         var painter = new ElementPainter(FluentTheme.Dark, textPainter: new StripTextPainter());
         using var host = new HeadlessRoot(FluentTest.Skin(root)) { AvailableSize = Surface }; host.UpdateLayout();

@@ -1,3 +1,4 @@
+@class FluentTextStyles
 @namespace BubuUI.Themes.Fluent
 @using BubuUI.Elements;
 

@@ -127,8 +127,7 @@ public sealed class CatalogProvider
 
         Add(RuntimePath);
 
-        // 样式属性目录从 StyleBuilder/Visual 的符号派生（design/17 §4.3），需要渲染程序集在场；
-        // 缺了不会崩，但 `Style="CornerRadius: 8"` 会被误判成未知属性（EUI051），所以尽量找。
+        // Include rendering symbols for generated rule registration and resource references.
         var rendering = FindRenderingAssembly(RuntimePath);
         if (rendering is not null) Add(rendering);
 

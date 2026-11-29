@@ -1,3 +1,4 @@
+@class FluentValueStyles
 @namespace BubuUI.Themes.Fluent
 @using BubuUI.Elements;
 
@@ -51,22 +52,13 @@
 
 @theme FluentToggleButton for ToggleButton {
     Template: template(FluentToggleButtonTemplate);
-    Background: resource(FluentResources.ControlBackground);
-    Foreground: resource(FluentResources.Foreground);
-    BorderBrush: resource(FluentResources.ControlBorder);
+    Background: resource(FluentResources.ToggleBackground);
+    Foreground: resource(FluentResources.ToggleForeground);
+    BorderBrush: resource(FluentResources.ToggleBorder);
     CornerRadius: 4;
     HorizontalPadding: 12;
     VerticalPadding: 5;
     MinHeight: 32;
-    &:hover { Background: resource(FluentResources.ControlHoverBackground); }
-    &:pressed {
-        Background: resource(FluentResources.ControlPressedBackground);
-        Foreground: resource(FluentResources.PressedForeground);
-    }
-    &:disabled {
-        Background: resource(FluentResources.DisabledBackground);
-        Foreground: resource(FluentResources.DisabledForeground);
-    }
 }
 
 @theme FluentSlider for Slider {

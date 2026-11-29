@@ -85,7 +85,7 @@ public class ThemeTests
         Assert.Equal((FluentTest.VisualCount(root), 0), painter.LastBuildStats);
     }
 
-    // ---- S-C：ThemeColor 主题资源 ----
+    // ---- S-C：TestPalette 主题资源 ----
 
     private static Color? CardFill(IReadOnlyList<DrawCommand> commands, Color dark, Color light)
         => commands.OfType<FillRoundedRect>()
@@ -95,9 +95,9 @@ public class ThemeTests
             .FirstOrDefault(c => c == dark || c == light);
 
     [Fact]
-    public void ThemeColor_ResolvesByThemeLightness()
+    public void TestPalette_ResolvesByThemeLightness()
     {
-        var resource = new ThemeColor(Dark: new Color(1, 2, 3), Light: new Color(4, 5, 6));
+        var resource = new TestPalette(Dark: new Color(1, 2, 3), Light: new Color(4, 5, 6));
         Assert.Equal(new Color(1, 2, 3), resource.Resolve(ElementTheme.Dark));
         Assert.Equal(new Color(4, 5, 6), resource.Resolve(ElementTheme.Light));
     }
@@ -110,7 +110,7 @@ public class ThemeTests
         // The Button template resolves the attached resource using its scoped palette.
         var root = new StackPanel();
         var card = new Button { Label = "Ok" };
-        Visual.SetBackgroundResource(card, new ThemeColor(dark, light));
+        TestAppearance.SetBackgroundResource(card, new TestPalette(dark, light));
         root.Children.Add(card);
         Layout(root);
 

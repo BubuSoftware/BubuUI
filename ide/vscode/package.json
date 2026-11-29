@@ -2,7 +2,7 @@
   "name": "bubuui",
   "displayName": "BubuUI",
   "description": "BubuUI templates, styles and control themes: completion, diagnostics, navigation, rename and embedded C#.",
-  "version": "0.2.8",
+  "version": "0.2.10",
   "publisher": "bubuui",
   "license": "MIT",
   "engines": {
@@ -20,7 +20,8 @@
   "activationEvents": [
     "onLanguage:bubuui",
     "onLanguage:bss",
-    "workspaceContains:**/*.bui"
+    "workspaceContains:**/*.bui",
+    "workspaceContains:**/*.bss"
   ],
   "main": "./client/extension.js",
   "capabilities": {
@@ -125,6 +126,10 @@
       {
         "language": "bubuui",
         "path": "./snippets/bubuui.json"
+      },
+      {
+        "language": "bss",
+        "path": "./snippets/bss.json"
       }
     ],
     "commands": [

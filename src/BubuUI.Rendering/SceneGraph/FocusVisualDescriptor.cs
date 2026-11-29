@@ -17,8 +17,8 @@ internal readonly record struct FocusVisualDescriptor(
         var geometry = owner.GetFocusVisualGeometry();
         var target = geometry.Target;
         if (target is null || !IsAncestor(owner, target) || target.IsDisposed || !target.IsEffectivelyVisible) return default;
-        var width = Visual.GetFocusRingWidth(owner) ?? theme.FocusRingWidth;
-        var offset = Visual.GetFocusRingOffset(owner) ?? theme.FocusRingOffset;
+        var width = owner.FocusRingWidth;
+        var offset = owner.FocusRingOffset;
         if (!double.IsFinite(width) || width <= 0 || !double.IsFinite(offset)) return default;
         var origin = target.PointFromRoot(Point.Zero);
         var bounds = new Rect(geometry.Bounds.X - origin.X, geometry.Bounds.Y - origin.Y, geometry.Bounds.Width, geometry.Bounds.Height);
@@ -36,9 +36,9 @@ internal readonly record struct FocusVisualDescriptor(
             }
             if (ReferenceEquals(node, owner)) break;
         }
-        var radius = Visual.GetCornerRadius(owner) ?? Visual.GetCornerRadius(target) ?? geometry.CornerRadius ?? owner.CornerRadius;
+        var radius = geometry.CornerRadius ?? owner.CornerRadius;
         return new(owner, source, bounds, radius, width, offset,
-            Visual.GetFocusRingColorResource(owner)?.Resolve(theme) ?? Visual.GetFocusRingColor(owner) ?? theme.FocusRing, clip);
+            new Color(owner.FocusRingColor.R, owner.FocusRingColor.G, owner.FocusRingColor.B, owner.FocusRingColor.A), clip);
     }
 
     private static bool IsAncestor(Element ancestor, Element node)

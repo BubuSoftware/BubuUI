@@ -1,4 +1,5 @@
 using BubuUI.Compiler;
+using BubuUI.Compiler.Metadata;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -28,7 +29,10 @@ internal sealed partial class StyleLanguageProvider
     public StyleLanguageProvider(string path, string text, UiCatalog catalog, Compilation? compilation,
         Dictionary<string, string> files, ProjectSnapshot? project = null, StyleDocument? document = null, ProjectWorkspace? workspace = null)
     {
-        _catalog = catalog; _compilation = compilation;
+        _catalog = catalog;
+        compilation = compilation is null ? null : StyleModuleCatalog.WithDeclarations(compilation, catalog,
+            files.Where(f => f.Key.EndsWith(".bss", StringComparison.OrdinalIgnoreCase)).Select(f => (f.Key, f.Value)), project?.Evaluation.RootNamespace ?? "StandaloneStyles");
+        _compilation = compilation;
         _project = project; _files = files; _workspace = workspace;
         _document = document ?? new(path, text);
         _styles = files.SelectMany(f => StyleDocuments(f.Key, f.Value, includeInline: false))
@@ -49,7 +53,7 @@ internal sealed partial class StyleLanguageProvider
             templates.Add(new(declaration.Tag, declaration.Namespace ?? "", resolved, file.Key, file.Value, ast));
         }
         // Imported template factories can also come from referenced theme libraries.
-        foreach (var ns in _styles.SelectMany(s => s.EnclosingNamespaces.Concat(s.Imports)).Distinct(StringComparer.Ordinal))
+        foreach (var ns in _styles.Append(_document).SelectMany(s => s.EnclosingNamespaces.Concat(s.Imports)).Distinct(StringComparer.Ordinal))
         {
             INamespaceSymbol? symbol = compilation?.GlobalNamespace;
             foreach (var segment in ns.Split('.')) symbol = symbol?.GetNamespaceMembers().FirstOrDefault(n => n.Name == segment);
@@ -57,7 +61,8 @@ internal sealed partial class StyleLanguageProvider
             {
                 if (type.IsAbstract || type.DeclaredAccessibility != Accessibility.Public) continue;
                 var parent = type.BaseType;
-                if (parent?.OriginalDefinition.ToDisplayString() != "BubuUI.ControlTemplate<T>" || templates.Any(t => t.Name == type.Name && t.Namespace == ns)) continue;
+                while (parent is not null && parent.OriginalDefinition.ToDisplayString() != "BubuUI.ControlTemplate<T>") parent = parent.BaseType;
+                if (parent is null || !type.InstanceConstructors.Any(c => c.Parameters.Length == 0 && compilation!.IsSymbolAccessibleWithin(c, compilation.Assembly)) || templates.Any(t => t.Name == type.Name && t.Namespace == ns)) continue;
                 templates.Add(new(type.Name, ns, parent.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), null, null, null));
             }
         }
@@ -80,6 +85,7 @@ internal sealed partial class StyleLanguageProvider
     }
     private UiElementDef? Target(Node? node, StyleDocument? document = null, bool owner = false)
     {
+        if (_document.Inline) return Resolve(_document.HostTag ?? "", _document);
         if (node is null) return null;
         var header = node.Header;
         if (!node.Block && node.Parent is not null && header.FirstOrDefault()?.Value != "&" && !header.Any(t => t.Value == "/template/"))
@@ -87,11 +93,15 @@ internal sealed partial class StyleLanguageProvider
         if (header.Count >= 4 && header[0].Value == "@theme") return Resolve(header[3].Value, document);
         var boundary = header.FindIndex(t => t.Value == "/template/");
         if (!owner && boundary >= 0 && header.Count > boundary + 1) return Resolve(header[boundary + 1].Value, document);
-        if (header.FirstOrDefault()?.Value == "&") return Target(node.Parent, document, owner);
-        return header.Count > 0 && header[0].Value != "." ? Resolve(header[0].Value, document) : _catalog.ElementStyleTarget;
+        if (header.Count == 0) return _catalog.ElementStyleTarget;
+        var selector = (document ?? _document).Text[header[0].Span.Start..(boundary >= 0 ? header[boundary].Span.Start : header[^1].Span.End)].Trim();
+        var last = Regex.Match(selector, @"(?:^|[\s>])(?<type>[A-Za-z_]\w*|&)?(?:\.[\w-]+)*(?::[\w-]+)*$");
+        if (!last.Success) return null;
+        var name = last.Groups["type"].Value;
+        return name == "&" ? Target(node.Parent, document, owner) : name.Length == 0 ? _catalog.ElementStyleTarget : Resolve(name, document);
     }
     private UiPropDef? Property(Node? node) => node is not null && !node.Block && node.Header.Count >= 2 && node.Header[1].Value == ":"
-        && !Legacy(node) ? Target(node)?.Properties.GetValueOrDefault(node.Header[0].Value) : null;
+        ? Target(node)?.Properties.GetValueOrDefault(node.Header[0].Value) : null;
     private static string Qualified(Template t) => t.Namespace.Length == 0 ? t.Name : t.Namespace + "." + t.Name;
     private Template? FindTemplate(string name, StyleDocument? document = null)
     {
@@ -105,7 +115,14 @@ internal sealed partial class StyleLanguageProvider
         }
         return Unique(_templates.Where(t => t.Name == name && scope.Imports.Contains(t.Namespace)));
     }
-    private Theme? FindTheme(string name) => Unique(_themes.Where(t => t.Name == name));
+    private Theme? FindTheme(string name, StyleDocument? document = null)
+    {
+        var scope = document ?? _document;
+        if (!name.Contains('.')) return Unique(_themes.Where(t => t.Name == name && t.Document.Path == scope.Path && !scope.Embedded));
+        var split = name.LastIndexOf('.');
+        var module = ResolveModule(name[..split], scope);
+        return module is null ? null : Unique(_themes.Where(t => t.Name == name[(split + 1)..] && ModuleName(t.Document) == module.ToDisplayString()));
+    }
     private static T? Unique<T>(IEnumerable<T> items) where T : class { var list = items.Take(2).ToArray(); return list.Length == 1 ? list[0] : null; }
     private UiTextEdit? Import(string ns) => ns.Length == 0 || _document.Imports.Contains(ns) || _document.EnclosingNamespaces.Contains(ns, StringComparer.Ordinal) ? null :
         new(new(_document.Text.StartsWith('\uFEFF') ? 1 : 0, 0), "@using " + ns + (_document.Text.Contains("\r\n") ? "\r\n" : "\n"));
@@ -128,7 +145,8 @@ internal sealed partial class StyleLanguageProvider
         var header = node?.Header.Where(t => t.Span.Start < start).ToArray() ?? [];
         var items = new List<UiCompletionItem>();
         var replacement = new TextSpan(start, end - start);
-        if (LegacyComplete(offset, start, end, node) is { } legacy) return legacy;
+        if (VariableComplete(offset, start, end, node) is { } variable) return variable;
+        if (TransitionComplete(offset, start, end, node) is { } transition) return transition;
         void Add(string name, UiCompletionKind kind, string? detail = null, UiTextEdit? import = null, string? insertion = null) =>
             items.Add(new(name, kind, detail, InsertText: insertion, AdditionalEdits: import is null ? null : [import]));
         void Types(bool templated)
@@ -136,19 +154,24 @@ internal sealed partial class StyleLanguageProvider
             foreach (var type in _catalog.Elements.Where(e => !templated || e.Properties.ContainsKey("Template")))
                 Add(type.Tag, UiCompletionKind.Class, type.ClrTypeDisplayName, Import(TypeNames.NamespaceOf(type.ClrTypeDisplayName) ?? ""));
         }
-        var function = header.LastOrDefault(t => t.Value is "resource" or "template");
-        if (function is not null && header.Any(t => t.Value == "(") && header.LastOrDefault()?.Value is "(" or ".")
+        var function = ActiveFunction(node, offset);
+        if (function is { Name: "theme" })
+        {
+            if (Property(node) is { } property)
+                foreach (var item in LiteralCandidates(property)) items.Add(item);
+        }
+        else if (function is { Name: "resource" or "template" })
         {
             // Qualified template names replace their full argument, including a suffix after the cursor.
-            var open = header.Last(t => t.Value == "(").Span.End;
+            var open = function.Value.Open;
             start = open; while (start < offset && char.IsWhiteSpace(text[start])) start++;
             end = offset; while (end < text.Length && (Word(text[end]) || text[end] == '.')) end++;
             prefix = text[start..offset]; replacement = new(start, end - start);
-            if (function.Value == "resource")
+            if (function.Value.Name == "resource")
             {
                 if (node?.Header.FirstOrDefault()?.Value == "Theme")
-                    foreach (var theme in _themes.Where(t => FindTheme(t.Name) is not null && Compatible(Target(node), Resolve(t.Target, t.Document)?.ClrTypeDisplayName)))
-                        Add(theme.Name, UiCompletionKind.Variable, "ControlTheme for " + theme.Target);
+                    foreach (var theme in ThemeCandidates(Target(node), prefix))
+                        Add(theme.Name, UiCompletionKind.Variable, theme.Detail);
                 foreach (var resource in Resources(Property(node), prefix))
                     Add(resource.Name, UiCompletionKind.Variable, resource.Field.Type.ToDisplayString());
             }
@@ -175,19 +198,25 @@ internal sealed partial class StyleLanguageProvider
         else if (start > 0 && text[start - 1] == '@' || prefix.StartsWith('@'))
         {
             if (start > 0 && text[start - 1] == '@') { start--; replacement = new(start, end - start); prefix = text[start..offset]; }
-            Add("@using", UiCompletionKind.Directive, "Import control and template namespaces", insertion: "@using ");
-            Add("@namespace", UiCompletionKind.Directive, "Set the implicit namespace scope for controls, templates, and resources", insertion: "@namespace ");
-            Add("@theme", UiCompletionKind.Directive, "@theme Name for ControlType { ... }", insertion: "@theme ");
-            Add("@states", UiCompletionKind.Directive, "Declare custom states", insertion: "@states { ");
+            if (!_document.Inline && (node?.Parent is null && (node?.Block != true || offset <= node.Open) || node is null))
+            {
+                Add("@using", UiCompletionKind.Directive, "Import control and template namespaces", insertion: "@using ");
+                if (!_document.Embedded)
+                {
+                    Add("@namespace", UiCompletionKind.Directive, "Set the implicit namespace scope", insertion: "@namespace ");
+                    Add("@class", UiCompletionKind.Directive, "Name this style module", insertion: "@class ");
+                    Add("@theme", UiCompletionKind.Directive, "@theme Name for ControlType { ... }", insertion: "@theme ");
+                }
+                Add("@states", UiCompletionKind.Directive, "Declare custom states", insertion: "@states { ");
+            }
+            if (AllowsTransitions(node)) Add("@transition", UiCompletionKind.Directive, "Configure a typed property's animation", insertion: "@transition ");
         }
-        else if (node is { Block: false, Parent: not null } && node.Header.Count > 1 && node.Header[1].Value == ":" && start >= node.Header[1].Span.End && node.Header[0].Value != "&")
+        else if (node is { Block: false } && (node.Parent is not null || _document.Inline) && node.Header.Count > 1 && node.Header[1].Value == ":" && start >= node.Header[1].Span.End && node.Header[0].Value != "&")
         {
             var property = Property(node);
             if (property is not null)
             {
-                foreach (var value in property.TypeShape.EnumMembers) Add(value, UiCompletionKind.EnumMember, property.ClrTypeDisplayName);
-                foreach (var value in _catalog.FindLiteralParser(property.TypeShape.CanonicalKey)?.Candidates ?? []) Add(value, UiCompletionKind.LiteralValue);
-                if (property.TypeShape.CanonicalKey == "bool") { Add("true", UiCompletionKind.Keyword); Add("false", UiCompletionKind.Keyword); }
+                items.AddRange(LiteralCandidates(property));
                 Add("resource", UiCompletionKind.Method, "resource(ControlThemeName or Type.StaticField)", insertion: "resource(");
                 if (property.Name == "Template") Add("template", UiCompletionKind.Method, "template(TemplateType)", insertion: "template(");
                 else if (property.Name != "Theme") Add("theme", UiCompletionKind.Method, "theme(dark, light)", insertion: "theme(");
@@ -197,26 +226,39 @@ internal sealed partial class StyleLanguageProvider
             foreach (var state in StateNames()) Add(state, UiCompletionKind.Keyword, "Control state");
         else if (start > 0 && text[start - 1] == '.')
         {
-            var partType = PartSelectorType(node);
-            foreach (var part in Parts(Target(node, owner: true)).Where(p => partType is null || p.Type == partType))
-                Add(part.Name, UiCompletionKind.Variable, part.Type + " template class");
+            if (node?.Header.Any(t => t.Value == "/template/") == true)
+            {
+                var partType = PartSelectorType(node);
+                foreach (var part in Parts(Target(node, owner: true)).Where(p => partType is null || p.Type == partType))
+                    Add(part.Name, UiCompletionKind.Variable, part.Type + " template class");
+            }
+            else
+            {
+                var typeName = Regex.Match(text[..(start - 1)], @"(?:^|[\s>])(?<type>[A-Za-z_]\w*)(?:[.:][\w-]+)*$").Groups["type"].Value;
+                var target = typeName.Length == 0 ? Target(node) : Resolve(typeName);
+                foreach (var cls in Classes().Where(c => (!c.Doc.Embedded || c.Doc.Path == _document.Path) &&
+                    (c.Target is null || Compatible(target, Resolve(c.Target, c.Doc)?.ClrTypeDisplayName))))
+                    Add(cls.Token.Value, UiCompletionKind.Variable, "Style class");
+            }
         }
         else
         {
             var selector = node is not null && (!node.Block || offset <= node.Open) && (prefix.StartsWith('/') || node.Header.Any(t => t.Value is "/template/" or "&"));
-            var inBody = !selector && (node?.Block == true && offset > node.Open || node?.Parent is not null && !node.Block);
+            var inBody = _document.Inline || !selector && (node?.Block == true && offset > node.Open || node?.Parent is not null && !node.Block);
             if (inBody)
             {
                 var target = node?.Block == true ? Target(node) : Target(node?.Parent);
-                foreach (var property in target?.Properties.Values ?? Enumerable.Empty<UiPropDef>())
-                    Add(property.Name, UiCompletionKind.StyleProperty, TypeNames.Short(property.ClrTypeDisplayName), insertion: property.Name);
-                Add("&:hover", UiCompletionKind.Keyword, "Nested state rule");
+                foreach (var property in (target?.Properties.Values ?? Enumerable.Empty<UiPropDef>()).Where(p => p.CanWrite))
+                    Add(property.Name, UiCompletionKind.StyleProperty, TypeNames.Short(property.ClrTypeDisplayName), insertion: property.Name + (_document.Text[end..].TrimStart().StartsWith(":", StringComparison.Ordinal) ? "" : ": "));
+                if (!_document.Inline) Add("&:hover", UiCompletionKind.Keyword, "Nested state rule");
+                if (AllowsTransitions(node)) Add("@transition", UiCompletionKind.Directive, "Configure a typed property's animation", insertion: "@transition ");
             }
             else
             {
                 Types(false);
                 Add("/template/", UiCompletionKind.Keyword, "Select inside this control's template");
-                Add("@theme", UiCompletionKind.Directive); Add("@using", UiCompletionKind.Directive); Add("@namespace", UiCompletionKind.Directive);
+                if (!_document.Embedded) { Add("@theme", UiCompletionKind.Directive); Add("@namespace", UiCompletionKind.Directive); Add("@class", UiCompletionKind.Directive); }
+                Add("@using", UiCompletionKind.Directive);
                 Add("@states", UiCompletionKind.Directive);
             }
         }
@@ -245,7 +287,7 @@ internal sealed partial class StyleLanguageProvider
                         if (valueStart >= 0) yield return new(match.Value, element.Tag, template.Path!, template.Text!, new(valueStart + match.Index, match.Length));
                     }
     }
-    private static IEnumerable<UiElement> Elements(IEnumerable<UiNode> nodes, UiCatalog? boundaryCatalog = null)
+    internal static IEnumerable<UiElement> Elements(IEnumerable<UiNode> nodes, UiCatalog? boundaryCatalog = null)
     {
         foreach (var node in nodes)
         {
@@ -276,7 +318,7 @@ internal sealed partial class StyleLanguageProvider
     public UiDefinition? ClassDefinition(string name, string target)
     {
         var matches = new List<UiDefinition>();
-        foreach (var document in _styles.Where(s => s.Advanced))
+        foreach (var document in _styles)
             foreach (var node in document.Nodes.Where(n => n.Block && n.Header.FirstOrDefault()?.Value == target))
             {
                 var header = node.Header.TakeWhile(t => t.Value != "/template/").ToArray();
@@ -298,16 +340,15 @@ internal sealed partial class StyleLanguageProvider
         var identifier = token.Parent?.AncestorsAndSelf().OfType<IdentifierNameSyntax>().FirstOrDefault();
         if (identifier is null) return null;
         var symbol = _project.Compilation.GetSemanticModel(generated.Tree).GetSymbolInfo(identifier).Symbol;
-        if (!IsThemeSymbol(symbol) || FindTheme(symbol!.Name) is null) return null;
+        if (!IsThemeSymbol(symbol)) return null;
+        var qualified = symbol!.ContainingType.ToDisplayString() + "." + symbol.Name;
+        if (FindTheme(qualified) is null) return null;
         return generated.Mappings.TryMapToOriginal(new(identifier.Span.Start, identifier.Span.Length), out var span)
-            ? (symbol.Name, span) : null;
+            ? (qualified, span) : null;
     }
 
     private bool IsThemeSymbol(ISymbol? symbol) => symbol is IPropertySymbol { IsStatic: true } &&
-        symbol.ContainingType.Name == "StyleBootstrap" &&
-        symbol.ContainingType.ContainingNamespace.ToDisplayString() == _project?.Evaluation.RootNamespace &&
-        SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _project?.Compilation.Assembly) &&
-        symbol.Locations.Any(l => l.SourceTree?.FilePath.EndsWith("ControlThemes.g.cs", StringComparison.Ordinal) == true);
+        symbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == StyleModuleCatalog.ThemeAttributeName);
 
     public UiRenameResult? RenameTheme(string name, string newName)
     {
@@ -332,11 +373,13 @@ internal sealed partial class StyleLanguageProvider
     }
     public UiHoverResult? Hover(int offset)
     {
-        if (LegacyHover(offset) is { } legacy) return legacy;
+        if (ModuleHover(offset) is { } module) return module;
+        if (VariableStateHover(offset) is { } variable) return variable;
         var (token, node, function, argument) = Context(offset);
         if (token is null) return null;
         string? description = token.Value switch
         {
+            "@transition" => "**@transition Property { Duration: 140ms; Easing: CubicOut; }** — configure animation for an animatable styled property in a base rule.",
             "@theme" => "**@theme Name for ControlType**\n\nReusable control theme with one template and typed state setters.",
             "@using" => "Import a namespace containing controls or template factories.",
             "@namespace" => "Set this style module's implicit namespace scope. Its namespace and enclosing namespaces are searched before explicit @using imports.",
@@ -347,6 +390,8 @@ internal sealed partial class StyleLanguageProvider
             _ => null,
         };
         if (function == "resource" && FindTheme(argument) is { } theme) description = $"**{theme.Name}** — ControlTheme for `{theme.Target}`";
+        else if (function == "resource" && ModuleTheme(argument) is { } externalTheme)
+            description = $"**{externalTheme.ContainingType.ToDisplayString()}.{externalTheme.Name}** — typed control theme";
         else if (function == "resource" && FindResource(argument, Property(node)) is { } resource)
             description = $"**{resource.ContainingType.ToDisplayString()}.{resource.Name}** : `{resource.Type.ToDisplayString()}`\n\nTyped resource evaluated for the receiving element when the theme or state changes.";
         else if (function == "template" && FindTemplate(argument) is { } template) description = $"**{Qualified(template)}**\n\nControlTemplate for `{template.Target}`; each application creates a fresh visual tree.";
@@ -361,12 +406,15 @@ internal sealed partial class StyleLanguageProvider
 
     public UiDefinition? Definition(int offset)
     {
+        if (ModuleDefinition(offset) is { } module) return module;
         if (ClassDefinitionAt(offset) is { } styleClass) return styleClass;
-        if (LegacyDefinition(offset) is { } legacy) return legacy;
+        if (VariableStateDefinition(offset) is { } variable) return variable;
         var (token, node, function, argument) = Context(offset);
         if (token is null) return null;
         if (function == "resource" && FindTheme(argument) is { } theme)
             return new(theme.Document.Path, theme.Token.Span, theme.Name, theme.Document.Text);
+        if (function == "resource" && ModuleTheme(argument) is { } externalTheme)
+            return ClrDefinition(externalTheme.ContainingType.ToDisplayString(), externalTheme.Name);
         if (function == "resource" && FindResource(argument, Property(node)) is { } resource)
             return ResourceDefinition(resource);
         if (function == "template" && FindTemplate(argument) is { } template)
@@ -407,16 +455,17 @@ internal sealed partial class StyleLanguageProvider
             node?.Header.FirstOrDefault()?.Value == "@theme" && node.Header.ElementAtOrDefault(1) == token ? FindTheme(token.Value) : null;
         return theme is null ? null : (theme, token);
     }
-    public UiPrepareRename? PrepareRename(int offset) => ClassPrepareRename(offset) ?? LegacyPrepareRename(offset) ?? (ThemeAt(offset) is { } hit ? new(hit.Token.Span, hit.Theme.Name) : null);
+    public UiPrepareRename? PrepareRename(int offset) => ModulePrepareRename(offset) ?? ClassPrepareRename(offset) ?? VariableStatePrepareRename(offset) ?? (ThemeAt(offset) is { } hit ? new(hit.Token.Span, hit.Theme.Name) : null);
     public UiRenameResult? Rename(int offset, string newName)
     {
+        if (ModulePrepareRename(offset) is not null) return RenameModule(offset, newName);
         if (ClassPrepareRename(offset) is not null) return RenameClassAt(offset, newName);
-        return LegacyPrepareRename(offset) is not null ? LegacyRename(offset, newName) : ThemeAt(offset) is { } hit ? RenameCore(hit.Theme, newName) : null;
+        return VariableStatePrepareRename(offset) is not null ? VariableStateRename(offset, newName) : ThemeAt(offset) is { } hit ? RenameCore(hit.Theme, newName) : null;
     }
     private UiRenameResult? RenameCore(Theme theme, string newName)
     {
         if (!SyntaxFacts.IsValidIdentifier(newName) || SyntaxFacts.GetKeywordKind(newName) != SyntaxKind.None ||
-            newName is "Apply" or "ApplyControlThemes" or "StyleBootstrap" || _themes.Any(t => t.Name == newName && t != theme)) return null;
+            newName is "Apply" or "ApplyScoped" or "ApplyCore" || _themes.Any(t => t.Name == newName && t.Document.Path == theme.Document.Path && t != theme)) return null;
         var files = new List<UiRenameFile>();
         foreach (var doc in _styles)
         {
@@ -424,15 +473,19 @@ internal sealed partial class StyleLanguageProvider
             if (doc == theme.Document) edits.Add(new(theme.Token.Span, newName));
             foreach (var node in doc.AllNodes.Where(n => !n.Block))
                 for (var i = 0; i + 3 < node.Header.Count; i++)
-                    if (node.Header[i].Value == "resource" && node.Header[i + 1].Value == "(" && node.Header[i + 2].Value == theme.Name && node.Header[i + 3].Value == ")")
-                        edits.Add(new(node.Header[i + 2].Span, newName));
+                    if (node.Header[i].Value == "resource" && node.Header[i + 1].Value == "(")
+                    {
+                        var argument = node.Header.Skip(i + 2).TakeWhile(t => t.Value != ")").ToArray();
+                        if (argument.Length > 0 && FindTheme(string.Concat(argument.Select(t => t.Value)), doc) == theme)
+                            edits.Add(new(argument[^1].Span, newName));
+                    }
             if (edits.Count > 0) files.Add(new(doc.Path, doc.Text, edits.OrderBy(e => e.Span.Start).ToArray()));
         }
         if (_project is not null)
         {
             foreach (var tree in _project.Compilation.SyntaxTrees)
             {
-                if (tree.FilePath.EndsWith("ControlThemes.g.cs", StringComparison.Ordinal)) continue;
+                if (tree.FilePath.EndsWith(".styles.g.cs", StringComparison.Ordinal)) continue;
                 var generated = _project.GeneratedDocuments.FirstOrDefault(pair => ReferenceEquals(pair.Value.Tree, tree));
                 var source = _project.Evaluation.CompileFiles.Contains(tree.FilePath, StringComparer.OrdinalIgnoreCase);
                 if (!source && generated.Value is null) continue;
@@ -440,7 +493,8 @@ internal sealed partial class StyleLanguageProvider
                 var edits = new List<UiTextEdit>();
                 foreach (var identifier in tree.GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>().Where(n => n.Identifier.ValueText == theme.Name))
                 {
-                    if (!IsThemeSymbol(model.GetSymbolInfo(identifier).Symbol)) continue;
+                    var symbol = model.GetSymbolInfo(identifier).Symbol;
+                    if (!IsThemeSymbol(symbol) || symbol!.ContainingType.ToDisplayString() != ModuleName(theme.Document)) continue;
                     var span = new TextSpan(identifier.Span.Start, identifier.Span.Length);
                     if (generated.Value is not null && !generated.Value.Mappings.TryMapToOriginal(span, out span)) return null;
                     edits.Add(new(span, newName));
@@ -491,14 +545,7 @@ internal sealed partial class StyleLanguageProvider
         {
             if (!node.Block && node.Parent is not null && node.Header.Count >= 2 && node.Header[1].Value == ":")
             {
-                if (Legacy(node))
-                {
-                    var token = node.Header[0];
-                    if (_catalog.StyleProperties.Find(token.Value) is null)
-                        foreach (var name in _catalog.StyleProperties.SortedNames().Where(n => Distance(n, token.Value) <= 2).Take(3))
-                            result.Add(new($"Replace with '{name}'", "quickfix", null, [new(token.Span, name)], "EUI051"));
-                    continue;
-                }
+                if (node.Parent.Header.FirstOrDefault()?.Value == "@transition") continue;
                 if (Target(node) is not { } target || target.Properties.ContainsKey(node.Header[0].Value)) continue;
                 var misspelled = node.Header[0];
                 foreach (var name in target.Properties.Keys.Where(n => Distance(n, misspelled.Value) <= 2).OrderBy(n => Distance(n, misspelled.Value)).Take(3))
@@ -506,7 +553,6 @@ internal sealed partial class StyleLanguageProvider
                 continue;
             }
             if (!node.Block) continue;
-            if (Legacy(node)) continue;
             var names = node.Header.FirstOrDefault()?.Value == "@theme" ? node.Header.Skip(3).Take(1) : node.Header.Take(1);
             var boundary = node.Header.FindIndex(t => t.Value == "/template/");
             if (boundary >= 0) names = names.Concat(node.Header.Skip(boundary + 1).Take(1));
@@ -555,7 +601,7 @@ internal sealed partial class StyleLanguageProvider
                 function == "template" && FindTemplate(argument) is not null ? "class" :
                 node?.Header.FirstOrDefault()?.Value == "@theme" && node.Header.ElementAtOrDefault(1) == token ? "variable" :
                 token.Value.StartsWith('$') || StateToken(node, token) && StateNames().Contains(token.Value) ? "variable" :
-                node?.Header.FirstOrDefault() == token && (Property(node) is not null || LegacyProperty(node) is not null) ? "property" :
+                node?.Header.FirstOrDefault() == token && (Property(node) is not null) ? "property" :
                 Resolve(token.Value) is not null ? "class" : null;
             if (kind is null) continue;
             var (line, character) = map.ToPosition(token.Span.Start);

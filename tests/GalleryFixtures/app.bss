@@ -1,12 +1,10 @@
-// BubuUI Gallery stylesheet (E1, design/17 §4):
-//   app.bss --(BssCompiler)--> StyleBootstrap.g.cs (generated)
-// theme(dark, light) compiles to ThemeColor dual-color resources (S-C, auto-follows theme);
-// &:hover / &:pressed / &:disabled are pseudo-class variants (D102/D103 semantics);
-// @states declares registered pseudo-classes (E5: PseudoStatesRegistry at bootstrap,
-// elements flip the bit via SetRegisteredState — mask is the credential).
-// Property names are the original CLR names (Background, CornerRadius, Padding, FontSize) —
-// the catalog is derived from StyleBuilder setters + StyledProperty fields (design/17 §4.3).
-// Matching is exact and case-sensitive: no aliases, no kebab-case / case normalization.
+@class FixtureStyles
+@using BubuUI.Elements
+@using Gallery
+// Typed rules generate FixtureStyles. theme(dark, light) resolves the same
+// property for the active appearance. Properties come from the selector target's
+// StyledProperty fields and CLR surface; names are exact and case-sensitive.
+// @states declares custom states toggled through SetRegisteredState.
 
 // Primary action green — both theme shades.
 $primary: theme(#22a064, #1c8c58);
@@ -32,15 +30,15 @@ $primary: theme(#22a064, #1c8c58);
 // classes — card__button etc. — and the .bui compiler injects them into the static
 // subtree of elements carrying `card` (no runtime selector engine; same-name
 // segments merge, CSS same-selector multi-block semantics).
-.card {
+StackPanel.card {
     Background: theme(#2a3040, #1a2030);
     CornerRadius: 12;
     Padding: 12;
 
-    > Button { Padding: 8; }              // direct child  → card__button
+    > Button { HorizontalPadding: 8; }              // direct child  → card__button
     TextBlock.hint { FontSize: 12; }     // descendant + class → card__text-block-hint
 
-    > Button:hover { Padding: 12; }       // same derived name: merges into card__button's Hover variant
+    > Button:hover { HorizontalPadding: 12; }       // same derived name: merges into card__button's Hover variant
 }
 
 .hint { Foreground: theme(#9aa4bc, #5a6272); }
@@ -71,7 +69,7 @@ $primary: theme(#22a064, #1c8c58);
 //                           convention yet → EUI052 "does not accept theme(dark, light)"
 //   [UiStyleProperty(Name = "Tone")] — explicit Name overrides the default
 //                           field-name-minus-"Property" rule (Glow/BadgeLabel rely on it)
-.badge {
+BadgeStyles.badge {
     Glow: 6;
     Tone: Success;
     BadgeLabel: "bss";

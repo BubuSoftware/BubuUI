@@ -118,17 +118,51 @@ try {
         textDocument = @{ uri = $skinUri; languageId = 'bubuui'; version = 1; text = $skinText }
     } }
     $styleUri = ([Uri](Join-Path $workspace 'controls.bss')).AbsoluteUri
-    $styleText = "@using BubuUI.Elements;`n@using Smoke;`n@theme Rounded for Button { Template: template(Skin); }`nButton { Theme: resource(Rounded); }"
+    $styleText = "@class SmokeStyles`n@using BubuUI.Elements;`n@using Smoke;`n@theme Rounded for Button { Template: template(Skin); }`nButton { Theme: resource(Rounded); }"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
         textDocument = @{ uri = $styleUri; languageId = 'bss'; version = 1; text = $styleText }
     } }
-    $resourcePosition = @{ textDocument = @{ uri = $styleUri }; position = @{ line = 3; character = 27 } }
+    $resourcePosition = @{ textDocument = @{ uri = $styleUri }; position = @{ line = 4; character = 27 } }
     Send-Message @{ jsonrpc = '2.0'; id = 6; method = 'textDocument/completion'; params = $resourcePosition }
     $resources = Read-Response 6
     if (-not ($resources.items | Where-Object { $_.label -eq 'Rounded' })) { throw 'Control theme resource completion failed.' }
     Send-Message @{ jsonrpc = '2.0'; id = 7; method = 'textDocument/definition'; params = $resourcePosition }
     $resourceDefinition = Read-Response 7
-    if (-not $resourceDefinition -or $resourceDefinition.uri -ne $styleUri -or $resourceDefinition.range.start.line -ne 2) { throw 'Theme definition did not map to its stylesheet declaration.' }
+    if (-not $resourceDefinition -or $resourceDefinition.uri -ne $styleUri -or $resourceDefinition.range.start.line -ne 3) { throw 'Theme definition did not map to its stylesheet declaration.' }
+    $moduleUri = ([Uri](Join-Path $workspace 'ModuleUse.bui')).AbsoluteUri
+    $moduleText = "@namespace Smoke`n@using StandaloneStyles`n@styles SmokeStyles`n@using BubuUI.Elements`n<Button />"
+    Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
+        textDocument = @{ uri = $moduleUri; languageId = 'bubuui'; version = 1; text = $moduleText }
+    } }
+    $modulePosition = @{ textDocument = @{ uri = $moduleUri }; position = @{ line = 2; character = 15 } }
+    Send-Message @{ jsonrpc = '2.0'; id = 30; method = 'textDocument/completion'; params = $modulePosition }
+    $modules = Read-Response 30
+    if (-not ($modules.items | Where-Object { $_.label -eq 'SmokeStyles' })) { throw 'Style module completion failed.' }
+    Send-Message @{ jsonrpc = '2.0'; id = 31; method = 'textDocument/definition'; params = $modulePosition }
+    $moduleDefinition = Read-Response 31
+    if (-not $moduleDefinition -or $moduleDefinition.uri -ne $styleUri -or $moduleDefinition.range.start.line -ne 0) { throw 'Style module definition failed.' }
+    $styleVersion = 1
+    $completionId = 20
+    foreach ($example in @(
+        @{ text = 'Button { @transition Back|ground { Duration: 140ms; } }'; expected = 'Background' },
+        @{ text = 'Button { @transition Background { Easing: Cub|icOut; } }'; expected = 'CubicOut' },
+        @{ text = 'Button { LabelAlignment: theme(Left, Ri|ght); }'; expected = 'Right' }
+    )) {
+        $styleVersion++
+        $completionId++
+        $cursor = $example.text.IndexOf('|')
+        $source = '@class SmokeStyles' + "`n" + '@using BubuUI.Elements;' + "`n" + $example.text.Replace('|', '')
+        Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didChange'; params = @{
+            textDocument = @{ uri = $styleUri; version = $styleVersion }; contentChanges = @(@{ text = $source })
+        } }
+        Send-Message @{ jsonrpc = '2.0'; id = $completionId; method = 'textDocument/completion'; params = @{
+            textDocument = @{ uri = $styleUri }; position = @{ line = 2; character = $cursor }
+        } }
+        $candidates = Read-Response $completionId
+        if (-not ($candidates.items | Where-Object { $_.label -eq $example.expected })) {
+            throw "Typed BSS completion failed: $($example.expected)"
+        }
+    }
     $embeddedText = '@namespace Smoke' + "`n" + '@using BubuUI.Elements' + "`n" + '@style {' + "`n" + '$accent: #112233;' + "`n" + '.primary { Background: $accent; }' + "`n" + '}' + "`n" + '<Border Style="Background: th" />'
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didChange'; params = @{
         textDocument = @{ uri = $uri; version = 3 }; contentChanges = @(@{ text = $embeddedText })

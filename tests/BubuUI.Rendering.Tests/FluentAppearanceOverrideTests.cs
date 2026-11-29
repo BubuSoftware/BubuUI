@@ -36,8 +36,8 @@ public class FluentAppearanceOverrideTests
     {
         using var root = new Canvas { Width = Surface.Width, Height = Surface.Height };
         var item = new ListBoxItem { Width = 160, Height = 40, IsSelected = true };
-        item.SetStyleValue(Element.BackgroundProperty, Red);
-        item.SetStyleValue(Element.CornerRadiusProperty, 20d);
+        item.SetRuleValue(Element.BackgroundProperty, Red);
+        item.SetRuleValue(Element.CornerRadiusProperty, 20d);
         root.Children.Add(item);
         var theme = dark ? FluentTheme.Dark : FluentTheme.Light;
         var painter = new ElementPainter(theme); painter.Prepare(root);
@@ -114,7 +114,7 @@ public class FluentAppearanceOverrideTests
         var painter = new ElementPainter(dark ? FluentTheme.Dark : FluentTheme.Light); painter.Prepare(root);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
         AssertAppearance(painter.Build(root, Surface), new(0, 0, 160, item.HeaderHeight), 12);
-        Visual.SetBackground(item, new Color(10, 160, 60));
+        TestAppearance.SetBackground(item, new Color(10, 160, 60));
         painter.ReplaceTheme(dark ? FluentTheme.Light : FluentTheme.Dark);
         painter.Prepare(root); host.UpdateLayout();
         Assert.Contains(painter.Build(root, Surface).Commands.OfType<FillRoundedRect>(), fill =>
@@ -165,6 +165,26 @@ public class FluentAppearanceOverrideTests
         Assert.Contains(painter.Build(root, Surface).Commands.OfType<FillRoundedRect>(), fill =>
             fill.Rect.Height == tabs.HeaderHeight && fill.Radius == 12 &&
             fill.Brush is SolidColorBrush { Color: var color } && color == FluentTheme.Light.SelectionBackground);
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void CheckedToggleUsesTypedPropertiesForBothDefaultsAndOverrides(bool dark)
+    {
+        var theme = dark ? FluentTheme.Dark : FluentTheme.Light;
+        using var button = new ToggleButton { Width = 120, Height = 36, Checked = true };
+        var painter = new ElementPainter(theme); painter.Prepare(button);
+        using var host = new HeadlessRoot(button); host.UpdateLayout();
+        Assert.Equal(ToUi(theme.Accent), button.Background);
+        Assert.Equal(ToUi(theme.OnAccent), button.Foreground);
+        button.SetRuleValue(Element.BackgroundProperty, Red);
+        Assert.Equal(Red, Assert.IsAssignableFrom<Border>(button.TemplateRoot).Background);
+        button.Background = new(10, 160, 60);
+        button.Foreground = Red;
+        painter.ReplaceTheme(dark ? FluentTheme.Light : FluentTheme.Dark);
+        painter.Prepare(button); host.UpdateLayout();
+        Assert.Equal(button.Background, Assert.IsAssignableFrom<Border>(button.TemplateRoot).Background);
+        Assert.Equal(Red, button.Descendants().OfType<ContentPresenter>().Single().Foreground);
     }
 
     private static void AssertAppearance(DisplayList list, Rect rectangle, double radius)

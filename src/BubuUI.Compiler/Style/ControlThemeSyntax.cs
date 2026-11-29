@@ -5,33 +5,41 @@ using System.Linq;
 namespace BubuUI.Compiler;
 
 public sealed record ThemeStyleNode(string Header, string? Value, IReadOnlyList<ThemeStyleNode> Children, TextSpan Span);
-public sealed record ThemeStyleDocument(string LegacyText, IReadOnlyList<string> Imports, IReadOnlyList<ThemeStyleNode> Nodes)
+public sealed record ThemeStyleDocument(IReadOnlyList<string> Imports, IReadOnlyList<ThemeStyleNode> Nodes)
 {
     /// <summary>Optional implicit namespace scope for controls, templates, and typed resources.</summary>
     public string? Namespace { get; init; }
+    public string? ModuleClass { get; init; }
+    public TextSpan ModuleSpan { get; init; }
 }
 
 /// <summary>Shared structural parser for theme modules. Values are bound through the UI type catalog.</summary>
 public static class ControlThemeSyntax
 {
     public static IEnumerable<string> Classes(ThemeStyleDocument document) => document.Nodes
-        .Where(n => !n.Header.StartsWith("@", StringComparison.Ordinal))
-        .SelectMany(n => System.Text.RegularExpressions.Regex.Matches(n.Header, @"\.([A-Za-z_][\w-]*)")
-            .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value)).Distinct(StringComparer.Ordinal);
+        .Where(n => !n.Header.StartsWith("@", StringComparison.Ordinal) && n.Value is null)
+        .SelectMany(RuleClasses).Distinct(StringComparer.Ordinal);
+    private static IEnumerable<string> RuleClasses(ThemeStyleNode node) =>
+        System.Text.RegularExpressions.Regex.Matches(node.Header.Split(new[] { "/template/" }, StringSplitOptions.None)[0], @"\.([A-Za-z_][\w-]*)")
+            .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value)
+            .Concat(node.Children.Where(n => n.Value is null && !n.Header.StartsWith("@", StringComparison.Ordinal)).SelectMany(RuleClasses));
+    public static IReadOnlyList<ThemeStyleNode> Declarations(string text, List<UiDiagnostic> diagnostics, int spanOffset = 0)
+        => string.IsNullOrWhiteSpace(text) ? Array.Empty<ThemeStyleNode>() : Parse(text.TrimEnd().EndsWith(";", StringComparison.Ordinal) || text.TrimEnd().EndsWith("}", StringComparison.Ordinal) ? text : text + ";", diagnostics, spanOffset).Nodes;
+
+    public static IEnumerable<string> States(ThemeStyleDocument document) => document.Nodes
+        .Where(n => n.Header == "@states").SelectMany(n => n.Children).Select(n => n.Header);
+
     public static ThemeStyleDocument Parse(string text, List<UiDiagnostic> diagnostics, int spanOffset = 0)
     {
         var errors = new List<UiDiagnostic>();
         var parser = new Reader(text, errors, spanOffset);
         var nodes = parser.Read(false);
-        var advanced = nodes.Any(n => n.Header.StartsWith("@theme ", StringComparison.Ordinal) ||
-            n.Header.StartsWith("@using ", StringComparison.Ordinal) ||
-            n.Header.StartsWith("@namespace ", StringComparison.Ordinal));
-        if (!advanced) return new(text, Array.Empty<string>(), Array.Empty<ThemeStyleNode>());
         diagnostics.AddRange(errors);
         var imports = new List<string>();
         var rules = new List<ThemeStyleNode>();
         string? ns = null;
-        var chars = text.ToCharArray();
+        string? module = null;
+        var moduleSpan = TextSpan.Zero;
         foreach (var node in nodes)
         {
             if (node.Header.StartsWith("@using ", StringComparison.Ordinal))
@@ -48,10 +56,17 @@ public static class ControlThemeSyntax
                         new(node.Span.Start + spanOffset, node.Span.Length)));
                 else if (declared.Length > 0) ns = declared;
             }
+            else if (node.Header.StartsWith("@class ", StringComparison.Ordinal))
+            {
+                if (module is not null)
+                    diagnostics.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax, "duplicate '@class' declaration", new(node.Span.Start + spanOffset, node.Span.Length)));
+                else { module = node.Header.Substring(7).Trim(); moduleSpan = new(node.Span.Start + spanOffset, node.Span.Length); }
+            }
             else rules.Add(node);
-            for (var i = node.Span.Start; i < node.Span.End; i++) if (chars[i] is not '\r' and not '\n') chars[i] = ' ';
         }
-        return new(new string(chars), imports, rules) { Namespace = ns };
+        return new(imports, rules.Select(Offset).ToArray()) { Namespace = ns, ModuleClass = module, ModuleSpan = moduleSpan };
+
+        ThemeStyleNode Offset(ThemeStyleNode node) => node with { Span = new(node.Span.Start + spanOffset, node.Span.Length), Children = node.Children.Select(Offset).ToArray() };
     }
 
     private sealed class Reader(string text, List<UiDiagnostic> diagnostics, int spanOffset)
@@ -71,9 +86,9 @@ public static class ControlThemeSyntax
                     return result;
                 }
                 var start = _i;
-                if (!nested && StartsDirective("namespace"))
+                if (!nested && (StartsDirective("namespace") || StartsDirective("class")))
                 {
-                    result.Add(ReadNamespace());
+                    result.Add(ReadNamespace(StartsDirective("class") ? "class" : "namespace"));
                     continue;
                 }
                 // Imports are line directives, just like in .bui; they must not consume the next rule.
@@ -117,7 +132,7 @@ public static class ControlThemeSyntax
             return end == text.Length || !(char.IsLetterOrDigit(text[end]) || text[end] is '_' or '-');
         }
 
-        private ThemeStyleNode ReadNamespace()
+        private ThemeStyleNode ReadNamespace(string directive)
         {
             var start = _i;
             while (_i < text.Length && text[_i] is not '\r' and not '\n') _i++;
@@ -130,13 +145,13 @@ public static class ControlThemeSyntax
                     token.Aux ?? "invalid '@namespace' directive", new(start + spanOffset, line.Length)));
                 return new("@namespace ", "", Array.Empty<ThemeStyleNode>(), span);
             }
-            if (token.Kind != TokenKind.Directive || token.Text != "namespace" || token.Aux is null)
+            if (token.Kind != TokenKind.Directive || token.Text != directive || token.Aux is null)
             {
                 diagnostics.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax,
                     "expected '@namespace Dotted.Name'", new(start + spanOffset, line.Length)));
                 return new("@namespace ", "", Array.Empty<ThemeStyleNode>(), span);
             }
-            return new("@namespace " + token.Aux, "", Array.Empty<ThemeStyleNode>(), span);
+            return new("@" + directive + " " + token.Aux, "", Array.Empty<ThemeStyleNode>(), span);
         }
 
         private ThemeStyleNode ReadUsing()

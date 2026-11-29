@@ -38,7 +38,7 @@ public class ProjectSystemTests
         var skinUri = DocumentStore.PathToUri(skinPath);
         var styleUri = DocumentStore.PathToUri(stylePath);
         var skin = "@namespace Gallery\n@using BubuUI.Elements\n@template Button\n<Border Class=\"newChrome\" Background={Owner.Background} />";
-        var style = "@using BubuUI.Elements\n@using Gallery\n@theme ProjectButton for Button { Template: template(Counter); }\nButton /template/ Border.newChrome { BorderThickness: 2; }";
+        var style = "@namespace Gallery\n@class ProjectStyles\n@using BubuUI.Elements\n@using Gallery\n@theme ProjectButton for Button { Template: template(Counter); }\nButton /template/ Border.newChrome { BorderThickness: 2; }";
         fixture.Service.Documents.Open(skinUri, skin, 1); fixture.Service.ApplyBuffer(skinUri, skin);
         fixture.Service.Documents.Open(styleUri, style, 1); fixture.Service.ApplyBuffer(styleUri, style);
         var foreign = DocumentStore.PathToUri(Path.Combine(fixture.Root, "src/BubuUI.Themes.Fluent/controls.bss"));
@@ -57,7 +57,7 @@ public class ProjectSystemTests
         var consumerPath = fixture.Gallery("Showcase.bui");
         Assert.Contains(consumerPath, snapshot.Evaluation.AdditionalFiles);
         var consumerUri = DocumentStore.PathToUri(consumerPath);
-        var consumer = "@namespace Gallery\n@using BubuUI.Elements\n<Button Theme={StyleBootstrap.ProjectButton} />";
+        var consumer = "@namespace Gallery\n@using BubuUI.Elements\n<Button Theme={ProjectStyles.ProjectButton} />";
         fixture.Service.Documents.Open(consumerUri, consumer, 1); fixture.Service.ApplyBuffer(consumerUri, consumer);
         var resourceOffset = consumer.IndexOf("ProjectButton", StringComparison.Ordinal) + 3;
         Assert.Equal(stylePath, fixture.Service.Definition(consumerUri, resourceOffset)!.Uri);
@@ -384,7 +384,7 @@ public class ProjectSystemTests
         const string styleText = ".broken {\n    NotARealStyleProperty: 3;\n}\n";
         fixture.Service.Documents.Open(styleUri, styleText, 1);
         fixture.Service.ApplyBuffer(styleUri, styleText);
-        Assert.Contains(fixture.Service.GetDiagnostics(styleUri), d => d.Code == "EUI051");
+        Assert.Contains(fixture.Service.GetDiagnostics(styleUri), d => d.Code == "EUI050");
     }
 
     /// <summary>

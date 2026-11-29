@@ -7,13 +7,11 @@ internal static class FluentValueColors
 {
     internal static UiColor Of(Color color) => new(color.R, color.G, color.B, color.A);
     internal static UiColor Foreground(Element owner, FluentTheme palette) =>
-        Visual.GetForegroundResource(owner)?.Resolve(palette) is { } resource ? Of(resource) :
-        Visual.GetForeground(owner) is { } color ? Of(color) : owner.Foreground;
+        owner.Foreground;
     internal static UiColor Accent(Element owner, FluentTheme palette) => Of(!owner.IsEffectiveEnabled
         ? palette.AccentDisabled : owner.IsPressed ? palette.AccentPressed : owner.IsHovered ? palette.AccentHover : palette.Accent);
     internal static UiColor Alt(Element owner, FluentTheme palette) =>
-        Visual.GetBackgroundResource(owner)?.Resolve(palette) is { } resource ? Of(resource) :
-        Visual.GetBackground(owner) is { } color ? Of(color) : owner.Background;
+        owner.Background;
     internal static UiColor StrongBorder(Element owner, FluentTheme palette) =>
         Of(owner.IsEffectiveEnabled ? palette.ControlStrongBorder : palette.ControlStrongDisabledBorder);
 }
@@ -29,8 +27,7 @@ public class FluentCheckBoxGlyph : FluentVisual<CheckBox>
         if (size <= 0) return;
         var selected = Owner.Checked || Owner.IsIndeterminate;
         var fill = selected
-            ? FluentValueColors.Of(Visual.GetBackgroundResource(Owner)?.Resolve(Palette) ?? Visual.GetBackground(Owner) ??
-                (!Owner.IsEffectiveEnabled ? Palette.AccentDisabled : Owner.IsPressed ? Palette.AccentPressed : Owner.IsHovered ? Palette.AccentHover : Palette.Accent))
+            ? FluentValueColors.Of((!Owner.IsEffectiveEnabled ? Palette.AccentDisabled : Owner.IsPressed ? Palette.AccentPressed : Owner.IsHovered ? Palette.AccentHover : Palette.Accent))
             : FluentValueColors.Alt(Owner, Palette);
         c.FillRectangle(new(0, 0, size, size), fill, Owner.CornerRadius);
         if (!selected)

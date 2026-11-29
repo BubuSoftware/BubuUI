@@ -280,6 +280,10 @@ public class ProtocolTests
         Assert.True(capabilities["documentSymbolProvider"]!.GetValue<bool>());
         Assert.Contains("<", capabilities["completionProvider"]!["triggerCharacters"]!
             .AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Contains("$", capabilities["completionProvider"]!["triggerCharacters"]!
+            .AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Contains(",", capabilities["completionProvider"]!["triggerCharacters"]!
+            .AsArray().Select(n => n!.GetValue<string>()));
         Assert.Equal(1, capabilities["textDocumentSync"]!["change"]!.GetValue<int>()); // Full
     }
 

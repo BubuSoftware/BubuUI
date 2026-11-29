@@ -1,0 +1,40 @@
+@class GalleryStyles
+@namespace Gallery
+@using BubuUI.Elements
+
+// theme(dark, light)：同一个强类型属性随应用主题切换。
+$accent: theme(#A78BFA, #6D28D9);
+$accentHover: theme(#B89CFF, #7C3AED);
+$accentPressed: theme(#8B5CF6, #5B21B6);
+
+// 类型 + 类名：只匹配 Class="gallery-primary" 的 Button。
+// HorizontalPadding 是 Button 的属性，不能写在纯 .class 规则里。
+Button.gallery-primary {
+    Background: $accent;
+    Foreground: #FFFFFF;
+    BorderBrush: #00000000;
+    CornerRadius: 8;
+    HorizontalPadding: 16;
+    VerticalPadding: 6;
+    FocusRingColor: $accent;
+
+    @transition Background {
+        Duration: 140ms;
+        Easing: CubicOut;
+    }
+
+    &:hover { Background: $accentHover; }
+    &:pressed { Background: $accentPressed; }
+    &:disabled {
+        Background: theme(#494055, #E5DDF3);
+        Foreground: theme(#B7ACC9, #71677E);
+    }
+    
+ 
+}
+
+// 属性候选来自 TextBlock，值候选和内联 Style 使用相同的类型规则。
+TextBlock.gallery-column-heading {
+    FontSize: 13;
+    Foreground: theme(#FFFFFFC5, #0000009E);
+}

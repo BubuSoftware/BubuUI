@@ -8,10 +8,10 @@ namespace BubuUI.Themes.Fluent;
 internal static class FluentCompositeDrawing
 {
     internal static UiColor Of(Color c) => new(c.R, c.G, c.B, c.A);
-    internal static UiColor Foreground(Element owner, FluentTheme palette) => Visual.GetForegroundResource(owner)?.Resolve(palette) is { } resource ? Of(resource) : Visual.GetForeground(owner) is { } color ? Of(color) : owner.Foreground;
+    internal static UiColor Foreground(Element owner, FluentTheme palette) => owner.Foreground;
     internal static UiColor Accent(Element owner, FluentTheme palette) => Of(!owner.IsEffectiveEnabled ? palette.AccentDisabled : owner.IsPressed ? palette.AccentPressed : owner.IsHovered ? palette.AccentHover : palette.Accent);
-    internal static UiColor Background(Element owner, FluentTheme palette) => Visual.GetBackgroundResource(owner)?.Resolve(palette) is { } resource ? Of(resource) : Visual.GetBackground(owner) is { } color ? Of(color) : owner.Background;
-    internal static double CornerRadius(Element owner) => Visual.GetCornerRadius(owner) ?? owner.CornerRadius;
+    internal static UiColor Background(Element owner, FluentTheme palette) => owner.Background;
+    internal static double CornerRadius(Element owner) => owner.CornerRadius;
     internal static void Chevron(IElementDrawingContext c, Point center, UiColor color, bool up = false, bool right = false, double size = 4)
     {
         if (right)

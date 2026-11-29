@@ -13,7 +13,7 @@ public static class GalleryFixtureInteractions
         mainWindow.BusyChip.SetRegisteredState(PseudoStatesRegistry.Register("spinning"), true);
 
         // design/19 E6 类通道演示：标签初值由模板快照写入；hover 翻 Glow 6→12 后经
-        // PropertyChanged 重写 Label（值已落 class 层，读回即新值，无需组件失效）。
+        // PropertyChanged 重写 Label（值已落 类型化规则层，读回即新值，无需组件失效）。
         mainWindow.BadgeDemo.PropertyChanged += (_, property) =>
         {
             if (ReferenceEquals(property, BadgeStyles.GlowProperty))

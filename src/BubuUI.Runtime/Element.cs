@@ -270,7 +270,6 @@ public abstract partial class Element : UiObject
     private Dictionary<StyledProperty, IValueBox>? _localValues;
     private Dictionary<StyledProperty, IValueBox>? _templateValues;
     private int _templateValueDepth;
-    private Dictionary<StyledProperty, IValueBox>? _styleValues;
     private Dictionary<StyledProperty, IValueBox>? _skinValues;
     private Dictionary<StyledProperty, IValueBox>? _controlThemeValues;
     private Dictionary<StyledProperty, IValueBox>? _ruleValues;
@@ -364,6 +363,7 @@ public abstract partial class Element : UiObject
             if (element._transitions is not null)
                 foreach (var state in element._transitions.Values.ToArray()) state.Capture(element);
         _themeDefaults = value;
+        foreach (var element in elements) Styling.Provider?.ApplyRules(element);
         foreach (var element in elements)
             if (element._transitions is not null)
                 foreach (var pair in element._transitions.ToArray())
@@ -381,29 +381,38 @@ public abstract partial class Element : UiObject
 
     public T GetBaseValue<T>(StyledProperty<T> property)
     {
-        // Effective values: local → template → class → inherited → scoped theme → property default.
+        // Effective values: local → template → rules → control theme → skin → inherited → host theme → property default.
         // 命中值盒：强类型读取，无拆箱。类型不匹配（正常 API 下不可达）时退化到下一层。
         if (_localValues is not null &&
             _localValues.TryGetValue(property, out var box) &&
             box is ValueBox<T> typedBox)
-            return typedBox.Value;
+            return typedBox.Resolve(this);
         if (_templateValues is not null &&
             _templateValues.TryGetValue(property, out var templateBox) &&
             templateBox is ValueBox<T> templateTyped)
-            return templateTyped.Value;
-        if (_styleValues is not null &&
-            _styleValues.TryGetValue(property, out var styleBox) &&
-            styleBox is ValueBox<T> styleTyped)
-            return styleTyped.Value;
+            return templateTyped.Resolve(this);
         if (_ruleValues?.TryGetValue(property, out var ruleBox) == true && ruleBox is ValueBox<T> ruleTyped)
-            return ruleTyped.Value;
+            return ruleTyped.Resolve(this);
         if (_controlThemeValues?.TryGetValue(property, out var themeBox) == true && themeBox is ValueBox<T> themeTyped)
-            return themeTyped.Value;
+            return themeTyped.Resolve(this);
         if (_skinValues?.TryGetValue(property, out var skinBox) == true && skinBox is ValueBox<T> skinTyped)
-            return skinTyped.Value;
+            return skinTyped.Resolve(this);
         if (property.Inherits && _parent is not null)
             return _parent.GetValue(property);
         return ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.DefaultValue;
+    }
+
+    /// <summary>Install a typed, theme-sensitive value in the current local/template/skin scope.</summary>
+    public void SetResourceValue<T>(StyledProperty<T> property, Func<Element, T> resolve)
+    {
+        ArgumentNullException.ThrowIfNull(resolve);
+        UiThreadGuard.AssertUiThread(this, nameof(SetResourceValue));
+        BeforeBaseChange(property);
+        var values = _skinValueDepth > 0 ? _skinValues ??= new() :
+            _templateValueDepth > 0 ? _templateValues ??= new() : _localValues ??= new();
+        values[property] = new ValueBox<T>(resolve);
+        AfterBaseChange(property);
+        ApplyValueChange(property);
     }
 
     public void SetValue<T>(StyledProperty<T> property, T value)
@@ -422,7 +431,7 @@ public abstract partial class Element : UiObject
         {
             // 命中已有 ValueBox<T>：相等短路；否则只改 .Value 字段，不新建对象，
             // 消除重复赋值时的装箱与分配。
-            if (EqualityComparer<T>.Default.Equals(typedBox.Value, value))
+            if (!typedBox.IsDynamic && EqualityComparer<T>.Default.Equals(typedBox.Value, value))
             { AfterBaseChange(property); return; }
             typedBox.Value = value;
         }
@@ -446,7 +455,7 @@ public abstract partial class Element : UiObject
         if (_templateValues is not null &&
             _templateValues.TryGetValue(property, out var existing) && existing is ValueBox<T> typed)
         {
-            if (EqualityComparer<T>.Default.Equals(typed.Value, value)) { AfterBaseChange(property); return; }
+            if (!typed.IsDynamic && EqualityComparer<T>.Default.Equals(typed.Value, value)) { AfterBaseChange(property); return; }
             typed.Value = value;
         }
         else
@@ -515,36 +524,7 @@ public abstract partial class Element : UiObject
         }
     }
 
-    /// <summary>
-    /// 写入 class 样式层的值（S-B）：优先级低于 local（<see cref="SetValue"/>）、
-    /// 高于继承与默认值。由 <see cref="IStyleProvider"/> 的样式应用调用——
-    /// 模板作者与控件代码不直接使用（样式经 <see cref="Classes"/> 声明）。
-    /// 失效语义与 <see cref="SetValue"/> 完全一致。
-    /// </summary>
-    public void SetStyleValue<T>(StyledProperty<T> property, T value)
-    {
-        BeforeBaseChange(property);
-        if (_styleValues is not null &&
-            _styleValues.TryGetValue(property, out var existing) &&
-            existing is ValueBox<T> typedBox)
-        {
-            if (EqualityComparer<T>.Default.Equals(typedBox.Value, value))
-            { AfterBaseChange(property); return; }
-            typedBox.Value = value;
-        }
-        else
-        {
-            (_styleValues ??= new Dictionary<StyledProperty, IValueBox>())[property] = new ValueBox<T>(value);
-        }
-
-        AfterBaseChange(property);
-        ApplyValueChange(property);
-    }
-
-    /// <summary>
-    /// 清除 local 层的一个值（「显式取消覆盖」语义，S-B）：下一次 <see cref="GetValue{T}"/>
-    /// 落到 class 层/继承/默认。对未设置的属性是 no-op。
-    /// </summary>
+    /// <summary>Remove a local override, revealing the next available value source.</summary>
     public void ClearLocalValue<T>(StyledProperty<T> property)
     {
         BeforeBaseChange(property);
@@ -554,21 +534,6 @@ public abstract partial class Element : UiObject
             ApplyValueChange(property);
         }
         else AfterBaseChange(property);
-    }
-
-    /// <summary>清除全部 class 样式值并按失效级别触发重算（Classes 变化时由提供者调用）。</summary>
-    public void ClearStyleValues()
-    {
-        if (_styleValues is not { Count: > 0 })
-            return;
-        var affected = new List<StyledProperty>(_styleValues.Keys);
-        foreach (var property in affected) BeforeBaseChange(property);
-        _styleValues = null;
-        foreach (var property in affected)
-        {
-            AfterBaseChange(property);
-            ApplyValueChange(property);
-        }
     }
 
     private void ApplyValueChange(StyledProperty property, bool animationChange = false)
@@ -669,7 +634,7 @@ public abstract partial class Element : UiObject
     /// <summary>
     /// 伪类状态掩码（D102，CSS 伪类对应物）：<see cref="IsHovered"/>/<see cref="IsPressed"/>/
     /// <see cref="IsFocused"/>/<see cref="IsFocusVisible"/>/<see cref="IsFocusWithin"/> 的合成，供样式匹配与绘制段键使用。变化即失效：
-    /// 渲染重算 + class 层样式重应用（伪类变体按当前状态重选）。
+    /// 渲染重算 + 类型化规则层样式重应用（伪类变体按当前状态重选）。
     /// E3：<see cref="PseudoStates.Disabled"/> 位在此合成（**有效值**——沿祖先链继承，
     /// 父禁用则子也禁用），使变体匹配与段键对其零特殊处理。
     /// E5：注册制伪类位（<see cref="PseudoStatesRegistry"/> 分配）同样直接 OR 进本掩码——
@@ -703,7 +668,6 @@ public abstract partial class Element : UiObject
     public bool IsFocusWithin => _isFocusWithin;
     public bool IsFocusVisible => _isFocusVisible;
     public virtual bool IsTextInputClient => false;
-    [UiStyleProperty(Owner = typeof(Element))]
     public static readonly StyledProperty<FocusVisualMode> FocusVisualModeProperty = StyledProperty<FocusVisualMode>.Register<Element>("FocusVisualMode", FocusVisualMode.Auto, new() { Invalidate = InvalidateKind.Render });
     public FocusVisualMode FocusVisualMode { get => GetValue(FocusVisualModeProperty); set => SetValue(FocusVisualModeProperty, value); }
     protected virtual FocusVisualMode DefaultFocusVisualMode => FocusVisualMode.Outline;
@@ -738,7 +702,7 @@ public abstract partial class Element : UiObject
     /// 自身启用声明值（E3，默认 true）。**有效值沿祖先链继承**——任一祖先为 false 则
     /// 后代全部有效禁用（桌面标准语义：禁用面板 = 面板内全部控件禁用）。
     /// 变化传播：有效状态变化影响整棵子树的 <see cref="PseudoStates.Disabled"/> 位，
-    /// 逐后代渲染失效 + class 层重应用（变体按新掩码重选，段键含状态位自动重建）。
+    /// 逐后代渲染失效 + 类型化规则层重应用（变体按新掩码重选，段键含状态位自动重建）。
     /// </summary>
     public bool IsEnabled
     {
@@ -774,7 +738,7 @@ public abstract partial class Element : UiObject
     {
         if (field == value) return;
         field = value;
-        InvalidateRender(); // 显式失效兜底：变体移除时重应用可能值相等短路（SetStyleValue 同值不触发）
+        InvalidateRender(); // 显式失效兜底：变体移除时重应用可能值相等短路（规则同值不触发）
         ReapplyStyles();
     }
 
@@ -785,7 +749,7 @@ public abstract partial class Element : UiObject
     /// 翻转注册制伪类位（E5，design/17 §3.2）：第三方/控件自定义状态（<c>:loading</c>…）
     /// 的唯一写入通道。<paramref name="mask"/> 必须是 <see cref="PseudoStatesRegistry.Register"/>
     /// 分配位的非空子集——掩码即凭证：平台位与伪造位一律拒绝（启动期注册，运行期 O(1) 位测试）。
-    /// 变化即失效：渲染重算 + class 层重应用（变体按新掩码重选，段键含状态位自动重建）。
+    /// 变化即失效：渲染重算 + 类型化规则层重应用（变体按新掩码重选，段键含状态位自动重建）。
     /// </summary>
     public void SetRegisteredState(PseudoStates mask, bool value)
     {
@@ -803,7 +767,7 @@ public abstract partial class Element : UiObject
 
     /// <summary>
     /// 样式类（S-B）：经 <see cref="Styling.Provider"/> 应用样式表；类集变化时
-    /// 先清 class 层值再重新应用（local 值不受影响）。Provider 未装配时记录声明、
+    /// 重新计算类型化规则层（local 值不受影响）。Provider 未装配时记录声明、
     /// 装配后补应用（宿主可晚于建树装配）。伪类变体（D102）由提供者按
     /// <see cref="PseudoStates"/> 当前值选择——状态变化走 <see cref="ReapplyStyles"/> 重选。
     /// </summary>
@@ -812,6 +776,18 @@ public abstract partial class Element : UiObject
         get => _classes ?? Array.Empty<string>();
         set => ApplyClasses(value);
     }
+
+    private List<(Type Type, object Owner)>? _styleScopes;
+    public void AddStyleScope(Type scope, object? owner = null)
+    {
+        var scopes = _styleScopes ??= new();
+        owner ??= scope;
+        if (!scopes.Any(s => s.Type == scope && ReferenceEquals(s.Owner, owner))) scopes.Add((scope, owner));
+    }
+    public bool HasStyleScope(Type scope) => _styleScopes?.Any(s => s.Type == scope) == true;
+    public int StyleScopeOrder(Type scope) => _styleScopes?.FindLastIndex(s => s.Type == scope) ?? -1;
+    public bool SharesStyleScope(Element other, Type scope) => _styleScopes?.Any(s => s.Type == scope &&
+        other._styleScopes?.Any(o => o.Type == scope && ReferenceEquals(s.Owner, o.Owner)) == true) == true;
 
     public void ApplyClasses(IReadOnlyList<string>? names)
     {
@@ -845,17 +821,15 @@ public abstract partial class Element : UiObject
         ReapplyStyles();
     }
 
-    /// <summary>清 class 层并按当前类集重应用（类集变化与伪类状态变化共用）。</summary>
+    /// <summary>按当前类集重新计算类型化规则层（类集变化与伪类状态变化共用）。</summary>
     private void ReapplyStyles()
     {
         using var batch = BeginValueBatch();
         var provider = Styling.Provider;
         if (provider is not null)
         {
-            provider.ClearStyles(this);
             provider.ApplyRules(this);
-            if (_classes is not null)
-                foreach (var cls in _classes) provider.ApplyClass(this, cls);
+            foreach (var descendant in Descendants()) provider.ApplyRules(descendant);
         }
         OnStylesChanged();
     }
@@ -1298,6 +1272,7 @@ public abstract partial class Element : UiObject
     {
         NotifyFocusTreeChanged();
         Styling.PendingClasses.RemoveAll(p => ReferenceEquals(p.Element, this));
+        _styleScopes?.Clear();
         _handlers?.Clear();
         PropertyChanged = null;
         base.OnDispose();

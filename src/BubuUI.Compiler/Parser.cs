@@ -327,6 +327,11 @@ public sealed class Parser
             case "switch":
                 ParseSwitchInto(list, directive);
                 break;
+            case "styles":
+                Advance();
+                if (directive.Aux is { } module)
+                    list.Add(new UiStylesDirective { TypeName = module, TypeNameSpan = directive.InnerSpan, Span = directive.Span });
+                break;
             case "using":
                 Advance();
                 if (directive.Aux2 is { } target)

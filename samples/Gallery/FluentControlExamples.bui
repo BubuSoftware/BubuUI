@@ -1,15 +1,16 @@
 @namespace Gallery
+@styles GalleryStyles
 @using BubuUI
 @using BubuUI.Elements
 @using Gallery.Services
 
 <StackPanel Padding="24" Gap="0" MaxWidth="640" HorizontalAlignment="Left">
     <Grid ColumnDefinitions="*,180" Height="48">
-        <TextBlock FontSize="13" Margin="8" Style="Foreground: theme(#FFFFFFC5, #0000009E)">Control</TextBlock>
-        <TextBlock Grid.Column="1" FontSize="13" Margin="8" Style="Foreground: theme(#FFFFFFC5, #0000009E)">Interactive</TextBlock>
+        <TextBlock Class="gallery-column-heading" Margin="8">Control</TextBlock>
+        <TextBlock Class="gallery-column-heading" Grid.Column="1" Margin="8">Interactive</TextBlock>
     </Grid>
-    <FluentExampleRow Title="Button">
-        <Slot Name="Control"><Button Canvas.Left="8" Canvas.Top="8" Width="160">Standard button</Button></Slot>
+    <FluentExampleRow Title="Button / BSS">
+        <Slot Name="Control"><Button Class="gallery-primary" Canvas.Left="8" Canvas.Top="8" Width="160">BSS styled button</Button></Slot>
     </FluentExampleRow>
     <FluentExampleRow Title="Toggle button / on">
         <Slot Name="Control"><ToggleButton Canvas.Left="8" Canvas.Top="8" Width="160" Checked="true">Selected</ToggleButton></Slot>

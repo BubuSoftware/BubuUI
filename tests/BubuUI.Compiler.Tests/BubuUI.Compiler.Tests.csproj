@@ -17,8 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BubuUI.Compiler.Generator\BubuUI.Compiler.Generator.csproj" />
     <ProjectReference Include="..\..\src\BubuUI.Runtime\BubuUI.Runtime.csproj" />
-    <!-- design/17 §4.3：样式属性目录由 StyleBuilder / StyledProperty 符号派生，
-         生成器测试与一致性测试需要渲染程序集随测试输出一起可用。 -->
+    <!-- Generated typed rules reference the rendering registry. -->
     <ProjectReference Include="..\..\src\BubuUI.Rendering\BubuUI.Rendering.csproj" />
   </ItemGroup>
 

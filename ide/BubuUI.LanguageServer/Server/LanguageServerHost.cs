@@ -282,7 +282,7 @@ public sealed class LanguageServerHost
                 ["completionProvider"] = new JsonObject
                 {
                     // "(" 服务 @code 内 `if (|` 这类 C# 上下文（design/18 阶段 2）。
-                    ["triggerCharacters"] = new JsonArray("<", "/", " ", "\"", "@", "-", ".", ":", "("),
+                    ["triggerCharacters"] = new JsonArray("<", "/", " ", "\"", "@", "-", ".", ":", "(", "$", ","),
                     ["resolveProvider"] = true,
                 },
                 ["hoverProvider"] = true,

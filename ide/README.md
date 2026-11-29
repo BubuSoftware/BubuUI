@@ -94,18 +94,19 @@ Visual Studio 双击对应 VSIX 安装。
 
 | 编译器已实现的语法 | 三个 IDE 共用的支持 |
 |---|---|
-| `.bss` 旧类规则、子级/后代选择器、组合伪类 | 高亮、属性/状态/类型补全、属性悬停和定义、编译器诊断、格式化 |
+| `.bss` 类型化规则、子级/后代选择器、组合伪类 | 高亮、属性/属性值/类/状态/类型补全、属性悬停和定义、编译器诊断、格式化 |
 | `$variable` | 声明顺序和单样式块作用域内补全、悬停、跳转、重命名、大纲；正确处理重新赋值 |
 | `@states` | 本项目样式来源的状态补全、悬停、定义与重命名；保留内置状态 |
-| `.bui` 的 `@style` | 上述旧样式能力，宿主源码坐标保持不变；未闭合块仍可补全 |
+| `.bui` 的 `@style` | 与 `.bss` 共用属性身份和检查规则，宿主源码坐标保持不变；未闭合块仍可补全 |
 | `Style="..."` | 目录驱动的属性/枚举/`theme()` 补全、悬停、定义、参数帮助、拼写修复和高亮 |
-| `Class="..."` | 未保存的本项目样式类补全和定义，样式声明与 UI 字面量引用的重命名；组件局部类优先 |
+| `Class="..."` | 未保存的本项目样式类补全和定义，样式声明与 UI 字面量引用的重命名；同名跨模块/组件类不提供可能遗漏引用的重命名 |
 | `@using`、`@theme ... for ...`、类型化 setter | 导入、按类型补全、悬停、定义、编译器诊断、符号、语义着色及格式化 |
+| `@transition` / `transition:` | 可动画属性、`Duration` / `Easing` 字段、时长及缓动候选；遵守编译器的状态规则限制 |
 | `template()`、`resource()`、`theme()`、`/template/` | 类型过滤、函数参数帮助、模板/主题/部件导航；主题重命名同步可绑定的 C# 引用 |
 | `@template`、`Owner`、`Part`、`ContentPresenter` | UI 目录及嵌入式 C# 类型服务 |
 
 边界遵循编译器：内联 `Style` 不支持变量或规则；组件 `@style` 不支持控件主题模块；
-`resource()` 只解析同模块控件主题，并非通用动态资源。类/状态重命名只改可识别的样式语法和
+`resource()` 支持模块内主题裸名、模块外 `Module.Theme` 限定名及类型匹配的静态 `ThemeResource<T>`；`theme(dark, light)` 参数按目标属性提供枚举、布尔及字面量解析器候选。类/状态重命名只改可识别的样式语法和
 `Class` 字面量，不猜测 C# 动态构造的字符串；无法唯一解析的类/主题不提供重命名。
 缩进格式化保留字面量和注释，内联 `Style` 不重排。安装包构建与协议测试不等同于三个 IDE 的人工 GUI 验收。
 
@@ -406,6 +407,12 @@ grammar 测试值得单说：TextMate 写错不会报错，只会「某个地方
   自己解转义并按盘符/UNC 还原，`ProjectSystemTests.UriConversion_*` 与 `Fixture7_*` 钉住这个行为。
   新增任何「从 URI 取路径」的代码都必须走它，不要直接 `new Uri(...).LocalPath`。
 
+## 类型化 BSS 编辑（0.2.9）
+
+`.bss`、`@style` 和内联 `Style` 共用类型化样式语言服务。输入属性后按目标属性类型提供值候选；`theme(...)` 的两个参数也使用这些候选。`@transition` 提供可动画属性、字段、时长和缓动候选，类选择器候选包含嵌套声明并按控件类型过滤。输入 `$` 或函数参数间的逗号会触发补全。
+
+三个客户端共用更新的语法和配色，覆盖伪状态、资源引用、枚举、布尔、变量及带单位的时长。VS Code 另提供 `rule`、`theme`、`transition`、`resource` 和 `control-theme` 片段；实际样式示例见 [Gallery 的 gallery.bss](../samples/Gallery/gallery.bss)。
+
 ## 循环和缩进（0.2.8）
 
 `.bui` 支持 `@for`、`@while`、`@do { ... } while (...);`，包括循环变量的补全、跳转、悬停、重命名和语法高亮。循环的条目重建语义见 [模板语法](../spec/01-template-syntax.md#4111-forwhiledo)。
@@ -415,3 +422,7 @@ grammar 测试值得单说：TextMate 写错不会报错，只会「某个地方
 - Visual Studio：Enter 使用 Smart Indent；多行粘贴在同一次撤销操作内整理缩进。`@` 指令补全使用已展开的文本，避免 `$0`/`${1:...}` 原样出现；补全读取当前文档视图的缩进宽度、Tab 宽度及空格设置。
 - VS Code：默认启用 BubuUI/Bss 的 formatOnPaste、formatOnType；可在编辑器设置中覆盖。
 - Rider：通过 LSP4IJ 使用同一服务端的 Enter/输入及范围格式化；粘贴整理遵守 Rider 的 Reformat on paste 设置。指令补全按当前文件的 Code Style 对齐，保留 IntelliJ 模板占位符；补上 LSP4IJ 0.21 多行 textEdit 缺少当前行缩进的问题。多行字符串和注释内部空白保持不变。
+
+## 显式样式模块（0.2.10）
+
+`.bss` 必须声明 `@class ModuleName`，不再合并为项目级 StyleBootstrap。`.bui` 顶层用 `@styles ModuleName` 引入组件作用域样式，支持模块候选、悬停、定义和安全重命名，跨程序集通过元数据检查。局部、引入及全局规则保持统一类型检查与独立层级。协议与作用域详见 [样式模块规范](../spec/06-style-modules.md)。

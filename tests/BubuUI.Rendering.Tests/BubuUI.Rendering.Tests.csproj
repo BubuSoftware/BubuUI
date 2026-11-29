@@ -18,4 +18,5 @@
     <ProjectReference Include="..\..\src\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
   </ItemGroup>
 
+  <ItemGroup><Compile Include="../Shared/TypedStyleTestHelpers.cs" Link="TypedStyleTestHelpers.cs" /></ItemGroup>
 </Project>

@@ -74,13 +74,15 @@ public sealed class ThemeSetter
     internal StyledProperty Property { get; }
     public bool IsTransition { get; }
     private readonly Action<Element, bool> _apply;
-    private ThemeSetter(StyledProperty property, Action<Element, bool> apply, bool isTransition = false) { Property = property; _apply = apply; IsTransition = isTransition; }
+    private readonly Action<Element> _local;
+    private ThemeSetter(StyledProperty property, Action<Element, bool> apply, Action<Element> local, bool isTransition = false) { Property = property; _apply = apply; _local = local; IsTransition = isTransition; }
     public static ThemeSetter Value<T>(StyledProperty<T> property, T value) =>
-        new(property, (e, style) => { if (style) e.SetRuleValue(property, value); else e.SetControlThemeValue(property, value); });
+        new(property, (e, style) => { if (style) e.SetRuleValue(property, value); else e.SetControlThemeValue(property, value); }, e => e.SetValue(property, value));
     public static ThemeSetter Dynamic<T>(StyledProperty<T> property, Func<Element, T> value) =>
-        new(property, (e, style) => { if (style) e.SetRuleValue(property, value(e)); else e.SetControlThemeValue(property, value(e)); });
+        new(property, (e, style) => { if (style) e.SetRuleValue(property, value(e)); else e.SetControlThemeValue(property, value(e)); }, e => e.SetResourceValue(property, value));
     public static ThemeSetter Transition<T>(StyledProperty<T> property, TransitionSpec spec) =>
-        new(property, (e, style) => { if (style) e.SetRuleTransition(property, spec); else e.SetControlThemeTransition(property, spec); }, true);
+        new(property, (e, style) => { if (style) e.SetRuleTransition(property, spec); else e.SetControlThemeTransition(property, spec); }, e => Transitions.Set(e, property, spec), true);
+    public void ApplyLocal(Element element) => _local(element);
     internal void Apply(Element element) => _apply(element, false);
     public void ApplyStyle(Element element) => _apply(element, true);
     public StyledProperty TargetProperty => Property;

@@ -1,4 +1,5 @@
 using BubuUI;
+using BubuUI.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gallery;
@@ -8,6 +9,10 @@ public sealed class GalleryApp : Application
 {
     public override void OnFrameworkInitializationCompleted()
     {
+        // 样式模块由各 .bui 的 @styles 显式引入；所有平台共用注册表。
+        var styles = Styling.Provider as StyleRegistry ?? new StyleRegistry();
+        Styling.Provider = styles;
+
         if (Services.GetService<IActivityApplicationLifetime>() is { } activities)
         {
             activities.MainViewFactory = () => new FluentGalleryPage { ApplyTheme = SetTheme };

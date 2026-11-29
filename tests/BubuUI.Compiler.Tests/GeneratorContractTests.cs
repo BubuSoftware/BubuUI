@@ -832,6 +832,24 @@ public class GeneratorContractTests
             r is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged, $"reason={r}"));
     }
 
+    [Fact]
+    public void Incremental_UnrelatedSourceChange_KeepsTypedStyleOutputsCached()
+    {
+        var ui = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "Probe.bui"), "@using BubuUI.Elements\n@style { Border { CornerRadius: 4; } }\n<Border Style=\"Background: theme(#111111, #ffffff)\" />");
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            new[] { new TemplateGenerator().AsSourceGenerator() }, new AdditionalText[] { ui },
+            driverOptions: new GeneratorDriverOptions(default, trackIncrementalGeneratorSteps: true));
+        var compilation = CreateCompilation($"namespace {Fx}; public partial class Probe {{ }}");
+        driver = driver.RunGenerators(compilation);
+        var first = driver.GetRunResult().Results.Single();
+        var second = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("public class Unrelated { public int X => 42; }"))).GetRunResult().Results.Single();
+        Assert.Empty(first.Diagnostics);
+        Assert.Empty(second.Diagnostics);
+        Assert.Equal(Generated(first), Generated(second));
+        Assert.All(second.TrackedSteps["TypedStyleBinding"].SelectMany(step => step.Outputs), output =>
+            Assert.True(output.Reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged, output.Reason.ToString()));
+    }
+
     /// <summary>逐文件增量：只改一个 .bui 时，另一个文件的 SourceOutput 仍 Cached/Unchanged。</summary>
     [Fact]
     public void Incremental_SingleUiChange_RerunsOnlyThatFile()

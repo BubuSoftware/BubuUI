@@ -11,26 +11,23 @@ public enum BadgeTone
 }
 
 /// <summary>
-/// design/19 P1 端到端演示：应用程序集用 <c>[UiStyleProperty]</c> 声明自定义样式属性——
-/// 不改框架源码，目录进料口即从「StyleBuilder 方法」解耦为「标注字段」（opt-in，显式标注
-/// 同时是文档）。三种值形态各演示一条：裸数字 / 枚举 keyword / 字符串。
-/// 值经 .bss 类通道（s.Set）与模板 Style= 通道（SetValue）落到元素 style 层。
-/// Owner 统一登记为 <c>Element</c>：这三个属性对所有元素可用（与内建属性口径一致）。
+/// A custom control exposes real styled properties for numeric, enum and string values.
+/// Typed selectors and inline Style bind these same fields on BadgeStyles instances.
 /// </summary>
-public static class BadgeStyles
+public class BadgeStyles : BubuUI.Elements.Button
 {
     /// <summary>裸数字形态：<c>Glow: 6</c>。属性名缺省 = 字段名去 Property 后缀。</summary>
-    [UiStyleProperty]
     public static readonly StyledProperty<double> GlowProperty =
-        StyledProperty<double>.Register<Element>("Glow", 0d);
+        StyledProperty<double>.Register<BadgeStyles>("Glow", 0d);
 
     /// <summary>枚举 keyword 形态：<c>Tone: Success</c>（成员表编译期校验，发射 T.Member）。</summary>
-    [UiStyleProperty(Name = "Tone", Owner = typeof(Element))]
     public static readonly StyledProperty<BadgeTone> ToneProperty =
-        StyledProperty<BadgeTone>.Register<Element>("Tone", BadgeTone.Neutral);
+        StyledProperty<BadgeTone>.Register<BadgeStyles>("Tone", BadgeTone.Neutral);
 
     /// <summary>字符串形态：<c>BadgeLabel: "bss"</c>。</summary>
-    [UiStyleProperty]
     public static readonly StyledProperty<string> BadgeLabelProperty =
-        StyledProperty<string>.Register<Element>("BadgeLabel", "");
+        StyledProperty<string>.Register<BadgeStyles>("BadgeLabel", "");
+    public double Glow { get => GetValue(GlowProperty); set => SetValue(GlowProperty, value); }
+    public BadgeTone Tone { get => GetValue(ToneProperty); set => SetValue(ToneProperty, value); }
+    public string BadgeLabel { get => GetValue(BadgeLabelProperty); set => SetValue(BadgeLabelProperty, value); }
 }

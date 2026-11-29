@@ -59,8 +59,8 @@ public class FocusVisualTests
         var root = new StackPanel { Padding = 30 }; var button = new Button { Width = 100, Height = 40 };
         root.Children.Add(button); using var host = new HeadlessRoot(FluentTest.Skin(root)) { AvailableSize = Surface }; host.UpdateLayout(); host.Focus.Focus(button);
         var painter = new ElementPainter(FluentTheme.Dark); painter.BuildFrame(root, Surface);
-        Visual.SetFocusRingWidth(button, 6); Visual.SetFocusRingOffset(button, 12); Visual.SetCornerRadius(button, 10);
-        var color = new Color(255, 0, 255); Visual.SetFocusRingColor(button, color);
+        TestAppearance.SetFocusRingWidth(button, 6); TestAppearance.SetFocusRingOffset(button, 12); TestAppearance.SetCornerRadius(button, 10);
+        var color = new Color(255, 0, 255); TestAppearance.SetFocusRingColor(button, color);
         var frame = painter.BuildFrame(root, Surface); var ring = Assert.Single(frame.List.Commands.OfType<StrokePath>(), s => s.Width == 6 && s.Brush is SolidColorBrush { Color: var c } && c == color);
         Assert.Equal(6, ring.Width); Assert.Equal(18, ring.Path.Bounds.X); Assert.Equal(124, ring.Path.Bounds.Width);
         Assert.True(frame.Damage.Bounds.Left <= 14); Assert.Equal(color, Assert.IsType<SolidColorBrush>(ring.Brush).Color);
@@ -109,8 +109,8 @@ public class FocusVisualTests
         }
         host.Focus.Focus(button, FocusOrigin.Pointer); Compare();
         host.Input.KeyPress(Key.Space); Compare();
-        Visual.SetFocusRingOffset(button, 14); Visual.SetFocusRingWidth(button, 6); Visual.SetCornerRadius(button, 12); Compare();
-        Visual.SetFocusRingOffset(button, -3); Compare();
+        TestAppearance.SetFocusRingOffset(button, 14); TestAppearance.SetFocusRingWidth(button, 6); TestAppearance.SetCornerRadius(button, 12); Compare();
+        TestAppearance.SetFocusRingOffset(button, -3); Compare();
         host.Focus.NotifyInput(FocusOrigin.Pointer); Compare();
         host.Focus.AlwaysShowFocusVisuals = true; Compare();
         button.FocusVisualMode = FocusVisualMode.None; Compare();

@@ -70,17 +70,6 @@ public abstract partial class Element
         state.Cancel(this);
         ReconcileAnimationRegistration();
     }
-    public void SetStyleTransition<T>(StyledProperty<T> property, TransitionSpec spec)
-    {
-        ValidateTransition(property, spec);
-        TransitionFor(property).SetStyle(spec);
-    }
-    public void ClearStyleTransitions()
-    {
-        if (_transitions is null) return;
-        foreach (var state in _transitions.Values.ToArray()) state.SetStyle(null);
-        if (_valueBatchDepth == 0) CommitTransitions();
-    }
     public void SetControlThemeTransition<T>(StyledProperty<T> property, TransitionSpec spec)
     {
         ValidateTransition(property, spec);

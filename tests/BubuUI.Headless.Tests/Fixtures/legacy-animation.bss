@@ -1,3 +1,4 @@
+@class AnimationStyles
 .legacy-theme-anim {
     Background: theme(#000000, #640000);
     @transition Background {

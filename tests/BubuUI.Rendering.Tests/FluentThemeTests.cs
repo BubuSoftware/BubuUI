@@ -112,7 +112,7 @@ public class FluentThemeTests
         host.UpdateLayout();
         Assert.Equal(32, button.MinHeight);
         Assert.Equal(32, button.DesiredSize.Height);
-        button.SetStyleValue(Element.MinHeightProperty, 36);
+        button.SetRuleValue(Element.MinHeightProperty, 36);
         button.SetTemplateValue(Element.MinHeightProperty, 40);
         button.MinHeight = 48;
         Assert.Equal(48, button.MinHeight);
@@ -181,7 +181,7 @@ public class FluentThemeTests
         host.Input.PointerPress(new(10, 10)); Assert.Equal(theme.ButtonPressedBackground, Background());
         host.Input.PointerRelease(new(10, 10));
         button.IsEnabled = false; Assert.Equal(theme.DisabledBackground, Background());
-        var local = new Color(180, 80, 40); Visual.SetBackground(button, local);
+        var local = new Color(180, 80, 40); TestAppearance.SetBackground(button, local);
         Assert.Equal(local, Background());
     }
 
@@ -250,7 +250,7 @@ public class FluentThemeTests
         var root = new Canvas(); var button = new Button { Width = 120, Height = 32 };
         root.Children.Add(button);
         var dark = new Color(180, 90, 20); var light = new Color(30, 150, 50);
-        Visual.SetBackgroundResource(button, new(dark, light));
+        TestAppearance.SetBackgroundResource(button, new(dark, light));
         var painter = new ElementPainter(FluentTheme.Light); painter.Prepare(root);
         using var host = new HeadlessRoot(FluentTest.Skin(root)) { AvailableSize = Size }; host.UpdateLayout();
         Assert.Contains(painter.Build(root, Size).Commands.OfType<FillRoundedRect>(), fill => ColorOf(fill) == light);

@@ -282,22 +282,18 @@ public sealed class ElementPainter
         context.Complete();
     }
 
-    private Color? PeekForeground(Element element) => Visual.GetForegroundResource(element)?.Resolve(_theme) ?? Visual.GetForeground(element);
-    private Color ResolveForeground(Element element) => PeekForeground(element) ?? ToColor(element.Foreground);
-    private Color ResolveBackground(Element element) => Visual.GetBackgroundResource(element)?.Resolve(_theme) ?? Visual.GetBackground(element) ?? ToColor(element.Background);
+    private Color ResolveForeground(Element element) => ToColor(element.Foreground);
+    private Color ResolveBackground(Element element) => ToColor(element.Background);
     private static Color ToColor(UiColor color) => new(color.R, color.G, color.B, color.A);
 
     private void PaintTextBlock(TextBlock block, Rect rect)
     {
-        // S-B/E5：TextBlock 也可携带 class/local 背景（注册位状态芯片等——四层值盒有值即画，
-        // 主题资源最先解析）；null = 维持文字控件透明惯例，不加背景命令。
-        // 圆角读 class/local 覆盖（.spinner 的 CornerRadius），未设置回落按钮半径令牌。
-        var chipBackground = Visual.GetBackgroundResource(block)?.Resolve(_theme) ?? Visual.GetBackground(block);
+        // Text chips use the same Background and CornerRadius properties as other visuals.
+        Color? chipBackground = block.Background.A == 0 ? null : ToColor(block.Background);
         if (chipBackground is { } chipColor)
-            _paintList.Add(new FillRoundedRect(rect, Visual.GetCornerRadius(block) ?? block.CornerRadius, chipColor));
+            _paintList.Add(new FillRoundedRect(rect, block.CornerRadius, chipColor));
 
-        // S-B：显式前景覆盖优先于字号次色规则；S-C：主题资源最先解析。
-        var explicitForeground = PeekForeground(block);
+        var foreground = ToColor(block.Foreground);
 
         // Wrap 多行（design/05 §布局契约）：段是 run 文本的切片，按行布局定位——
         // 跨行 run 的 FinalRect 只落在首段，这里必须走段序列而不是 run.FinalRect。
@@ -308,7 +304,7 @@ public sealed class ElementPainter
                 foreach (var segment in line.Segments)
                 {
                     if (string.IsNullOrEmpty(segment.Text)) continue;
-                    var color = explicitForeground ?? ToColor(block.Foreground);
+                    var color = foreground;
                     var origin = new Point(rect.X + segment.X, rect.Y + line.Y);
                     _text?.Paint(_paintList, segment.Text, segment.FontSize, origin, color);
                 }
@@ -322,7 +318,7 @@ public sealed class ElementPainter
             if (string.IsNullOrEmpty(text)) continue;
 
             var fontSize = run.GetValue(TextBlock.FontSizeProperty);
-            var color = explicitForeground ?? ToColor(block.Foreground);
+            var color = foreground;
             var origin = new Point(rect.X + run.FinalRect.X, rect.Y + run.FinalRect.Y);
             _text?.Paint(_paintList, text, fontSize, origin, color);
         }
