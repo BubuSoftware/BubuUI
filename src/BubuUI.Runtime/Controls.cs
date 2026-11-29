@@ -5,9 +5,12 @@ namespace BubuUI.Elements;
 [UiContent(UiContentKind.Text, Target = nameof(Label))]
 public class Button : TemplatedControl
 {
+    protected override double TemplatePadding => 0; // The presenter consumes uniform and axis padding together.
     public override Rect? GetContentClip() => TemplateRoot is null ? GetLabelBounds() : null;
     /// <summary>Label/content area; compound buttons can reserve space for an icon.</summary>
-    public virtual Rect GetLabelBounds() => new(HorizontalPadding, VerticalPadding, Math.Max(0, FinalRect.Width - HorizontalPadding * 2), Math.Max(0, FinalRect.Height - VerticalPadding * 2));
+    public virtual Rect GetLabelBounds() => new(EffectiveHorizontalPadding, EffectiveVerticalPadding, Math.Max(0, FinalRect.Width - EffectiveHorizontalPadding * 2), Math.Max(0, FinalRect.Height - EffectiveVerticalPadding * 2));
+    public double EffectiveHorizontalPadding => Padding + HorizontalPadding;
+    public double EffectiveVerticalPadding => Padding + VerticalPadding;
     public static readonly RoutedEvent ClickEvent = new RoutedEvent("Click", RoutingStrategy.Bubble);
 
     public static readonly StyledProperty<string> LabelProperty =
@@ -25,8 +28,8 @@ public class Button : TemplatedControl
     public static readonly StyledProperty<double> VerticalPaddingProperty = StyledProperty<double>.Register<Button>("VerticalPadding", 0, new() { Invalidate = InvalidateKind.Measure });
     public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, Math.Max(0, value)); }
     public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, Math.Max(0, value)); }
-    private double HPad => HorizontalPadding;
-    private double VPad => VerticalPadding;
+    private double HPad => EffectiveHorizontalPadding;
+    private double VPad => EffectiveVerticalPadding;
 
     public Button()
     {

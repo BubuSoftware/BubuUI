@@ -2,4 +2,4 @@
 @using BubuUI.Elements
 @template ItemsControl
 
-<Grid><ItemsPresenter Owner={Owner} /></Grid>
+<Grid Background={Owner.Background} CornerRadius={Owner.CornerRadius}><ItemsPresenter Owner={Owner} /></Grid>

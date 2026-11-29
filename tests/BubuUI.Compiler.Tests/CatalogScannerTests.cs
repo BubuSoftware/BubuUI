@@ -365,6 +365,12 @@ public class CatalogScannerTests
             foreach (var def in element.Properties.Values)
             {
                 var registered = RegisteredProperty(element, def.Name);
+                // BorderColor is the compatibility spelling of Element.BorderBrush.
+                if (def.Name == nameof(BubuUI.Elements.Border.BorderColor))
+                {
+                    Assert.Same(Element.BorderBrushProperty, registered);
+                    continue;
+                }
                 Assert.Equal(def.Name, registered.Name);
                 var owner = ClrType(def.DeclaringTypeName);
                 Assert.NotNull(owner);

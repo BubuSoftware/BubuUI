@@ -2,9 +2,9 @@
 @using BubuUI.Elements
 @template DatePicker
 
-<Grid ColumnDefinitions="*,32">
-    <TextBox Part="PART_Editor" Placeholder="yyyy-MM-dd" />
-    <DropDownButton Grid.Column="1" Part="PART_Button" IsTabStop="false" />
+<Grid Padding={Owner.Padding} CornerRadius={Owner.CornerRadius} ColumnDefinitions="*,32">
+    <TextBox Background={Owner.Background} BorderBrush={Owner.BorderBrush} CornerRadius={Owner.CornerRadius} Foreground={Owner.Foreground} Part="PART_Editor" Placeholder="yyyy-MM-dd" />
+    <DropDownButton Background={Owner.Background} BorderBrush={Owner.BorderBrush} CornerRadius={Owner.CornerRadius} Foreground={Owner.Foreground} Grid.Column="1" Part="PART_Button" IsTabStop="false" />
     <Popup Part="PART_Popup" PlacementTarget={Owner} IsOpen={Owner.IsDropDownOpen}>
         <Calendar Part="PART_Calendar" />
     </Popup>

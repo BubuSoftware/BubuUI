@@ -25,6 +25,24 @@ public class ControlDrawingTests
         using var host = new HeadlessRoot(FluentTest.Skin(element)) { AvailableSize = size ?? new(300, 200) }; host.UpdateLayout();
     }
     [Fact]
+    public void TextBlockPaintsOneBackgroundBeforeTextIncludingCachedFrames()
+    {
+        using var block = new TextBlock { Background = new UiColor(255, 0, 0, 128) };
+        block.AddRun(new TextRun("Hello"));
+        Layout(block);
+        var painter = new ElementPainter(textPainter: new RecordingText());
+        for (var frame = 0; frame < 2; frame++)
+        {
+            var commands = painter.Build(block, new(300, 200)).Commands;
+            var background = Assert.Single(commands.OfType<FillRoundedRect>());
+            Assert.Equal(new Color(255, 0, 0, 128), Assert.IsType<SolidColorBrush>(background.Brush).Color);
+            var textIndex = commands.FindLastIndex(c => c is FillRect);
+            Assert.True(textIndex > commands.IndexOf(background));
+        }
+        Assert.Equal(0, painter.LastBuildStats.Repainted);
+    }
+
+    [Fact]
     public void CustomDrawingUsesLocalCoordinatesRetainsCommandsAndTracksDamage()
     {
         var root = new Canvas { Width = 300, Height = 200 }; var custom = new CustomElement(); Canvas.SetLeft(custom, 40); Canvas.SetTop(custom, 50); root.Children.Add(custom); Layout(root);

@@ -2,8 +2,8 @@
 @using BubuUI.Elements
 @template ComboBox
 
-<Grid>
-    <DropDownButton Part="PART_Button" Label={Owner.DisplayText} IsTabStop="false" />
+<Grid Padding={Owner.Padding} CornerRadius={Owner.CornerRadius}>
+    <DropDownButton Background={Owner.Background} BorderBrush={Owner.BorderBrush} CornerRadius={Owner.CornerRadius} Foreground={Owner.Foreground} Part="PART_Button" Label={Owner.DisplayText} IsTabStop="false" />
     <Popup Part="PART_Popup" PlacementTarget={Owner} IsOpen={Owner.IsDropDownOpen}>
         <ScrollViewer MaxHeight="240" Padding="4">
             <ListBox Part="PART_List" />

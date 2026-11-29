@@ -1,6 +1,6 @@
 # BubuUI 内置模板表面（design/14 §14.11.1）。
 # 由 CatalogScannerTests.Surface_MatchesGoldenSnapshotFile 生成/比对；控件 API 变化时必须连同变更记录一起更新。
-# 标签 48 / 属性项 1333 / 事件项 693 / 附加属性项 7
+# 标签 48 / 属性项 1335 / 事件项 693 / 附加属性项 7
 
 [Border] global::BubuUI.Elements.Border content=Children:Content
     prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
@@ -118,8 +118,10 @@
     prop   Margin double declared=global::BubuUI.Element field=MarginProperty writable=True
     prop   MaxHeight double declared=global::BubuUI.Element field=MaxHeightProperty writable=True
     prop   MaxWidth double declared=global::BubuUI.Element field=MaxWidthProperty writable=True
+    prop   MaximumDate System.DateTime declared=global::BubuUI.Elements.Calendar field=MaximumDateProperty writable=True
     prop   MinHeight double declared=global::BubuUI.Element field=MinHeightProperty writable=True
     prop   MinWidth double declared=global::BubuUI.Element field=MinWidthProperty writable=True
+    prop   MinimumDate System.DateTime declared=global::BubuUI.Elements.Calendar field=MinimumDateProperty writable=True
     prop   PreferredWidth double declared=global::BubuUI.Elements.Calendar field=PreferredWidthProperty writable=True
     prop   SelectedDate System.DateTime declared=global::BubuUI.Elements.Calendar field=SelectedDateProperty writable=True
     prop   Template BubuUI.ControlTemplate declared=global::BubuUI.Element field=TemplateProperty writable=True
@@ -145,8 +147,6 @@
     event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
     param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
     param  IsEnabled global::System.Boolean delegate=False
-    param  MaximumDate global::System.DateTime delegate=False
-    param  MinimumDate global::System.DateTime delegate=False
 
 [Canvas] global::BubuUI.Elements.Canvas content=Children:Children
     prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True

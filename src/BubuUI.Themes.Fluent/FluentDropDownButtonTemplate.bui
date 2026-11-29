@@ -2,4 +2,12 @@
 @using BubuUI.Elements
 @template DropDownButton
 
-<Grid><FluentDropDownButtonVisual Owner={Owner} /></Grid>
+<Grid>
+    <FluentDropDownButtonVisual Owner={Owner} />
+    <Grid ColumnDefinitions="*,16">
+        <ContentPresenter Part="PART_ContentPresenter" Content={Owner.Content} Label={Owner.Label}
+                          HorizontalPadding={Owner.EffectiveHorizontalPadding}
+                          VerticalPadding={Owner.EffectiveVerticalPadding}
+                          TextAlignment={Owner.LabelAlignment} Foreground={Owner.Foreground} />
+    </Grid>
+</Grid>

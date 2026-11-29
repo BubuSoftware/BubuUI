@@ -20,7 +20,7 @@ public class RadioButton : CheckBox
     public string GroupName { get => GetValue(GroupNameProperty); set => SetValue(GroupNameProperty, value ?? ""); }
     public RadioButton()
     {
-        PropertyChanged += (_, p) => { if ((p == CheckedProperty || p == GroupNameProperty) && Checked) UpdateGroup(); };
+        PropertyChanged += (_, p) => { if ((p == CheckedProperty || p == IsIndeterminateProperty || p == GroupNameProperty) && (Checked || IsIndeterminate)) UpdateGroup(); };
         AddHandler(KeyDownEvent, e =>
         {
             if (e is not KeyEventArgs k || k.Key is not (Key.Left or Key.Right or Key.Up or Key.Down)) return;
@@ -37,11 +37,16 @@ public class RadioButton : CheckBox
         if (GroupName.Length > 0) while (scope?.Parent is not null) scope = scope.Parent;
         if (scope is null) return;
         foreach (var other in scope.Descendants().OfType<RadioButton>())
-            if (!ReferenceEquals(this, other) && other.GroupName == GroupName && (GroupName.Length > 0 || ReferenceEquals(Parent, other.Parent))) other.Checked = false;
+            if (!ReferenceEquals(this, other) && other.GroupName == GroupName && (GroupName.Length > 0 || ReferenceEquals(Parent, other.Parent)))
+            {
+                using var batch = other.BeginValueBatch();
+                other.Checked = false; other.IsIndeterminate = false;
+            }
     }
-    protected override void OnAttached() { if (Checked) UpdateGroup(); base.OnAttached(); }
+    protected override void OnAttached() { if (Checked || IsIndeterminate) UpdateGroup(); base.OnAttached(); }
     public override void Toggle()
     {
+        if (IsThreeState) { base.Toggle(); if (Checked || IsIndeterminate) UpdateGroup(); return; }
         if (Checked) return; Checked = true; IsIndeterminate = false; UpdateGroup(); RaiseEvent(new(CheckedChangedEvent));
     }
 }

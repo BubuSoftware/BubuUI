@@ -4,5 +4,11 @@
 
 <Grid>
     <FluentMenuItemVisual Owner={Owner} />
-    <ItemsPresenter Owner={Owner} />
+    <Grid ColumnDefinitions={Owner.Submenu is null ? "*" : "*," + Owner.SubmenuIndicatorWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)}>
+        <ContentPresenter Part="PART_ContentPresenter" Content={Owner.Content} Label={Owner.IsCheckable ? (Owner.Checked ? "✓ " : "   ") + Owner.Label : Owner.Label}
+                          HorizontalPadding={Owner.EffectiveHorizontalPadding}
+                          VerticalPadding={Owner.EffectiveVerticalPadding}
+                          TextAlignment={Owner.LabelAlignment} Foreground={Owner.Foreground} />
+    </Grid>
+    <ItemsPresenter Owner={Owner} UseOwnerLayout="false" />
 </Grid>

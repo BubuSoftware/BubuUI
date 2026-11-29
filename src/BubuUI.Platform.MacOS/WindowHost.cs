@@ -366,6 +366,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
                 _popups?.Render(root, Input, _painter.Theme, _options.AlwaysRender);
                 UpdateTextInput();
                 if (!CanRender) return result;
+                _window.SetCursor(Input.Cursor);
                 var frame = _painter.BuildFrame(root, size, scale);
                 if (_pendingResize) continue;
                 var presented = _options.AlwaysRender || !frame.Damage.IsEmpty;
@@ -428,14 +429,14 @@ public sealed class WindowHost : IDisposable, IWindowHost
     }
 
     private void OnPointerMoved(object? sender, MacOSPointerEventArgs e)
-        => Input.PointerMove(e.LogicalPosition);
+        { Input.PointerMove(e.LogicalPosition); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerPressed(object? sender, MacOSPointerEventArgs e)
-        => Input.PointerPress(e.LogicalPosition, e.Modifiers, e.Button);
+        { Input.PointerPress(e.LogicalPosition, e.Modifiers, e.Button); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerReleased(object? sender, MacOSPointerEventArgs e)
-        => Input.PointerRelease(e.LogicalPosition);
-    private void OnPointerCaptureLost(object? sender, EventArgs e) => Input.CancelPointerCapture();
+        { Input.PointerRelease(e.LogicalPosition); _window.SetCursor(Input.Cursor); }
+    private void OnPointerCaptureLost(object? sender, EventArgs e) { Input.CancelPointerCapture(); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerWheel(object? sender, MacOSWheelEventArgs e)
         => Input.PointerWheel(e.LogicalPosition, e.Delta, e.Modifiers);

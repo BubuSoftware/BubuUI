@@ -2,7 +2,7 @@
 @using BubuUI.Elements
 @template DataGrid
 
-<Grid RowDefinitions="Auto,*">
+<Grid Padding={Owner.Padding} Background={Owner.Background} CornerRadius={Owner.CornerRadius} RowDefinitions="Auto,*">
     <ContentPresenter Content={Owner.HeaderHost} />
     <ScrollViewer Grid.Row="1" Part="PART_Scroll">
         <ContentPresenter Content={Owner.RowsHost} />

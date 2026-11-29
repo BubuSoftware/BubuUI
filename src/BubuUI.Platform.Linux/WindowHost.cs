@@ -313,6 +313,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
 
             _popups?.Render(root, Input, _painter.Theme, _options.AlwaysRender);
             UpdateTextInput();
+            _window.SetCursor(Input.Cursor);
             var frame = _painter.BuildFrame(root, size, _window.ScaleFactor);
             var presented = _options.AlwaysRender || !frame.Damage.IsEmpty;
             if (presented)
@@ -362,14 +363,14 @@ public sealed class WindowHost : IDisposable, IWindowHost
     private void OnPaintRequested(object? sender, EventArgs e) => _painter.ResetDamage();
 
     private void OnPointerMoved(object? sender, LinuxPointerEventArgs e)
-        => Input.PointerMove(e.LogicalPosition);
+        { Input.PointerMove(e.LogicalPosition); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerPressed(object? sender, LinuxPointerEventArgs e)
-        => Input.PointerPress(e.LogicalPosition, e.Modifiers, e.Button);
+        { Input.PointerPress(e.LogicalPosition, e.Modifiers, e.Button); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerReleased(object? sender, LinuxPointerEventArgs e)
-        => Input.PointerRelease(e.LogicalPosition);
-    private void OnPointerCaptureLost(object? sender, EventArgs e) => Input.CancelPointerCapture();
+        { Input.PointerRelease(e.LogicalPosition); _window.SetCursor(Input.Cursor); }
+    private void OnPointerCaptureLost(object? sender, EventArgs e) { Input.CancelPointerCapture(); _window.SetCursor(Input.Cursor); }
 
     private void OnPointerWheel(object? sender, LinuxWheelEventArgs e)
         => Input.PointerWheel(e.LogicalPosition, e.Delta, e.Modifiers);

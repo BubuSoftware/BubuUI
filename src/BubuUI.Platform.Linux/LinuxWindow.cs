@@ -11,6 +11,7 @@ public sealed class LinuxWindow : ILinuxWindow, ISystemThemeProvider
     private static int VideoThread;
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private nint _window;
+    private nint _resizeCursor;
     private uint _id;
     private bool _ownsVideo;
     private readonly bool _modal;
@@ -317,6 +318,18 @@ public sealed class LinuxWindow : ILinuxWindow, ISystemThemeProvider
         ObjectDisposedException.ThrowIf(_window == 0, this);
     }
 
+    public void SetCursor(PointerCursor cursor)
+    {
+        VerifyAccess();
+        // SDL's active cursor is global; a background window must not replace it.
+        if (SdlNative.SDL_GetMouseFocus() != _window) return;
+        if (cursor == PointerCursor.ResizeHorizontal && _resizeCursor == 0)
+            _resizeCursor = SdlNative.SDL_CreateSystemCursor(7);
+        var native = cursor == PointerCursor.ResizeHorizontal && _resizeCursor != 0
+            ? _resizeCursor : SdlNative.SDL_GetDefaultCursor();
+        if (native != 0 && SdlNative.SDL_GetCursor() != native) SdlNative.SDL_SetCursor(native);
+    }
+
     public void Dispose()
     {
         if (Environment.CurrentManagedThreadId != _thread)
@@ -337,6 +350,12 @@ public sealed class LinuxWindow : ILinuxWindow, ISystemThemeProvider
                 catch (Exception error) { (failures ??= []).Add(error); }
                 finally { _window = 0; }
             }
+        }
+        if (_resizeCursor != 0)
+        {
+            if (SdlNative.SDL_GetCursor() == _resizeCursor) SdlNative.SDL_SetCursor(SdlNative.SDL_GetDefaultCursor());
+            SdlNative.SDL_DestroyCursor(_resizeCursor);
+            _resizeCursor = 0;
         }
         if (_ownsVideo)
         {

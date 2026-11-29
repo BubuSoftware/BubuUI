@@ -6,7 +6,7 @@
 <Border Class="chrome" Background={Owner.Background} BorderColor={Owner.BorderBrush}
         BorderThickness="1" CornerRadius={Owner.CornerRadius}>
     <ContentPresenter Part="PART_ContentPresenter" Content={Owner.Content} Label={Owner.Label}
-                      HorizontalPadding={Math.Max(0, Owner.HorizontalPadding - 1)}
-                      VerticalPadding={Math.Max(0, Owner.VerticalPadding - 1)}
+                      HorizontalPadding={Math.Max(0, Owner.EffectiveHorizontalPadding - 1)}
+                      VerticalPadding={Math.Max(0, Owner.EffectiveVerticalPadding - 1)}
                       TextAlignment={Owner.LabelAlignment} Foreground={Owner.Foreground} />
 </Border>

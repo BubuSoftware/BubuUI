@@ -53,6 +53,7 @@ internal interface ITransitionState
     void Advance(Element element, TimeSpan elapsed);
     void Cancel(Element element);
     void SetTheme(TransitionSpec? spec);
+    void SetPartTheme(TransitionSpec? spec);
     void SetRule(TransitionSpec? spec);
     void SetLocal(TransitionSpec? spec);
     bool IsConfigured { get; }
@@ -60,17 +61,18 @@ internal interface ITransitionState
 
 internal sealed class TransitionState<T>(StyledProperty<T> property) : ITransitionState
 {
-    private TransitionSpec? _local, _rule, _theme, _running;
+    private TransitionSpec? _local, _rule, _partTheme, _theme, _running;
     private T _oldBase = default!, _oldDisplay = default!, _from = default!, _target = default!, _current = default!;
     private bool _pending, _active;
     private long _generation;
     private TimeSpan _elapsed;
-    private TransitionSpec? Effective => _local ?? _rule ?? _theme;
+    private TransitionSpec? Effective => _local ?? _rule ?? _partTheme ?? _theme;
     public bool HasPending => _pending;
     public bool IsActive => _active;
     public bool IsConfigured => Effective is not null;
     public bool TryGet(out T value) { value = _current; return _active; }
     public void SetTheme(TransitionSpec? spec) => _theme = spec;
+    public void SetPartTheme(TransitionSpec? spec) => _partTheme = spec;
     public void SetRule(TransitionSpec? spec) => _rule = spec;
     public void SetLocal(TransitionSpec? spec) => _local = spec;
     public void Capture(Element element)

@@ -2,7 +2,7 @@
 @using BubuUI.Elements
 @template ScrollViewer
 
-<FluentOverlayPanel>
+<FluentOverlayPanel Background={Owner.Background} CornerRadius={Owner.CornerRadius}>
     <ItemsPresenter Owner={Owner} />
     <FluentScrollBarVisual Owner={Owner} />
 </FluentOverlayPanel>

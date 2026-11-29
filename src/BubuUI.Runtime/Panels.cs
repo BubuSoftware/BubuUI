@@ -37,6 +37,13 @@ public abstract class Panel : Element
     public override IReadOnlyList<Element> VisualChildren => TemplateRoot is not null
         ? base.VisualChildren : _children.IsProjected ? Array.Empty<Element>() : _children;
 
+    public override void Render(IElementDrawingContext context)
+    {
+        // Templates own their chrome; control-flow nodes never paint a background.
+        if (IsVisualTransparent || TemplateRoot is not null || Background.A == 0 || FinalRect.Size.IsEmpty) return;
+        context.FillRectangle(new Rect(Point.Zero, FinalRect.Size), Background, CornerRadius);
+    }
+
     protected override void OnDispose()
     {
         foreach (var child in _children.ToArray()) if (!child.IsDisposed) child.Dispose();

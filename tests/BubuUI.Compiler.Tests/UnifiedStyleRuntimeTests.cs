@@ -19,6 +19,56 @@ public class UnifiedStyleRuntimeTests
         public bool IsLight => light;
         public T GetDefault<T>(Element e, StyledProperty<T> p) => p.DefaultValue;
     }
+
+    [Fact]
+    public void ScopedStackPanelBackgroundIsPaintedAndUpdatesCachedFrames()
+    {
+        var assembly = Load("", """
+            @namespace Example
+            @using BubuUI
+            @using BubuUI.Elements
+            <Window Title="BubuApp" Width="800" Height="600">
+                <StackPanel Class="MyStackPanel" Padding="24" Gap="16">
+                    <TextBlock FontSize="28">Welcome to BubuUI</TextBlock>
+                    <TextBlock>Count: {count}</TextBlock>
+                    <Button OnClick={Test}>Click me</Button>
+                </StackPanel>
+            </Window>
+            @code {
+                private int count;
+                public void Test() { count++; }
+            }
+            @style { StackPanel.MyStackPanel { Background: #ff0000; } }
+            """);
+        var previous = Styling.Provider;
+        try
+        {
+            Styling.Provider = new StyleRegistry();
+            using var component = (Window)Activator.CreateInstance(assembly.GetType("Example.Probe")!)!;
+            using var host = new HeadlessRoot(component) { AvailableSize = new Size(800, 600) };
+            host.UpdateLayout();
+            var panel = Assert.IsType<StackPanel>(component.Content);
+            Assert.Equal(new UiColor(255, 0, 0), panel.Background);
+
+            var painter = new ElementPainter();
+            var red = new Color(255, 0, 0);
+            AssertBackground(painter.Build(panel, host.AvailableSize), red);
+            AssertBackground(painter.Build(panel, host.AvailableSize), red);
+            Assert.Equal(0, painter.LastBuildStats.Repainted);
+
+            panel.Background = new UiColor(0, 255, 0);
+            AssertBackground(painter.Build(panel, host.AvailableSize), new Color(0, 255, 0));
+
+            void AssertBackground(DisplayList list, Color expected)
+            {
+                var fill = Assert.Single(list.Commands.OfType<FillRoundedRect>());
+                Assert.Equal(expected, Assert.IsType<SolidColorBrush>(fill.Brush).Color);
+                Assert.Equal(panel.FinalRect, fill.Rect);
+            }
+        }
+        finally { Styling.Provider = previous; }
+    }
+
     [Fact]
     public void InlineDynamicValueSharesLocalIdentityAndReevaluatesOnThemeChange()
     {

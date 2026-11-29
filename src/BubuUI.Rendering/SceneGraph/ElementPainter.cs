@@ -11,7 +11,7 @@ namespace BubuUI.Rendering;
 /// <item>元素的 <c>FinalRect</c> 位于父元素局部坐标系；遍历时累加绝对偏移，指令直接用根坐标。</item>
 /// <item>块协调器（<c>@if</c> / <c>@foreach</c>）通过 <see cref="Element.IsVisualTransparent"/> 跳过自身背景。</item>
 /// <item>文本走 <see cref="ITextPainter"/>，布局与绘制共用同一 shaping 结果。</item>
-/// <item>根元素由宿主 arrange 到整个可视区；根自身不画卡片，只画主题 surface。</item>
+/// <item>根元素由宿主 arrange 到整个可视区；元素背景绘制在主题 surface 之上。</item>
 /// </list>
 ///
 /// G2 retained（D93）：每个元素的**自绘命令**（类型绘制 + 卡片 + 焦点环）按
@@ -275,11 +275,11 @@ public sealed class ElementPainter
     /// <summary>元素的自身绘制（写入当前段缓冲；子树由 <see cref="PaintElement"/> 递归处理）。</summary>
     private void PaintSelf(Element element, Rect rect, bool isRoot)
     {
-        if (element is TextBlock block) PaintTextBlock(block, rect);
         var context = new ElementDrawingContext(_paintList, rect.Location, _text,
             ResolveForeground(element), ResolveBackground(element), element);
         element.Render(context);
         context.Complete();
+        if (element is TextBlock block) PaintTextBlock(block, rect);
     }
 
     private Color ResolveForeground(Element element) => ToColor(element.Foreground);
@@ -288,11 +288,6 @@ public sealed class ElementPainter
 
     private void PaintTextBlock(TextBlock block, Rect rect)
     {
-        // Text chips use the same Background and CornerRadius properties as other visuals.
-        Color? chipBackground = block.Background.A == 0 ? null : ToColor(block.Background);
-        if (chipBackground is { } chipColor)
-            _paintList.Add(new FillRoundedRect(rect, block.CornerRadius, chipColor));
-
         var foreground = ToColor(block.Foreground);
 
         // Wrap 多行（design/05 §布局契约）：段是 run 文本的切片，按行布局定位——
@@ -305,7 +300,7 @@ public sealed class ElementPainter
                 {
                     if (string.IsNullOrEmpty(segment.Text)) continue;
                     var color = foreground;
-                    var origin = new Point(rect.X + segment.X, rect.Y + line.Y);
+                    var origin = new Point(rect.X + block.Padding + segment.X, rect.Y + block.Padding + line.Y);
                     _text?.Paint(_paintList, segment.Text, segment.FontSize, origin, color);
                 }
             }

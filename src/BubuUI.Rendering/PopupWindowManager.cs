@@ -167,6 +167,7 @@ public sealed class PopupWindowManager : IDisposable
             entry.Painter.ReplaceTheme(theme);
             entry.Presenter!.Resize(Math.Max(entry.Window.ClientWidth, 1), Math.Max(entry.Window.ClientHeight, 1));
             UpdateTextInput(entry, input);
+            entry.Window.SetCursor(input.Cursor);
             var frame = entry.Painter.BuildPopupFrame(popup, actual, entry.Window.ScaleFactor, entry.Window.IsTransparent);
             if (alwaysRender || entry.Dirty || !frame.Damage.IsEmpty)
             {
@@ -287,10 +288,10 @@ public sealed class PopupWindowManager : IDisposable
             Modal = popup.IsModal;
             Bounds = popup.WindowBounds;
             Painter = new(theme, text);
-            window.PointerMoved += p => { if (Active) owner._input?.PointerMove(ToRoot(p), popup); };
-            window.PointerPressed += (p, m, b) => { if (Active) owner._input?.PointerPress(ToRoot(p), m, b, popup); };
-            window.PointerReleased += p => { if (Active) owner._input?.PointerRelease(ToRoot(p), popup); };
-            window.PointerCaptureLost += () => { if (Active) owner._input?.CancelPointerCapture(); };
+            window.PointerMoved += p => { if (Active) { owner._input?.PointerMove(ToRoot(p), popup); window.SetCursor(owner._input?.Cursor ?? PointerCursor.Arrow); } };
+            window.PointerPressed += (p, m, b) => { if (Active) { owner._input?.PointerPress(ToRoot(p), m, b, popup); window.SetCursor(owner._input?.Cursor ?? PointerCursor.Arrow); } };
+            window.PointerReleased += p => { if (Active) { owner._input?.PointerRelease(ToRoot(p), popup); window.SetCursor(owner._input?.Cursor ?? PointerCursor.Arrow); } };
+            window.PointerCaptureLost += () => { if (Active) { owner._input?.CancelPointerCapture(); window.SetCursor(owner._input?.Cursor ?? PointerCursor.Arrow); } };
             window.PointerWheel += (p, d, m) => { if (Active) owner._input?.PointerWheel(ToRoot(p), d, m, popup); };
             window.KeyDown += (k, m, r) => { if (Active) owner._input?.KeyPress(k, m, r); };
             window.KeyUp += (k, m) => { if (Active) owner._input?.KeyRelease(k, m); };

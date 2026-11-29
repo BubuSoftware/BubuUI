@@ -9,6 +9,26 @@ namespace BubuUI.Platform.Linux.Tests;
 
 public class WindowHostTests
 {
+    [Fact]
+    public void PointerCursorReachesNativeWindowAndTracksPropertyChanges()
+    {
+        using var window = new TestWindow();
+        using var presenter = new TestPresenter();
+        using var root = new Border { Cursor = PointerCursor.ResizeHorizontal };
+        using var host = new WindowHost(window, presenter, root);
+        host.FrameTicked += (_, e) =>
+        {
+            if (e.Iteration == 1)
+            {
+                window.Move(new(10, 10));
+                Assert.Equal(PointerCursor.ResizeHorizontal, window.Cursor);
+                root.Cursor = PointerCursor.Arrow;
+            }
+            if (e.Iteration == 2) Assert.Equal(PointerCursor.Arrow, window.Cursor);
+        };
+        host.Run(2);
+    }
+
     private sealed class ThemePreference : ISystemThemeProvider { public ThemeVariant Variant { get; set; } }
 
     [Fact]
@@ -204,6 +224,9 @@ internal sealed class TestWindow : ILinuxWindow
     public bool TextInputEnabled { get; private set; }
     public Rect? Caret { get; private set; }
     public void Show() { }
+    public PointerCursor Cursor { get; private set; }
+    public void SetCursor(PointerCursor cursor) => Cursor = cursor;
+    public void Move(Point point) => PointerMoved?.Invoke(this, new(point));
     public void Close() { IsClosed = true; Closing?.Invoke(this, EventArgs.Empty); }
     public bool PumpMessages() => !IsClosed;
     public void SetTitle(string title) { }

@@ -72,12 +72,12 @@ public abstract partial class Element
                     theme?.Apply(this, null);
                 }
                 if (_templateInstance is not null)
-                    foreach (var element in _templateInstance.Elements)
+                    foreach (var element in _templateInstance.Elements.Where(e => ReferenceEquals(e.TemplatedParent, this)))
                     {
                         using (element.BeginValueBatch())
                         {
-                            element.ClearControlThemeTransitions();
-                            element.ReplaceControlThemeValues(new Dictionary<StyledProperty, ThemeSetter>());
+                            element.ClearControlThemeTransitions(part: true);
+                            element.ReplaceControlThemeValues(new Dictionary<StyledProperty, ThemeSetter>(), part: true);
                         }
                     }
             }

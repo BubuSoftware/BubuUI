@@ -12,8 +12,8 @@
     <ContentPresenter Part="PART_ContentPresenter"
                       Content={Owner.Content}
                       Label={Owner.Label}
-                      HorizontalPadding={Owner.HorizontalPadding - 1}
-                      VerticalPadding={Owner.VerticalPadding - 1}
+                      HorizontalPadding={Owner.EffectiveHorizontalPadding - 1}
+                      VerticalPadding={Owner.EffectiveVerticalPadding - 1}
                       TextAlignment={Owner.LabelAlignment}
                       Foreground={ResolveForeground()} />
 </Border>

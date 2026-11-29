@@ -2,7 +2,7 @@
 @using BubuUI.Elements
 @template TabControl
 
-<Grid>
+<Grid Background={Owner.Background} CornerRadius={Owner.CornerRadius}>
     <FluentTabControlVisual Owner={Owner} />
     <ItemsPresenter Owner={Owner} />
 </Grid>

@@ -54,7 +54,11 @@ public class ListVirtualizationTests
         combo.IsDropDownOpen = true; Layout(host);
         var list = Assert.Single(combo.Descendants().OfType<ListBox>());
         Assert.InRange(created, 1, 30);
+        Assert.Same(list, host.Focus.Focused);
         host.KeyPress(Key.End); Layout(host);
+        Assert.Equal(9_999, list.SelectedIndex);
+        Assert.True(list.ContainerFromIndex(9_999) is not null,
+            string.Join("\n", combo.Descendants().Where(e => e is ScrollViewer or VirtualizingStackPanel or ListBox or Popup).Select(e => $"{e}: {e.FinalRect}, desired={e.DesiredSize}")));
         var last = Assert.IsAssignableFrom<ListBoxItem>(list.ContainerFromIndex(9_999));
         var origin = last.PointFromRoot(Point.Zero);
         var point = new Point(last.FinalRect.Width / 2 - origin.X, last.FinalRect.Height / 2 - origin.Y);

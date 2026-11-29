@@ -155,7 +155,10 @@ public class TextBlock : Panel, ITextContentHost
     {
         // 无穷宽约束下换行无意义（ Wrap 退化为单行自然宽）——走 NoWrap 通道。
         if (TextWrapping == TextWrapping.Wrap && !double.IsPositiveInfinity(available.Width))
-            return MeasureWrapped(available.Width);
+        {
+            var wrapped = MeasureWrapped(Math.Max(0, available.Width - Padding * 2));
+            return new(wrapped.Width + Padding * 2, wrapped.Height + Padding * 2);
+        }
 
         _textLines.Clear();
         double width = 0, height = 0;
@@ -166,7 +169,7 @@ public class TextBlock : Panel, ITextContentHost
             width += run.DesiredSize.Width;
             height = Math.Max(height, run.DesiredSize.Height);
         }
-        return new Size(width, height);
+        return new Size(width + Padding * 2, height + Padding * 2);
     }
 
     protected internal override void ArrangeCore(Rect final)
@@ -182,7 +185,7 @@ public class TextBlock : Panel, ITextContentHost
                     foreach (var segment in line.Segments)
                     {
                         if (!ReferenceEquals(segment.Run, run)) continue;
-                        run.Arrange(new Rect(segment.X, line.Y, segment.Width, line.Height));
+                        run.Arrange(new Rect(Padding + segment.X, Padding + line.Y, segment.Width, line.Height));
                         placed = true;
                         break;
                     }
@@ -193,10 +196,10 @@ public class TextBlock : Panel, ITextContentHost
             return;
         }
 
-        double x = 0;
+        double x = Padding;
         foreach (var run in _runs)
         {
-            run.Arrange(new Rect(x, 0, run.DesiredSize.Width, run.DesiredSize.Height));
+            run.Arrange(new Rect(x, Padding, run.DesiredSize.Width, run.DesiredSize.Height));
             x += run.DesiredSize.Width;
         }
     }

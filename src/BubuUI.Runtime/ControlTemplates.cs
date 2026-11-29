@@ -145,7 +145,7 @@ public sealed class ControlTheme
                 (part ? rule.PartSelector?.Invoke(target) == true : rule.PartSelector is null))
                 foreach (var setter in rule.Setters) (setter.IsTransition ? transitions : setters)[setter.Property] = setter;
         using var batch = target.BeginValueBatch();
-        target.ReplaceControlThemeTransitions(transitions);
-        target.ReplaceControlThemeValues(setters);
+        target.ReplaceControlThemeTransitions(transitions, part);
+        target.ReplaceControlThemeValues(setters, part);
     }
 }

@@ -2,4 +2,12 @@
 @using BubuUI.Elements
 @template DataGridColumnHeader
 
-<Grid><FluentDataGridColumnHeaderVisual Owner={Owner} /></Grid>
+<Grid>
+    <FluentDataGridColumnHeaderVisual Owner={Owner} />
+    <Grid ColumnDefinitions={Owner.SortDirection == 0 ? "*" : "*,16"}>
+        <ContentPresenter Part="PART_ContentPresenter" Content={Owner.Content} Label={Owner.Label}
+                          HorizontalPadding={Owner.EffectiveHorizontalPadding}
+                          VerticalPadding={Owner.EffectiveVerticalPadding}
+                          TextAlignment={Owner.LabelAlignment} Foreground={Owner.Foreground} />
+    </Grid>
+</Grid>

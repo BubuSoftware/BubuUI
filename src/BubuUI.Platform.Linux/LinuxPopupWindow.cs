@@ -183,6 +183,7 @@ internal sealed class LinuxPopupWindow : IPopupWindow
     }
 
     public void SetTextInputEnabled(bool enabled) => _window.SetTextInputEnabled(enabled);
+    public void SetCursor(PointerCursor cursor) => _window.SetCursor(cursor);
     public void SetImeCaret(Rect caret) => _window.SetImeCaret(caret);
 
     public void SetShape(Rect contentBounds, double cornerRadius)

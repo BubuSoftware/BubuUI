@@ -3,8 +3,18 @@ namespace BubuUI.Elements;
 /// <summary>Convenient panel base for controls whose content is provided by a visual template.</summary>
 public class TemplatedControl : Panel
 {
-    protected internal override Size MeasureCore(Size available) => Size.Empty;
-    protected internal override void ArrangeCore(Rect final) { }
+    protected override double TemplatePadding => Padding;
+    protected internal override Size MeasureCore(Size available)
+    {
+        var inner = new Size(Math.Max(0, available.Width - Padding * 2), Math.Max(0, available.Height - Padding * 2));
+        foreach (var child in Children) child.Measure(inner);
+        return new(Children.Select(c => c.DesiredSize.Width).DefaultIfEmpty().Max() + Padding * 2,
+            Children.Select(c => c.DesiredSize.Height).DefaultIfEmpty().Max() + Padding * 2);
+    }
+    protected internal override void ArrangeCore(Rect final)
+    {
+        foreach (var child in Children) child.Arrange(new(Padding, Padding, Math.Max(0, final.Width - Padding * 2), Math.Max(0, final.Height - Padding * 2)));
+    }
 }
 
 /// <summary>Projects caller-owned content. Replacing a template detaches it without disposing it.</summary>
@@ -44,26 +54,29 @@ public class ContentPresenter : ContentControl
     }
     internal void ReleaseContent() { base.Content = null; _presented = null; }
     public override void Dispose() { ReleaseContent(); base.Dispose(); }
+    private double HPad => Padding + HorizontalPadding;
+    private double VPad => Padding + VerticalPadding;
     protected internal override Size MeasureCore(Size available)
     {
-        var inner = new Size(Math.Max(0, available.Width - 2 * HorizontalPadding), Math.Max(0, available.Height - 2 * VerticalPadding));
+        var inner = new Size(Math.Max(0, available.Width - 2 * HPad), Math.Max(0, available.Height - 2 * VPad));
         Content?.Measure(inner);
         var text = TextMeasurer.Current.Measure(Label, GetValue(TextBlock.FontSizeProperty));
         var size = Content?.DesiredSize ?? new Size(text.Width, text.Height);
-        return new(size.Width + 2 * HorizontalPadding, size.Height + 2 * VerticalPadding);
+        return new(size.Width + 2 * HPad, size.Height + 2 * VPad);
     }
-    protected internal override void ArrangeCore(Rect final) => Content?.Arrange(new(HorizontalPadding, VerticalPadding,
-        Math.Max(0, final.Width - 2 * HorizontalPadding), Math.Max(0, final.Height - 2 * VerticalPadding)));
-    public override Rect? GetContentClip() => new Rect(HorizontalPadding, VerticalPadding,
-        Math.Max(0, FinalRect.Width - 2 * HorizontalPadding), Math.Max(0, FinalRect.Height - 2 * VerticalPadding));
+    protected internal override void ArrangeCore(Rect final) => Content?.Arrange(new(HPad, VPad,
+        Math.Max(0, final.Width - 2 * HPad), Math.Max(0, final.Height - 2 * VPad)));
+    public override Rect? GetContentClip() => new Rect(HPad, VPad,
+        Math.Max(0, FinalRect.Width - 2 * HPad), Math.Max(0, FinalRect.Height - 2 * VPad));
     public override void Render(IElementDrawingContext context)
     {
+        base.Render(context);
         if (Content is not null) return;
         var font = GetValue(TextBlock.FontSizeProperty);
         var text = TextMeasurer.Current.Measure(Label, font);
-        var x = TextAlignment == HorizontalAlignment.Left ? HorizontalPadding : TextAlignment == HorizontalAlignment.Right ? FinalRect.Width - HorizontalPadding - text.Width : (FinalRect.Width - text.Width) / 2;
-        context.PushClip(new(HorizontalPadding, VerticalPadding,
-            Math.Max(0, FinalRect.Width - HorizontalPadding * 2), Math.Max(0, FinalRect.Height - VerticalPadding * 2)));
+        var x = TextAlignment is HorizontalAlignment.Left or HorizontalAlignment.Stretch ? HPad : TextAlignment == HorizontalAlignment.Right ? FinalRect.Width - HPad - text.Width : (FinalRect.Width - text.Width) / 2;
+        context.PushClip(new(HPad, VPad,
+            Math.Max(0, FinalRect.Width - HPad * 2), Math.Max(0, FinalRect.Height - VPad * 2)));
         context.Text(Label, new(x, (FinalRect.Height - text.Height) / 2), font, Foreground);
         context.PopClip();
     }

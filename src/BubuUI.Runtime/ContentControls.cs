@@ -33,7 +33,8 @@ public class Border : ContentControl
         var inset = Padding + BorderThickness;
         return new Rect(inset, inset, Math.Max(0, FinalRect.Width - inset * 2), Math.Max(0, FinalRect.Height - inset * 2));
     }
-    public static readonly StyledProperty<UiColor> BorderColorProperty = StyledProperty<UiColor>.Register<Border>("BorderColor", UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    /// <summary>Compatibility alias for the shared border brush; both names address the same value.</summary>
+    public static readonly StyledProperty<UiColor> BorderColorProperty = BorderBrushProperty;
     public static readonly StyledProperty<double> BorderThicknessProperty = StyledProperty<double>.Register<Border>("BorderThickness", 1, new() { Invalidate = InvalidateKind.Measure });
     public UiColor BorderColor { get => GetValue(BorderColorProperty); set => SetValue(BorderColorProperty, value); }
     public double BorderThickness { get => GetValue(BorderThicknessProperty); set => SetValue(BorderThicknessProperty, Math.Max(0, value)); }

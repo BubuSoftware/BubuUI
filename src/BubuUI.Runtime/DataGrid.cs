@@ -13,10 +13,13 @@ public sealed class DataGridColumn : INotifyPropertyChanged
     public string Header { get => _header; set { _header = value; PropertyChanged?.Invoke(this, new(nameof(Header))); } }
     public string Width { get => _width; set { _width = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
     public string Binding { get => _binding; set { _binding = value; PropertyChanged?.Invoke(this, new(nameof(Binding))); } }
-    public Func<object?, object?>? ValueGetter { get; set; }
+    private Func<object?, object?>? _valueGetter;
+    private Func<object?, Element>? _cellTemplate;
+    private bool _isReadOnly;
+    public Func<object?, object?>? ValueGetter { get => _valueGetter; set { if (_valueGetter == value) return; _valueGetter = value; PropertyChanged?.Invoke(this, new(nameof(ValueGetter))); } }
     public Action<object?, object?>? ValueSetter { get; set; }
-    public Func<object?, Element>? CellTemplate { get; set; }
-    public bool IsReadOnly { get; set; }
+    public Func<object?, Element>? CellTemplate { get => _cellTemplate; set { if (_cellTemplate == value) return; _cellTemplate = value; PropertyChanged?.Invoke(this, new(nameof(CellTemplate))); } }
+    public bool IsReadOnly { get => _isReadOnly; set { if (_isReadOnly == value) return; _isReadOnly = value; PropertyChanged?.Invoke(this, new(nameof(IsReadOnly))); } }
     public bool CanUserSort { get; set; } = true;
     public event PropertyChangedEventHandler? PropertyChanged;
     public object? GetValue(object? item)
@@ -104,6 +107,11 @@ public class DataGrid : Panel
         PropertyChanged += (_, p) =>
         {
             if (p == IsReadOnlyProperty) _rows.Refresh();
+            if (p == RowHeightProperty)
+            {
+                _rows.Refresh(row => row is ListBoxItem { Item: RowIndex index } ? index.Index : null);
+                foreach (var row in _rows.Children) row.Height = RowHeight > 0 ? RowHeight : double.NaN;
+            }
             if (p == SelectedIndexProperty)
             {
                 foreach (var row in _rows.Children.OfType<ListBoxItem>()) row.IsSelected = row.Item is RowIndex index && index.Index == SelectedIndex;
@@ -176,6 +184,7 @@ public class DataGrid : Panel
     private void UpdateRow(Element element, int index)
     {
         var row = (ListBoxItem)element; row.Item = new RowIndex(index); row.IsSelected = index == SelectedIndex;
+        row.Height = RowHeight > 0 ? RowHeight : double.NaN;
         var old = row.Children.ToArray(); row.Children.Clear(); foreach (var child in old) child.Dispose();
         var grid = new Grid { ColumnDefinitions = string.Join(',', Columns.Select(c => c.Width)) };
         for (var i = 0; i < Columns.Count; i++)

@@ -52,6 +52,7 @@ public interface IMacOSWindow : IDisposable, IWindowLiveUpdater
     void Close();
     bool PumpMessages();
     void SetImeCaret(Rect logicalCaret);
+    void SetCursor(PointerCursor cursor) { }
     void SetTextInputEnabled(bool enabled);
     event EventHandler<MacOSResizeEventArgs>? Resized;
     event EventHandler? PaintRequested;

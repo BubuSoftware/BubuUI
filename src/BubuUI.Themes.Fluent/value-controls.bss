@@ -37,6 +37,7 @@
 
 @theme FluentToggleSwitch for ToggleSwitch {
     Template: template(FluentToggleSwitchTemplate);
+    GlyphSize: 20;
     MinHeight: 32;
     Background: resource(FluentResources.ControlAltBackground);
     Foreground: resource(FluentResources.Foreground);
@@ -63,10 +64,14 @@
 
 @theme FluentSlider for Slider {
     Template: template(FluentSliderTemplate);
+    Background: resource(FluentResources.ControlStrongBorder);
+    &:disabled { Background: resource(FluentResources.ControlStrongDisabledBorder); }
     ThumbSize: 22;
 }
 
 @theme FluentProgressBar for ProgressBar {
     Template: template(FluentProgressBarTemplate);
+    Background: resource(FluentResources.ControlStrongBorder);
+    &:disabled { Background: resource(FluentResources.ControlStrongDisabledBorder); }
     Height: 3;
 }

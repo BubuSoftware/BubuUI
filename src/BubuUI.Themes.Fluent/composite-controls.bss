@@ -4,6 +4,12 @@
 
 @theme FluentComboBox for ComboBox {
     Template: template(FluentComboBoxTemplate);
+    Background: resource(FluentResources.ControlBackground);
+    BorderBrush: resource(FluentResources.ControlBorder);
+    Foreground: resource(FluentResources.Foreground);
+    &:hover { Background: resource(FluentResources.ControlHoverBackground); }
+    &:pressed { Background: resource(FluentResources.ControlPressedBackground); }
+    &:disabled { Background: resource(FluentResources.DisabledBackground); Foreground: resource(FluentResources.DisabledForeground); }
     MinWidth: 100;
     MinHeight: 32;
     CornerRadius: 4;
@@ -11,6 +17,12 @@
 }
 @theme FluentDatePicker for DatePicker {
     Template: template(FluentDatePickerTemplate);
+    Background: resource(FluentResources.ControlBackground);
+    BorderBrush: resource(FluentResources.ControlBorder);
+    Foreground: resource(FluentResources.Foreground);
+    &:hover { Background: resource(FluentResources.ControlHoverBackground); }
+    &:pressed { Background: resource(FluentResources.ControlPressedBackground); }
+    &:disabled { Background: resource(FluentResources.DisabledBackground); Foreground: resource(FluentResources.DisabledForeground); }
     MinHeight: 32;
     CornerRadius: 4;
     FocusVisualMode: Control;
@@ -42,6 +54,7 @@
 }
 @theme FluentDataGridColumnHeader for DataGridColumnHeader {
     Template: template(FluentDataGridColumnHeaderTemplate);
+    LabelAlignment: Left;
     MinHeight: 32;
     HorizontalPadding: 12;
     VerticalPadding: 5;
@@ -55,6 +68,7 @@
 }
 @theme FluentMenuItem for MenuItem {
     Template: template(FluentMenuItemTemplate);
+    LabelAlignment: Left;
     HorizontalPadding: 8;
     VerticalPadding: 6;
     SubmenuIndicatorWidth: 16;

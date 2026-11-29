@@ -147,6 +147,7 @@ internal sealed class MacOSPopupWindow : IPopupWindow
         finally { pinned.Free(); }
     }
     public void SetTextInputEnabled(bool enabled) => Window.SetTextInputEnabled(enabled);
+    public void SetCursor(PointerCursor cursor) => Window.SetCursor(cursor);
     public void SetImeCaret(Rect caret) => Window.SetImeCaret(caret);
     public void Dispose()
     {

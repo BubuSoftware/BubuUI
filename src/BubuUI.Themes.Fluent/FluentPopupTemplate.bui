@@ -2,7 +2,9 @@
 @using BubuUI.Elements
 @template Popup
 
-<Grid RowDefinitions="Auto" ColumnDefinitions="Auto">
+<FluentOverlayPanel>
     <FluentPopupVisual Owner={Owner} />
-    <ItemsPresenter Owner={Owner} UseOwnerLayout="false" />
-</Grid>
+    <ContentControl Padding={Owner.Padding}>
+        <ItemsPresenter Owner={Owner} UseOwnerLayout="false" />
+    </ContentControl>
+</FluentOverlayPanel>

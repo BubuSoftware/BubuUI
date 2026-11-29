@@ -272,6 +272,8 @@ public abstract partial class Element : UiObject
     private int _templateValueDepth;
     private Dictionary<StyledProperty, IValueBox>? _skinValues;
     private Dictionary<StyledProperty, IValueBox>? _controlThemeValues;
+    private Dictionary<StyledProperty, IValueBox>? _partThemeValues;
+    private bool _applyingPartTheme;
     private Dictionary<StyledProperty, IValueBox>? _ruleValues;
     private int _skinValueDepth;
     private int _valueBatchDepth;
@@ -381,7 +383,8 @@ public abstract partial class Element : UiObject
 
     public T GetBaseValue<T>(StyledProperty<T> property)
     {
-        // Effective values: local → template → rules → control theme → skin → inherited → host theme → property default.
+        // Outer template values override a nested control's own defaults. Part rules
+        // can still override those values without erasing the nested control's theme.
         // 命中值盒：强类型读取，无拆箱。类型不匹配（正常 API 下不可达）时退化到下一层。
         if (_localValues is not null &&
             _localValues.TryGetValue(property, out var box) &&
@@ -393,10 +396,12 @@ public abstract partial class Element : UiObject
             return templateTyped.Resolve(this);
         if (_ruleValues?.TryGetValue(property, out var ruleBox) == true && ruleBox is ValueBox<T> ruleTyped)
             return ruleTyped.Resolve(this);
-        if (_controlThemeValues?.TryGetValue(property, out var themeBox) == true && themeBox is ValueBox<T> themeTyped)
-            return themeTyped.Resolve(this);
+        if (_partThemeValues?.TryGetValue(property, out var partBox) == true && partBox is ValueBox<T> partTyped)
+            return partTyped.Resolve(this);
         if (_skinValues?.TryGetValue(property, out var skinBox) == true && skinBox is ValueBox<T> skinTyped)
             return skinTyped.Resolve(this);
+        if (_controlThemeValues?.TryGetValue(property, out var themeBox) == true && themeBox is ValueBox<T> themeTyped)
+            return themeTyped.Resolve(this);
         if (property.Inherits && _parent is not null)
             return _parent.GetValue(property);
         return ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.DefaultValue;
@@ -582,7 +587,8 @@ public abstract partial class Element : UiObject
     {
         var old = GetBaseValue(property);
         BeforeBaseChange(property);
-        (_controlThemeValues ??= new())[property] = new ValueBox<T>(value);
+        var values = _applyingPartTheme ? _partThemeValues ??= new() : _controlThemeValues ??= new();
+        values[property] = new ValueBox<T>(value);
         AfterBaseChange(property);
         if (!EqualityComparer<T>.Default.Equals(old, GetBaseValue(property))) ApplyValueChange(property);
     }
@@ -603,13 +609,17 @@ public abstract partial class Element : UiObject
             { BeforeBaseChange(property); _ruleValues.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
         foreach (var setter in setters.Values) setter.ApplyStyle(this);
     }
-    internal void ReplaceControlThemeValues(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
+    internal void ReplaceControlThemeValues(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters, bool part = false)
     {
         using var batch = BeginValueBatch();
-        if (_controlThemeValues is not null)
-            foreach (var property in _controlThemeValues.Keys.Where(p => !setters.ContainsKey(p)).ToArray())
-            { BeforeBaseChange(property); _controlThemeValues.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
-        foreach (var setter in setters.Values) setter.Apply(this);
+        var values = part ? _partThemeValues : _controlThemeValues;
+        if (values is not null)
+            foreach (var property in values.Keys.Where(p => !setters.ContainsKey(p)).ToArray())
+            { BeforeBaseChange(property); values.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
+        var previous = _applyingPartTheme;
+        _applyingPartTheme = part;
+        try { foreach (var setter in setters.Values) setter.Apply(this); }
+        finally { _applyingPartTheme = previous; }
     }
     public IDisposable BeginValueBatch()
     {
@@ -937,10 +947,10 @@ public abstract partial class Element : UiObject
         var inner = margin == 0
             ? available
             : new Size(Math.Max(0, available.Width - margin * 2), Math.Max(0, available.Height - margin * 2));
-        var constraint = ApplySizeConstraints(inner);
+        var constraint = this is Elements.Popup ? inner : ApplySizeConstraints(inner);
         var content = UsesTemplateLayout && TemplateRoot is { } template ? MeasureTemplate(template, constraint) : MeasureCore(constraint);
         ValidateMeasuredSize(content);
-        _coreDesired = ApplySizeConstraints(content);
+        _coreDesired = this is Elements.Popup ? Size.Empty : ApplySizeConstraints(content);
         ValidateMeasuredSize(_coreDesired);
         _desired = new Size(
             Math.Min(available.Width, Math.Max(0, _coreDesired.Width + margin * 2)),
@@ -1001,13 +1011,14 @@ public abstract partial class Element : UiObject
         };
 
         _final = new Rect(x, y, w, h);
-        if (UsesTemplateLayout && TemplateRoot is { } template) template.Arrange(new(Point.Zero, _final.Size));
+        if (UsesTemplateLayout && TemplateRoot is { } template) template.Arrange(new(TemplatePadding, TemplatePadding,
+            Math.Max(0, _final.Width - TemplatePadding * 2), Math.Max(0, _final.Height - TemplatePadding * 2)));
         else ArrangeCore(_final);
         _lastArrangeSlot = slot;
         _needsArrange = false;
     }
 
-    private Size ArrangeSize(Size slot, double margin) => ApplySizeConstraints(new Size(
+    private Size ArrangeSize(Size slot, double margin) => this is Elements.Popup ? Size.Empty : ApplySizeConstraints(new Size(
         HorizontalAlignment == HorizontalAlignment.Stretch ? slot.Width : Math.Min(slot.Width, Math.Max(0, _desired.Width - margin * 2)),
         VerticalAlignment == VerticalAlignment.Stretch ? slot.Height : Math.Min(slot.Height, Math.Max(0, _desired.Height - margin * 2))));
 
@@ -1024,13 +1035,14 @@ public abstract partial class Element : UiObject
 
     /// <summary>Layout of behavior-owned content, used by an ItemsPresenter without entering the host template again.</summary>
     protected virtual bool UsesTemplateLayout => true;
+    protected virtual double TemplatePadding => 0;
     public Size MeasureContent(Size available) => MeasureCore(available);
     public void ArrangeContent(Rect final) => ArrangeCore(final);
 
-    private static Size MeasureTemplate(Element template, Size available)
+    private Size MeasureTemplate(Element template, Size available)
     {
-        template.Measure(available);
-        return template.DesiredSize;
+        template.Measure(new(Math.Max(0, available.Width - TemplatePadding * 2), Math.Max(0, available.Height - TemplatePadding * 2)));
+        return new(template.DesiredSize.Width + TemplatePadding * 2, template.DesiredSize.Height + TemplatePadding * 2);
     }
 
     // ---- 布局契约（design/05 §布局契约，Layoutable 级统一面）----
@@ -1133,7 +1145,7 @@ public abstract partial class Element : UiObject
 
     /// <summary>测量条件、内容需求和排列尺寸共用：显式 Width/Height 优先，Min/Max 兜底
     ///（Min &gt; Max 时 Min 胜——Avalonia 同口径，不抛异常）。</summary>
-    private Size ApplySizeConstraints(Size core)
+    protected Size ApplySizeConstraints(Size core)
     {
         double w = double.IsNaN(Width) ? core.Width : Width;
         double h = double.IsNaN(Height) ? core.Height : Height;

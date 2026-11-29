@@ -18,8 +18,10 @@ public class Calendar : Element
     public static readonly RoutedEvent SelectedDateChangedEvent = new("SelectedDateChanged");
     public DateTime? SelectedDate { get => GetValue(SelectedDateProperty); set => SetValue(SelectedDateProperty, value?.Date); }
     public DateTime DisplayMonth { get => new(GetValue(DisplayMonthProperty).Year, GetValue(DisplayMonthProperty).Month, 1); set => SetValue(DisplayMonthProperty, new(value.Year, value.Month, 1)); }
-    public DateTime MinimumDate { get; set; } = DateTime.MinValue;
-    public DateTime MaximumDate { get; set; } = DateTime.MaxValue;
+    public static readonly StyledProperty<DateTime> MinimumDateProperty = StyledProperty<DateTime>.Register<Calendar>(nameof(MinimumDate), DateTime.MinValue, new() { Invalidate = InvalidateKind.Render });
+    public static readonly StyledProperty<DateTime> MaximumDateProperty = StyledProperty<DateTime>.Register<Calendar>(nameof(MaximumDate), DateTime.MaxValue, new() { Invalidate = InvalidateKind.Render });
+    public DateTime MinimumDate { get => GetValue(MinimumDateProperty); set => SetValue(MinimumDateProperty, value.Date); }
+    public DateTime MaximumDate { get => GetValue(MaximumDateProperty); set => SetValue(MaximumDateProperty, value.Date); }
     public override bool IsFocusable => true;
     public Calendar()
     {

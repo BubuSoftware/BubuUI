@@ -180,7 +180,7 @@ public class MenuItem : Button
 {
     public static readonly StyledProperty<double> SubmenuIndicatorWidthProperty = StyledProperty<double>.Register<MenuItem>(nameof(SubmenuIndicatorWidth), 0, new() { Invalidate = InvalidateKind.Measure });
     public double SubmenuIndicatorWidth { get => GetValue(SubmenuIndicatorWidthProperty); set => SetValue(SubmenuIndicatorWidthProperty, Math.Max(0, value)); }
-    public override Rect GetLabelBounds() => new(HorizontalPadding, VerticalPadding, Math.Max(0, FinalRect.Width - HorizontalPadding * 2 - (Submenu is null ? 0 : SubmenuIndicatorWidth)), Math.Max(0, FinalRect.Height - VerticalPadding * 2));
+    public override Rect GetLabelBounds() => new(EffectiveHorizontalPadding, EffectiveVerticalPadding, Math.Max(0, FinalRect.Width - EffectiveHorizontalPadding * 2 - (Submenu is null ? 0 : SubmenuIndicatorWidth)), Math.Max(0, FinalRect.Height - EffectiveVerticalPadding * 2));
     public override FocusVisualGeometry GetFocusVisualGeometry() => new(this, new(Point.Zero, FinalRect.Size), CornerRadius);
     public static readonly StyledProperty<bool> IsCheckableProperty = StyledProperty<bool>.Register<MenuItem>("IsCheckable", false, new() { Invalidate = InvalidateKind.Render });
     public static readonly StyledProperty<bool> CheckedProperty = StyledProperty<bool>.Register<MenuItem>("Checked", false, new() { Invalidate = InvalidateKind.Render });
@@ -198,7 +198,7 @@ public class MenuItem : Button
     protected internal override Size MeasureCore(Size available)
     {
         foreach (var child in Children.OfType<Popup>()) child.Measure(available);
-        var m = TextMeasurer.Current.Measure(Label, GetValue(TextBlock.FontSizeProperty)); return new(m.Width + HorizontalPadding * 2 + SubmenuIndicatorWidth, m.Height + VerticalPadding * 2);
+        var m = TextMeasurer.Current.Measure(Label, GetValue(TextBlock.FontSizeProperty)); return new(m.Width + EffectiveHorizontalPadding * 2 + (Submenu is null ? 0 : SubmenuIndicatorWidth), m.Height + EffectiveVerticalPadding * 2);
     }
     protected internal override void ArrangeCore(Rect final)
     {
@@ -228,15 +228,15 @@ public class TabControl : Panel
     public IReadOnlyList<double> HeaderWidths => _headerWidths;
     private double[] _headerWidths = [];
     public override FocusVisualGeometry GetFocusVisualGeometry() => SelectedIndex >= 0 && SelectedIndex < _headerWidths.Length
-        ? new(this, new(_headerWidths.Take(SelectedIndex).Sum(), 0, _headerWidths[SelectedIndex], HeaderHeight), 0)
+        ? new(this, new(Padding + _headerWidths.Take(SelectedIndex).Sum(), Padding, _headerWidths[SelectedIndex], HeaderHeight), 0)
         : base.GetFocusVisualGeometry();
     public TabControl()
     {
         PropertyChanged += (_, p) => { if (p == SelectedIndexProperty) { UpdateTabs(); RaiseEvent(new(SelectionChangedEvent)); } };
         AddHandler(PointerPressedEvent, e =>
         {
-            if (e is not PointerEventArgs p || PointFromRoot(p.Position).Y >= HeaderHeight) return;
-            var x = PointFromRoot(p.Position).X; double edge = 0;
+            if (e is not PointerEventArgs p || PointFromRoot(p.Position).Y < Padding || PointFromRoot(p.Position).Y >= Padding + HeaderHeight) return;
+            var x = PointFromRoot(p.Position).X - Padding; if (x < 0) return; double edge = 0;
             for (var i = 0; i < _headerWidths.Length; i++) { edge += _headerWidths[i]; if (x < edge) { SelectedIndex = i; e.Handled = true; break; } }
         });
         AddHandler(KeyDownEvent, e =>
@@ -257,11 +257,11 @@ public class TabControl : Panel
     protected internal override Size MeasureCore(Size available)
     {
         _headerWidths = Children.Select(c => TextMeasurer.Current.Measure((c as TabItem)?.Header ?? "Tab", GetValue(TextBlock.FontSizeProperty)).Width + HeaderPadding * 2).ToArray();
-        SelectedItem?.Measure(new(available.Width, Math.Max(0, available.Height - HeaderHeight)));
-        return new(Math.Max(_headerWidths.Sum(), SelectedItem?.DesiredSize.Width ?? 0), HeaderHeight + (SelectedItem?.DesiredSize.Height ?? 0));
+        SelectedItem?.Measure(new(Math.Max(0, available.Width - Padding * 2), Math.Max(0, available.Height - HeaderHeight - Padding * 2)));
+        return new(Math.Max(_headerWidths.Sum(), SelectedItem?.DesiredSize.Width ?? 0) + Padding * 2, HeaderHeight + (SelectedItem?.DesiredSize.Height ?? 0) + Padding * 2);
     }
     protected internal override void ArrangeCore(Rect final)
     {
-        foreach (var child in Children) child.Arrange(new(0, HeaderHeight, final.Width, Math.Max(0, final.Height - HeaderHeight)));
+        foreach (var child in Children) child.Arrange(new(Padding, Padding + HeaderHeight, Math.Max(0, final.Width - Padding * 2), Math.Max(0, final.Height - HeaderHeight - Padding * 2)));
     }
 }

@@ -50,6 +50,7 @@ public interface ILinuxWindow : IDisposable, IWindowLiveUpdater
     void Close();
     bool PumpMessages();
     void SetImeCaret(Rect logicalCaret);
+    void SetCursor(PointerCursor cursor) { }
     void SetTextInputEnabled(bool enabled);
     event EventHandler<LinuxResizeEventArgs>? Resized;
     event EventHandler? PaintRequested;

@@ -50,10 +50,12 @@ public class FluentRadioButtonGlyph : FluentVisual<RadioButton>
     {
         var size = Math.Min(FinalRect.Width, FinalRect.Height);
         if (size <= 0) return;
-        var fill = Owner.Checked ? FluentValueColors.Accent(Owner, Palette) : FluentValueColors.Alt(Owner, Palette);
-        var border = Owner.Checked ? fill : Owner.BorderBrush;
+        var fill = Owner.Checked || Owner.IsIndeterminate ? FluentValueColors.Accent(Owner, Palette) : FluentValueColors.Alt(Owner, Palette);
+        var border = Owner.Checked || Owner.IsIndeterminate ? fill : Owner.BorderBrush;
         c.Ellipse(new(.5, .5, Math.Max(0, size - 1), Math.Max(0, size - 1)), fill, border, 1);
-        if (Owner.Checked)
+        if (Owner.IsIndeterminate)
+            c.FillRectangle(new(size * .25, size * .45, size * .5, size * .1), FluentValueColors.Of(Palette.OnAccent));
+        else if (Owner.Checked)
         {
             var dot = size * (Owner.IsPressed ? .4 : Owner.IsHovered ? .6 : .5);
             c.Ellipse(new((size - dot) / 2, (size - dot) / 2, dot, dot),
@@ -77,7 +79,7 @@ public class FluentToggleSwitchGlyph : FluentVisual<ToggleSwitch>
     {
         base.OnAttached();
         // Initial attachment and reattachment reflect the current logical state without an entrance animation.
-        SetValue(ProgressProperty, Owner.Checked ? 1d : 0d);
+        SetValue(ProgressProperty, Owner.IsIndeterminate ? .5 : Owner.Checked ? 1d : 0d);
         Transitions.Set(this, ProgressProperty, new TransitionSpec(TimeSpan.FromMilliseconds(180), Easings.CubicOut));
         _subscribedOwner = Owner;
         _subscribedOwner.PropertyChanged += OnOwnerPropertyChanged;
@@ -94,25 +96,25 @@ public class FluentToggleSwitchGlyph : FluentVisual<ToggleSwitch>
 
     private void OnOwnerPropertyChanged(Element owner, StyledProperty property)
     {
-        if (property == CheckBox.CheckedProperty && owner is ToggleSwitch toggle)
-            SetValue(ProgressProperty, toggle.Checked ? 1d : 0d);
+        if ((property == CheckBox.CheckedProperty || property == CheckBox.IsIndeterminateProperty) && owner is ToggleSwitch toggle)
+            SetValue(ProgressProperty, toggle.IsIndeterminate ? .5 : toggle.Checked ? 1d : 0d);
     }
 
-    protected override Size MeasureCore(Size available) => new(40, 20);
+    protected override Size MeasureCore(Size available) => new(Owner.GlyphSize * 2, Owner.GlyphSize);
     protected override void ArrangeCore(Rect final) { }
     public override void Render(IElementDrawingContext c)
     {
         var width = FinalRect.Width;
         var height = FinalRect.Height;
-        var fill = Owner.Checked ? FluentValueColors.Accent(Owner, Palette) : FluentValueColors.Alt(Owner, Palette);
+        var fill = Owner.Checked || Owner.IsIndeterminate ? FluentValueColors.Accent(Owner, Palette) : FluentValueColors.Alt(Owner, Palette);
         c.FillRectangle(new(0, 0, width, height), fill, height / 2);
-        if (!Owner.Checked)
+        if (!Owner.Checked && !Owner.IsIndeterminate)
             c.StrokeRectangle(new(.5, .5, Math.Max(0, width - 1), Math.Max(0, height - 1)),
                 Owner.BorderBrush, 1, Math.Max(0, height / 2 - .5));
         var knob = Math.Max(0, height * (Owner.IsHovered || Owner.IsPressed ? .7 : .6));
         var center = height / 2 + Math.Max(0, width - height) * Progress;
         c.Ellipse(new(center - knob / 2, (height - knob) / 2, knob, knob),
-            Owner.Checked ? FluentValueColors.Of(Owner.IsEffectiveEnabled ? Palette.OnAccent : Palette.OnAccentDisabled)
+            Owner.Checked || Owner.IsIndeterminate ? FluentValueColors.Of(Owner.IsEffectiveEnabled ? Palette.OnAccent : Palette.OnAccentDisabled)
                 : FluentValueColors.StrongBorder(Owner, Palette), UiColor.Transparent);
     }
 }
@@ -130,7 +132,7 @@ public class FluentSliderVisual : FluentVisual<Slider>
         var y = vertical ? FinalRect.Height - inset - Math.Max(0, FinalRect.Height - inset * 2) * Owner.Fraction : FinalRect.Height / 2;
         var accent = FluentValueColors.Accent(Owner, Palette);
         c.FillRectangle(vertical ? new(x - 2, inset, 4, Math.Max(0, FinalRect.Height - inset * 2))
-            : new(inset, y - 2, Math.Max(0, FinalRect.Width - inset * 2), 4), FluentValueColors.StrongBorder(Owner, Palette), 2);
+            : new(inset, y - 2, Math.Max(0, FinalRect.Width - inset * 2), 4), Owner.Background, 2);
         c.FillRectangle(vertical ? new(x - 2, y, 4, Math.Max(0, FinalRect.Height - inset - y))
             : new(inset, y - 2, Math.Max(0, x - inset), 4), accent, 2);
         c.Ellipse(new(x - Owner.ThumbSize / 2, y - Owner.ThumbSize / 2, Owner.ThumbSize, Owner.ThumbSize),
@@ -153,7 +155,7 @@ public class FluentProgressBarVisual : FluentVisual<ProgressBar>, IFrameAnimatio
     }
     public override void Render(IElementDrawingContext c)
     {
-        c.FillRectangle(new(0, 0, FinalRect.Width, FinalRect.Height), FluentValueColors.StrongBorder(Owner, Palette), FinalRect.Height / 2);
+        c.FillRectangle(new(0, 0, FinalRect.Width, FinalRect.Height), Owner.Background, FinalRect.Height / 2);
         var x = Owner.IsIndeterminate ? FinalRect.Width * .6 * (1 - Math.Abs(_phase * 2 - 1)) : 0;
         var fraction = Owner.IsIndeterminate ? .4 : Owner.Fraction;
         c.FillRectangle(new(x, 0, FinalRect.Width * fraction, FinalRect.Height), FluentValueColors.Accent(Owner, Palette), FinalRect.Height / 2);

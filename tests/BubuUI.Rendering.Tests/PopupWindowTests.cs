@@ -20,7 +20,7 @@ public class PopupWindowTests
         using var root = new Canvas { Width = OwnerSize.Width, Height = OwnerSize.Height };
         var target = new Button { Width = 30, Height = 20 };
         Canvas.SetLeft(target, 140); Canvas.SetTop(target, 80);
-        var body = new Border { Width = 240, Height = 80, Background = new(233, 17, 91), Content = new Button { Label = "Choose" } };
+        var body = new Border { Width = 240, Height = 80, Background = new(233, 17, 91), Content = new Button { Label = "Choose", Cursor = PointerCursor.ResizeHorizontal } };
         var popup = new Popup { Content = body, PlacementTarget = target, IsOpen = true };
         root.Children.Add(target); root.Children.Add(popup);
         using var host = new HeadlessRoot(root) { AvailableSize = OwnerSize };
@@ -42,6 +42,9 @@ public class PopupWindowTests
         body.Content!.AddHandler(Button.ClickEvent, _ => clicks++);
         native.Press(new(10, 10)); native.Release(new(10, 10));
         Assert.Equal(1, clicks);
+        Assert.Equal(PointerCursor.ResizeHorizontal, native.Cursor);
+        body.Content.Cursor = PointerCursor.Arrow; Layout(root, host, manager);
+        Assert.Equal(PointerCursor.Arrow, native.Cursor);
         Assert.True(popup.IsOpen);
     }
 
@@ -349,6 +352,8 @@ public class PopupWindowTests
             Bounds = bounds; return bounds;
         }
         public void Show() { }
+        public PointerCursor Cursor { get; private set; }
+        public void SetCursor(PointerCursor cursor) => Cursor = cursor;
         public void SetTextInputEnabled(bool enabled) => TextInputEnabled = enabled;
         public void SetImeCaret(Rect caret) => Caret = caret;
         public void Dispose() { Disposed = true; log.Add("window"); }

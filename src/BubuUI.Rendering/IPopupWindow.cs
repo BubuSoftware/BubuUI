@@ -34,6 +34,7 @@ public interface IPopupWindow : IDisposable
     void Activate() { }
     void SetTextInputEnabled(bool enabled);
     void SetImeCaret(Rect caret);
+    void SetCursor(PointerCursor cursor) { }
     event Action<Point>? PointerMoved;
     event Action<Point, KeyModifiers, PointerButton>? PointerPressed;
     event Action<Point>? PointerReleased;

@@ -52,6 +52,20 @@ internal static class SdlNative
     internal static extern nint SDL_Metal_CreateView(nint window);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void SDL_Metal_DestroyView(nint view);
+    // SDL3 SDL_SystemCursor: DEFAULT=0, EW_RESIZE=7.
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_CreateSystemCursor(int id);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetDefaultCursor();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetCursor();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetMouseFocus();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static extern bool SDL_SetCursor(nint cursor);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void SDL_DestroyCursor(nint cursor);
     internal const uint InitVideo = 0x20;
     internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000 | 0x20000000; // hidden, resizable, high density, Metal
     internal const uint Quit = 0x100, WindowExposed = 0x204, WindowResized = 0x206,

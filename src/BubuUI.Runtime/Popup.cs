@@ -196,7 +196,17 @@ public class Popup : ContentControl
         var root = this as Element; while (root.Parent is not null) root = root.Parent;
         var availableSize = _windowAvailableSize ?? new Size(root.FinalRect.Width > 0 ? root.FinalRect.Width : 480,
             root.FinalRect.Height > 0 ? root.FinalRect.Height : 480);
-        (TemplateRoot ?? Content)?.Measure(new(Math.Min(availableSize.Width, MaxWidth), Math.Min(availableSize.Height, MaxHeight)));
+        var constraint = ApplySizeConstraints(availableSize);
+        var padding = TemplateRoot is null ? Padding : 0;
+        if ((TemplateRoot ?? Content) is { } body)
+        {
+            // A popup sizes to its content before applying its own bounds. Measuring
+            // star-sized template grids directly against the surface would fill it.
+            body.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            var desired = ApplySizeConstraints(new(body.DesiredSize.Width + padding * 2, body.DesiredSize.Height + padding * 2));
+            body.Measure(new(Math.Max(0, Math.Min(constraint.Width, desired.Width) - padding * 2),
+                Math.Max(0, Math.Min(constraint.Height, desired.Height) - padding * 2)));
+        }
         return Size.Empty;
     }
     protected internal override void ArrangeCore(Rect final)
@@ -207,7 +217,8 @@ public class Popup : ContentControl
         while (root.Parent is not null) root = root.Parent;
         var target = PlacementTarget ?? Parent;
         var origin = target is null ? Point.Zero : RootOrigin(target);
-        var size = body.DesiredSize;
+        var padding = TemplateRoot is null ? Padding : 0;
+        var size = ApplySizeConstraints(new(body.DesiredSize.Width + padding * 2, body.DesiredSize.Height + padding * 2));
         var p = Placement switch
         {
             Placement.Top => new Point(origin.X, origin.Y - size.Height),
@@ -221,12 +232,15 @@ public class Popup : ContentControl
             position = new(Math.Clamp(position.X, 0, Math.Max(0, root.FinalRect.Width - size.Width)),
                 Math.Clamp(position.Y, 0, Math.Max(0, root.FinalRect.Height - size.Height)));
         WindowBounds = new(position, size);
-        body.Arrange(new(PointFromRoot(position), size));
+        var local = PointFromRoot(position);
+        body.Arrange(new(local.X + padding, local.Y + padding, Math.Max(0, size.Width - padding * 2), Math.Max(0, size.Height - padding * 2)));
     }
     internal void ArrangeWindowContent(Rect bounds)
     {
         WindowBounds = bounds;
-        (TemplateRoot ?? Content)?.Arrange(new(PointFromRoot(bounds.Location), bounds.Size));
+        var padding = TemplateRoot is null ? Padding : 0;
+        var local = PointFromRoot(bounds.Location);
+        (TemplateRoot ?? Content)?.Arrange(new(local.X + padding, local.Y + padding, Math.Max(0, bounds.Width - padding * 2), Math.Max(0, bounds.Height - padding * 2)));
     }
     internal void UpdateWindowPlacement() => ArrangeCore(FinalRect);
     internal static Point RootOrigin(Element element)

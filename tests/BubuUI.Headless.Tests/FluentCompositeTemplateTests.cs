@@ -48,8 +48,8 @@ public class FluentCompositeTemplateTests
         var popup = Assert.Single(combo.Descendants().OfType<Popup>());
         var labelPoint = PointIn(visual, 24, visual.FinalRect.Height / 2);
         var arrowPoint = PointIn(visual, visual.FinalRect.Width - 12, visual.FinalRect.Height / 2);
-        Assert.Same(visual, host.Input.HitTest(labelPoint));
-        Assert.Same(visual, host.Input.HitTest(arrowPoint));
+        Assert.Contains(host.Input.HitTest(labelPoint), button.Descendants());
+        Assert.Contains(host.Input.HitTest(arrowPoint), button.Descendants());
 
         Click(host, labelPoint);
         Assert.True(combo.IsDropDownOpen);
@@ -139,11 +139,13 @@ public class FluentCompositeTemplateTests
         var popup = Assert.Single(picker.Descendants().OfType<Popup>());
         var editor = Assert.Single(picker.Descendants().OfType<TextBox>());
         var buttonPoint = PointIn(visual, visual.FinalRect.Width - 12, visual.FinalRect.Height / 2);
-        Assert.Same(visual, host.Input.HitTest(buttonPoint));
+        Assert.Contains(host.Input.HitTest(buttonPoint), button.Descendants());
 
         Click(host, buttonPoint);
         Assert.True(picker.IsDropDownOpen);
         Assert.True(popup.IsOpen);
+        Assert.True(button.Descendants().Contains(host.Input.HitTest(buttonPoint)),
+            $"Button hit after open: {host.Input.HitTest(buttonPoint)}; button={button.FinalRect}; visual={visual.FinalRect}; point={buttonPoint}; popup={popup.TemplateRoot?.FinalRect}");
         Click(host, buttonPoint);
         Assert.False(picker.IsDropDownOpen);
         Assert.False(popup.IsOpen);

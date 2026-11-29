@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/BubuUI.Runtime/BubuUI.Runtime.csproj" />
+    <ProjectReference Include="../../src/BubuUI.Rendering/BubuUI.Rendering.csproj" />
+    <ProjectReference Include="../../src/BubuUI.Themes.Fluent/BubuUI.Themes.Fluent.csproj" />
+  </ItemGroup>
+</Project>

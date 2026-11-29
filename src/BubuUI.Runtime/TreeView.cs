@@ -5,7 +5,7 @@ namespace BubuUI.Elements;
 public class TreeViewItem : StackPanel
 {
     public override Rect? GetContentClip() => new Rect(Point.Zero, FinalRect.Size);
-    public override FocusVisualGeometry GetFocusVisualGeometry() => new(this, new(0, 0, FinalRect.Width, HeaderHeight), 0);
+    public override FocusVisualGeometry GetFocusVisualGeometry() => new(this, new(Padding, Padding, Math.Max(0, FinalRect.Width - Padding * 2), HeaderHeight), CornerRadius);
     public static readonly StyledProperty<string> HeaderProperty = StyledProperty<string>.Register<TreeViewItem>("Header", "", new() { Invalidate = InvalidateKind.Measure });
     public static readonly StyledProperty<bool> IsExpandedProperty = StyledProperty<bool>.Register<TreeViewItem>("IsExpanded", false, new() { Invalidate = InvalidateKind.Measure });
     public static readonly StyledProperty<bool> IsSelectedProperty = StyledProperty<bool>.Register<TreeViewItem>("IsSelected", false, new() { Invalidate = InvalidateKind.Render });
@@ -26,8 +26,8 @@ public class TreeViewItem : StackPanel
         PropertyChanged += (_, p) => { if (p == IsExpandedProperty) { UpdateChildren(); InvalidateRender(); RaiseEvent(new(ExpandedChangedEvent)); } };
         AddHandler(PointerPressedEvent, e =>
         {
-            if (e is not PointerEventArgs p || !IsOwnHeaderSource(e.Source) || PointFromRoot(p.Position).Y > HeaderHeight) return;
-            if (PointFromRoot(p.Position).X < Indent && Children.Count > 0) IsExpanded = !IsExpanded;
+            if (e is not PointerEventArgs p || !IsOwnHeaderSource(e.Source) || PointFromRoot(p.Position).Y < Padding || PointFromRoot(p.Position).Y >= Padding + HeaderHeight) return;
+            if (PointFromRoot(p.Position).X < Padding + Indent && Children.Count > 0) IsExpanded = !IsExpanded;
             FindTree()?.Select(this); e.Handled = true;
         });
         AddHandler(KeyDownEvent, e =>
@@ -52,19 +52,36 @@ public class TreeViewItem : StackPanel
     protected internal override void OnChildrenChanged() { UpdateChildren(); base.OnChildrenChanged(); }
     protected internal override Size MeasureCore(Size available)
     {
-        var size = TextMeasurer.Current.Measure(Header, GetValue(TextBlock.FontSizeProperty));
-        double w = size.Width + HeaderPadding, h = HeaderHeight;
+        var header = TextMeasurer.Current.Measure(Header, GetValue(TextBlock.FontSizeProperty));
+        var horizontal = Orientation == Orientation.Horizontal;
+        double width = 0, height = 0;
+        var count = 0;
         foreach (var child in Children)
         {
-            child.Measure(new(Math.Max(0, available.Width - Indent), double.PositiveInfinity));
-            if (IsExpanded) { w = Math.Max(w, child.DesiredSize.Width + Indent); h += child.DesiredSize.Height; }
+            child.Measure(new(horizontal ? double.PositiveInfinity : Math.Max(0, available.Width - Padding * 2 - Indent), double.PositiveInfinity));
+            if (!IsExpanded || !child.IsVisible) continue;
+            if (horizontal) { width += child.DesiredSize.Width; height = Math.Max(height, child.DesiredSize.Height); }
+            else { width = Math.Max(width, child.DesiredSize.Width); height += child.DesiredSize.Height; }
+            count++;
         }
-        return new(w, h);
+        var gaps = Math.Max(0, count - 1) * Math.Max(0, Gap);
+        if (horizontal) width += gaps; else height += gaps;
+        return new(Math.Max(header.Width + HeaderPadding, count > 0 ? width + Indent : 0) + Padding * 2,
+            HeaderHeight + height + Padding * 2);
     }
     protected internal override void ArrangeCore(Rect final)
     {
-        double y = HeaderHeight;
-        foreach (var child in Children) { child.Arrange(new(Indent, y, Math.Max(0, final.Width - Indent), IsExpanded ? child.DesiredSize.Height : 0)); if (IsExpanded) y += child.DesiredSize.Height; }
+        var horizontal = Orientation == Orientation.Horizontal;
+        double x = Padding + Indent, y = Padding + HeaderHeight;
+        var first = true;
+        foreach (var child in Children)
+        {
+            if (!IsExpanded || !child.IsVisible) { child.Arrange(new(x, y, 0, 0)); continue; }
+            if (!first) { if (horizontal) x += Math.Max(0, Gap); else y += Math.Max(0, Gap); }
+            first = false;
+            child.Arrange(new(x, y, horizontal ? child.DesiredSize.Width : Math.Max(0, final.Width - Padding * 2 - Indent), child.DesiredSize.Height));
+            if (horizontal) x += child.DesiredSize.Width; else y += child.DesiredSize.Height;
+        }
     }
 
 }

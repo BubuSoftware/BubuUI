@@ -73,12 +73,16 @@ public abstract partial class Element
     public void SetControlThemeTransition<T>(StyledProperty<T> property, TransitionSpec spec)
     {
         ValidateTransition(property, spec);
-        TransitionFor(property).SetTheme(spec);
+        if (_applyingPartTheme) TransitionFor(property).SetPartTheme(spec);
+        else TransitionFor(property).SetTheme(spec);
     }
     public void ClearControlThemeTransitions()
+        => ClearControlThemeTransitions(part: false);
+    internal void ClearControlThemeTransitions(bool part)
     {
         if (_transitions is null) return;
-        foreach (var state in _transitions.Values.ToArray()) state.SetTheme(null);
+        foreach (var state in _transitions.Values.ToArray())
+            if (part) state.SetPartTheme(null); else state.SetTheme(null);
         if (_valueBatchDepth == 0) CommitTransitions();
     }
     public void SetRuleTransition<T>(StyledProperty<T> property, TransitionSpec spec)
@@ -100,10 +104,15 @@ public abstract partial class Element
         foreach (var setter in setters.Values) setter.ApplyStyle(this);
     }
     public void ReplaceControlThemeTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
+        => ReplaceControlThemeTransitions(setters, part: false);
+    internal void ReplaceControlThemeTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters, bool part)
     {
         using var batch = BeginValueBatch();
-        ClearControlThemeTransitions();
-        foreach (var setter in setters.Values) setter.Apply(this);
+        ClearControlThemeTransitions(part);
+        var previous = _applyingPartTheme;
+        _applyingPartTheme = part;
+        try { foreach (var setter in setters.Values) setter.Apply(this); }
+        finally { _applyingPartTheme = previous; }
     }
     private void BeforeBaseChange(StyledProperty property)
     {

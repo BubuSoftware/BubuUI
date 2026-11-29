@@ -9,6 +9,20 @@ internal static class SdlNative
     private const string Library = "libSDL3.so.0";
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int SDL_GetSystemTheme();
+    // SDL3 SDL_SystemCursor: DEFAULT=0, EW_RESIZE=7.
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_CreateSystemCursor(int id);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetDefaultCursor();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetCursor();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint SDL_GetMouseFocus();
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static extern bool SDL_SetCursor(nint cursor);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void SDL_DestroyCursor(nint cursor);
     internal const uint InitVideo = 0x20;
     internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000 | 0x10000000; // hidden, resizable, high density, Vulkan
     internal const ulong PopupMenu = 0x80000, Tooltip = 0x40000, InputFocus = 0x200, Transparent = 0x40000000;
