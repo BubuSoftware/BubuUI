@@ -9,6 +9,7 @@
 详见 [IDE 插件打包说明](./ide/README.md#三个-ide-插件一键打包)。
 
 NuGet 包由 MinVer 根据 Git 历史和 `v` 前缀的版本 tag 统一版本，手动运行 GitHub Actions 后通过信任发布到 NuGet.org。
+分支自动发布使用 `build-v` 前缀的 Release tag，不参与版本推导；`v` 前缀仅用于手动设置版本基线。
 首次配置、发布和本地打包见 [NuGet 发布说明](./eng/nuget-release.md)。
 
 安装已发布的项目模板并创建桌面应用：

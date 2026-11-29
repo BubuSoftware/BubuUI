@@ -50,10 +50,29 @@ gh workflow run nuget-release.yml --ref v0.0.1-preview.1
 `--skip-duplicate` 允许失败后重跑，已有版本不会被覆盖。修正已发布的包应新建版本和 tag。
 
 手动运行会上传 artifacts 并发布到 NuGet.org。全部包推送成功后，工作流会创建或更新 GitHub Release，自动生成发布说明，并附上本次发布的 12 个 `.nupkg` 文件。
-Release 使用包内实际版本，名称为 `BubuUI <版本>`，tag 为 `v<版本>`；包含预发布后缀的版本会标记为 Pre-release。
-从分支运行且该 tag 不存在时，会在本次构建的提交（`github.sha`）上自动创建 tag，而不是分支运行结束时的最新提交。此 tag 也会参与后续 MinVer 版本推导。
+Release 使用包内实际版本，名称为 `BubuUI <版本>`；包含预发布后缀的版本会标记为 Pre-release。
+从分支运行时，Release tag 为 `build-v<版本>`；从手动创建的 `v<版本>` tag 运行时，Release 沿用该 tag。
+从分支运行且 `build-v<版本>` 不存在时，会在本次构建的提交（`github.sha`）上自动创建 tag，而不是分支运行结束时的最新提交。`build-v` 前缀不匹配 MinVer 的 `v` 前缀，不参与后续版本推导。仅手动创建的 `v` 前缀版本 tag 用于设置版本基线。
 发布 job 使用 `contents: write` 的内置 `GITHUB_TOKEN` 创建 Release，无需额外设置 GitHub PAT。NuGet 推送失败时不会执行 Release 步骤；Release 步骤失败后可重跑，已有 NuGet 版本会跳过，同版本 Release 会更新附件。
 如只需检查打包结果，请使用下方的本地打包命令。
+
+### 从旧的长版本后缀迁移
+
+旧工作流将计算结果（例如 `0.0.1-alpha.0.150`）自动写成 `v` 前缀 tag，MinVer 下次会保留整个预发布后缀并追加新的提交高度，导致版本变成 `0.0.1-alpha.0.150.1`，随后继续增长。
+
+修改自动 Release tag 的前缀只会阻止新基线产生。已有的长版本 tag 仍在历史中，需要在其后的提交上建立一次干净的新基线，例如 `v0.0.2-alpha.0`，并将该 tag 推送到远端，供 CI 使用：
+
+```sh
+# 仅在尚未创建本地基线 tag 时执行；不要覆盖或移动已有版本 tag。
+git tag v0.0.2-alpha.0
+git push origin v0.0.2-alpha.0
+```
+
+运行发布前，须将本次工作流修改推送到所选分支。基线 tag 本身不会触发发布；更新后从 `main` 手动发布会按新基线计算版本。如果从 tag 运行，须确保该 tag 指向包含工作流修改的提交，避免执行旧工作流。
+
+该基线提交的包版本为 `0.0.2-alpha.0`，后续新增 1、5、12 个提交时分别为 `0.0.2-alpha.0.1`、`0.0.2-alpha.0.5`、`0.0.2-alpha.0.12`。中途产生的 `build-v` Release tag 不会重置基线或增加后缀段数。数字表示提交高度，不是发布次数；同一提交重跑仍使用同一版本。
+
+已有 NuGet 包、GitHub Release 和旧 tag 可以保留，无需删除。准备发布正式版时，在目标提交上创建 `v0.0.2` 等新版本 tag。
 
 ## 包范围
 
