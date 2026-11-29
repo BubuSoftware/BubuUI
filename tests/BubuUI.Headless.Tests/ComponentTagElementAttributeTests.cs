@@ -13,7 +13,7 @@ namespace BubuUI.Headless.Tests;
 /// </summary>
 public class ComponentTagElementAttributeTests
 {
-    private const string OwnClass = "ComponentTagTarget__own";
+    private const string OwnClass = "own";
 
     private static (ComponentTagHost Host, WrapPanel Target) Mount()
     {

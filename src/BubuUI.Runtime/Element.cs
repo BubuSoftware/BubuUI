@@ -596,6 +596,7 @@ public abstract partial class Element : UiObject
     }
     public void ReplaceRuleValues(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
     {
+        if (setters.Count == 0 && (_ruleValues is null || _ruleValues.Count == 0)) return;
         using var batch = BeginValueBatch();
         if (_ruleValues is not null)
             foreach (var property in _ruleValues.Keys.Where(p => !setters.ContainsKey(p)).ToArray())
@@ -835,6 +836,13 @@ public abstract partial class Element : UiObject
     }
 
     protected virtual void OnStylesChanged() => RefreshTemplate(force: true);
+    internal void ReloadStyles()
+    {
+        Styling.Provider?.ApplyRules(this);
+        OnStylesChanged();
+        InvalidateMeasure();
+        InvalidateRender();
+    }
     protected virtual void PrepareLayout() => Styling.Provider?.ApplyRules(this);
 
     private void NotifyInheritedChange(StyledProperty property)

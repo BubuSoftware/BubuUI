@@ -9,6 +9,9 @@ public static class HotReload
 {
     private static readonly object Gate = new();
     private static readonly List<WeakReference<UiObject>> Instances = new();
+    private static long _styleRevision;
+    /// <summary>Invalidation token only; factories and element mutations run on the UI thread.</summary>
+    public static long StyleRevision => System.Threading.Interlocked.Read(ref _styleRevision);
 
     internal static void Register(UiObject instance)
     {
@@ -28,11 +31,24 @@ public static class HotReload
     {
         lock (Gate)
         {
+            var stylesChanged = updatedTypes is null || updatedTypes.Any(AffectsStyles);
+            if (stylesChanged) System.Threading.Interlocked.Increment(ref _styleRevision);
             Instances.RemoveAll(reference => !reference.TryGetTarget(out var value) || value.IsDisposed);
             foreach (var reference in Instances)
-                if (reference.TryGetTarget(out var instance) && Matches(instance.GetType(), updatedTypes))
-                    instance.RequestHotReload();
+                if (reference.TryGetTarget(out var instance))
+                {
+                    if (Matches(instance.GetType(), updatedTypes)) instance.RequestHotReload();
+                    if (stylesChanged) instance.RequestStyleReload();
+                }
         }
+    }
+
+    private static bool AffectsStyles(Type changed)
+    {
+        for (Type? type = changed; type is not null; type = type.DeclaringType)
+            if (typeof(UiObject).IsAssignableFrom(type) || typeof(ControlTemplate).IsAssignableFrom(type) ||
+                type.IsDefined(typeof(StyleModuleAttribute), false)) return true;
+        return false;
     }
 
     private static bool Matches(Type instanceType, Type[]? updatedTypes)

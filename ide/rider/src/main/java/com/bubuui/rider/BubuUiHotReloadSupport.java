@@ -8,7 +8,7 @@ import com.intellij.openapi.fileTypes.FileType;
 
 import java.lang.reflect.Proxy;
 
-/** Opt .bui into Rider's native changed-file collector and Apply Changes widget. */
+/** Opt .bui and .bss into Rider's native changed-file collector and Apply Changes widget. */
 public final class BubuUiHotReloadSupport implements Disposable {
     static final String EXTENSION_POINT = "com.intellij.dotNetHotReloadFileTypeProvider";
     private static final String PROVIDER = "com.jetbrains.rider.debugger.dialogs.DotNetHotReloadFileTypeProvider";
@@ -23,6 +23,7 @@ public final class BubuUiHotReloadSupport implements Disposable {
         try {
             Class<?> providerType = Class.forName(PROVIDER, true, point.getPluginDescriptor().getPluginClassLoader());
             point.registerExtension(createProvider(providerType, BubuUiFileType.INSTANCE), this);
+            point.registerExtension(createProvider(providerType, BssFileType.INSTANCE), this);
             registered = true;
         } catch (ReflectiveOperationException | LinkageError error) {
             Logger.getInstance(BubuUiHotReloadSupport.class).warn("Cannot register BubuUI Hot Reload support", error);

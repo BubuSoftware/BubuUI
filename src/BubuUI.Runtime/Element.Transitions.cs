@@ -94,6 +94,7 @@ public abstract partial class Element
     }
     public void ReplaceRuleTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
     {
+        if (setters.Count == 0 && _transitions is null) return;
         using var batch = BeginValueBatch();
         ClearRuleTransitions();
         foreach (var setter in setters.Values) setter.ApplyStyle(this);

@@ -65,8 +65,7 @@ public sealed class Emitter
     private readonly IReadOnlyList<string> _usings;
     /// <summary>@code 块（K21/D86）：按源码顺序整块透传进类壳，带 span 型 #line 映射。</summary>
     private readonly IReadOnlyList<UiCodeBlock> _codeBlocks;
-    /// <summary>@style 组件块的解析产物（E1，design/17 §4.8）：类名已加组件前缀，
-    /// 发射为静态幂等注册方法，Build 首行调用。</summary>
+    /// <summary>Typed imported/local rules, registered by declaration scope with a reloadable method.</summary>
     private readonly string _styleRegistration;
     private string StyleScopeType => _className + (_doc.TemplateTarget is null ? "" : "__TemplateView");
     /// <summary>自身 code-behind 组件的插槽（spec/02 §4.12.5）——TemplateGenerator 按
@@ -94,7 +93,6 @@ public sealed class Emitter
         IReadOnlyList<string>? usings = null,
         IReadOnlyList<UiCodeBlock>? codeBlocks = null,
         string styleRegistration = "",
-        IReadOnlyDictionary<string, string>? localStyleClasses = null,
         IReadOnlyDictionary<int, IReadOnlyList<(string Type, string Name)>>? loopLocals = null)
     {
         _doc = doc;
@@ -134,9 +132,10 @@ public sealed class Emitter
         Line("try");
         Line("{");
         _indent++;
-        // E1：组件私有样式在 Build 首行幂等注册（类名带组件前缀，树重建重复调用零开销）。
+        // Keep a stable registration entry point even when the last @styles/@style is removed.
         if (_styleRegistration.Length > 0)
-            Line("__RegisterStyles();");
+            Line("global::BubuUI.Styling.Provider ??= global::BubuUI.Rendering.StyleRegistry.Instance;");
+        Line($"global::BubuUI.Styling.Provider?.RegisterComponent(typeof({StyleScopeType}), __RegisterStyles);");
         EmitElement(root, parentVar: null, EmitContext.Root(), receiver: "this");
         Line("__euiConstruction.Complete();");
         _indent--;
@@ -211,22 +210,18 @@ public sealed class Emitter
         _sb.AppendLine("#endif");
         _sb.AppendLine();
 
-        // E1（design/17 §4.8）：@style 组件块的注册方法——静态幂等（守卫位），类名在
-        // TemplateGenerator 已加组件前缀；注册目标是全局 StyleRegistry.Instance（与
-        // AppBuilder.UseStyles 装配的 Provider 同源），运行时零新机制。
-        if (_styleRegistration.Length > 0)
+        // A method group lets metadata updates replace the registration body without rebuilding pages.
         {
 
             _sb.AppendLine();
-            _sb.AppendLine("    private static void __RegisterStyles()");
+            _sb.AppendLine("    private static void __RegisterStyles(global::BubuUI.IStyleProvider provider)");
             _sb.AppendLine("    {");
 
-            // E5：@states 声明先注册（幂等）——变体链内联 Register 自足，此处保证未引用的
-            // 声明位也完成注册。
-            _sb.AppendLine("        var registry = global::BubuUI.Styling.Provider as global::BubuUI.Rendering.StyleRegistry ?? global::BubuUI.Rendering.StyleRegistry.Instance;");
-            _sb.AppendLine("        global::BubuUI.Styling.Provider ??= registry;");
-            _sb.AppendLine($"        if (!registry.InstallModule(typeof({StyleScopeType}), typeof({StyleScopeType}))) return;");
-            _sb.Append(_styleRegistration);
+            if (_styleRegistration.Length > 0)
+            {
+                _sb.AppendLine("        if (provider is not global::BubuUI.Rendering.StyleRegistry registry) return;");
+                _sb.Append(_styleRegistration);
+            }
             _sb.AppendLine("    }");
             _sb.AppendLine();
         }

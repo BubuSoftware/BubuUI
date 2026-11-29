@@ -29,6 +29,7 @@ public abstract class UiObject : IDisposable
     private bool _detachmentPending;
     private long _attachmentVersion;
     private int _hotReloadPending;
+    private int _styleReloadPending;
     private bool _hotReloadFailed;
     private WeakReference<UiObject>[]? _initializedChildren;
     private List<IDisposable>? _initializationResources;
@@ -78,6 +79,12 @@ public abstract class UiObject : IDisposable
     internal void RequestHotReload()
     {
         Interlocked.Exchange(ref _hotReloadPending, 1);
+        Invalidate();
+    }
+
+    internal void RequestStyleReload()
+    {
+        Interlocked.Exchange(ref _styleReloadPending, 1);
         Invalidate();
     }
 
@@ -467,6 +474,11 @@ public abstract class UiObject : IDisposable
                     continue;
                 }
                 UiThreadGuard.AssertUiThread(node, "UiObject.Render");
+                if (Interlocked.Exchange(ref node._styleReloadPending, 0) != 0 && node is Element styled)
+                {
+                    styled.ReloadStyles();
+                    didWork = true;
+                }
                 if (Interlocked.Exchange(ref node._hotReloadPending, 0) != 0)
                 {
                     try

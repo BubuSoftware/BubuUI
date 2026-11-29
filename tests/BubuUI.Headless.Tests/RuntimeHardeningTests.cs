@@ -312,23 +312,30 @@ public class RuntimeHardeningTests
     [Fact]
     public void LayoutPass_DoesNotAllocatePerPass()
     {
-        var root = CreateLayoutProbeTree();
-        var headless = new HeadlessRoot(root) { AvailableSize = new Size(400, 400) };
-        headless.UpdateLayout();
-
-        for (var i = 0; i < WarmupIterations; i++)
+        // This budget measures layout, independently of registries installed by other fixtures.
+        var previous = Styling.Provider;
+        Styling.Provider = null;
+        try
         {
-            root.InvalidateMeasure();
+            var root = CreateLayoutProbeTree();
+            var headless = new HeadlessRoot(root) { AvailableSize = new Size(400, 400) };
             headless.UpdateLayout();
+
+            for (var i = 0; i < WarmupIterations; i++)
+            {
+                root.InvalidateMeasure();
+                headless.UpdateLayout();
+            }
+
+            var small = MeasureLayoutPasses(root, headless, SmallIterations);
+            var large = MeasureLayoutPasses(root, headless, LargeIterations);
+
+            Assert.True(small <= ConstantAllocationBudget,
+                $"布局：小窗口分配 {small} 字节，布局热路径存在逐帧分配（预算 {ConstantAllocationBudget}）。");
+            Assert.True(large <= small + ConstantAllocationBudget,
+                $"布局：分配量随遍数增长（small={small}, large={large}），疑似轨道/缓冲未复用。");
         }
-
-        var small = MeasureLayoutPasses(root, headless, SmallIterations);
-        var large = MeasureLayoutPasses(root, headless, LargeIterations);
-
-        Assert.True(small <= ConstantAllocationBudget,
-            $"布局：小窗口分配 {small} 字节，布局热路径存在逐帧分配（预算 {ConstantAllocationBudget}）。");
-        Assert.True(large <= small + ConstantAllocationBudget,
-            $"布局：分配量随遍数增长（small={small}, large={large}），疑似轨道/缓冲未复用。");
+        finally { Styling.Provider = previous; }
     }
 
     private static Grid CreateLayoutProbeTree()

@@ -83,7 +83,7 @@ public class UnifiedControlTests
 
         control.EnsureInitialized();
 
-        Assert.Equal(new[] { "ComponentTagTarget__own", "outside" }, control.Classes);
+        Assert.Equal(new[] { "own", "outside" }, control.Classes);
     }
 
     [Fact]

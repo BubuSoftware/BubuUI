@@ -365,12 +365,12 @@ public class ElementPainterTests
         // 视口裁剪：即使 ClipToBounds 未开，ScrollViewer 也必须 PushClip 视口矩形。
         Assert.Contains(list.Commands, c => c is PushClip push && push.Rect == new Rect(0, 0, 400, 800));
 
-        // 拇指：内缩 4、宽 6；offset 400/400 → 拇指贴轨道底
-        // trackHeight = 800-8 = 792，thumbH = 792×800/1200 = 528，y = 4 + (792-528)×1 = 268
+        // Auto 模式初始显示 2px 指示条；滚动到末端时贴合实际轨道底部。
         var thumb = Assert.Single(list.Commands.OfType<FillRoundedRect>(),
-            f => Math.Abs(f.Rect.Width - 6) < 0.5);
-        Assert.Equal(390, thumb.Rect.X, 3);
-        Assert.Equal(268, thumb.Rect.Y, 3);
+            f => Math.Abs(f.Rect.Width - 2) < 0.5);
+        Assert.True(viewer.TryGetScrollBarGeometry(false, out var geometry));
+        Assert.Equal(397, thumb.Rect.Right, 3);
+        Assert.Equal(geometry.Thumb.Bottom, thumb.Rect.Bottom, 3);
     }
 
     [Fact]
@@ -386,7 +386,7 @@ public class ElementPainterTests
 
         var list = new ElementPainter(FluentTheme.Dark).Build(viewer, new Size(400, 800));
 
-        Assert.DoesNotContain(list.Commands, c => c is FillRoundedRect f && Math.Abs(f.Rect.Width - 6) < 0.5);
+        Assert.DoesNotContain(list.Commands, c => c is FillRoundedRect f && f.Rect.Width <= 6 && f.Rect.Height >= 24);
     }
 
     [Theory]
@@ -402,7 +402,7 @@ public class ElementPainterTests
         viewer.Measure(new Size(300, 100));
         viewer.Arrange(new Rect(0, 0, 300, 100));
         var list = new ElementPainter(FluentTheme.Dark).Build(viewer, new Size(300, 100));
-        var thumbs = list.Commands.OfType<FillRoundedRect>().Where(f => Math.Abs(f.Rect.Height - 6) < 0.5);
+        var thumbs = list.Commands.OfType<FillRoundedRect>().Where(f => f.Rect.Height <= 6 && f.Rect.Width >= 24);
         Assert.Equal(showThumb ? 1 : 0, thumbs.Count());
         Assert.Empty(list.Validate());
     }
@@ -425,7 +425,7 @@ public class ElementPainterTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ScrollViewer_VisibleWithoutOverflow_ThumbsFillTracks(bool empty)
+    public void ScrollViewer_VisibleWithoutOverflow_ShowsTracksWithoutThumbs(bool empty)
     {
         var viewer = new ScrollViewer
         {
@@ -437,10 +437,11 @@ public class ElementPainterTests
         viewer.Measure(new Size(300, 100));
         viewer.Arrange(new Rect(0, 0, 300, 100));
         var list = new ElementPainter(FluentTheme.Dark).Build(viewer, new Size(300, 100));
-        var vertical = Assert.Single(list.Commands.OfType<FillRoundedRect>(), command => command.Rect.Width == 6);
-        var horizontal = Assert.Single(list.Commands.OfType<FillRoundedRect>(), command => command.Rect.Height == 6);
-        Assert.Equal(new Rect(290, 4, 6, 92), vertical.Rect);
-        Assert.Equal(new Rect(4, 90, 292, 6), horizontal.Rect);
+        // Fluent retains disabled tracks and arrows, but hides thumbs when there is no scrollable content.
+        var fills = list.Commands.OfType<FillRoundedRect>().ToArray();
+        Assert.Equal(2, fills.Length);
+        Assert.Contains(fills, fill => fill.Rect == new Rect(288, 0, 12, 88));
+        Assert.Contains(fills, fill => fill.Rect == new Rect(0, 88, 288, 12));
         Assert.Empty(list.Validate());
     }
 

@@ -56,6 +56,8 @@ IDE Release 使用三个插件统一的版本，tag 指向本次工作流的构�
 （推荐 21，设置 `JAVA_HOME`），以及 Visual Studio 2022 17.14+ / 2026 的
 “.NET 桌面开发”工作负载。首次构建需要联网下载 npm、NuGet、Gradle 和 Rider SDK 依赖。
 
+本地 Rider 构建已使用 JetBrains JBR 21 验证。如果 Microsoft JDK 21 在 Javac2 instrumentation 阶段查找不存在的 `java.home/Packages`，将 `JAVA_HOME` 指向 JBR 21 后重试；不需要关闭插件字节码检查。
+
 在仓库根目录执行：
 
 ```powershell
@@ -426,3 +428,7 @@ grammar 测试值得单说：TextMate 写错不会报错，只会「某个地方
 ## 显式样式模块（0.2.10）
 
 `.bss` 必须声明 `@class ModuleName`，不再合并为项目级 StyleBootstrap。`.bui` 顶层用 `@styles ModuleName` 引入组件作用域样式，支持模块候选、悬停、定义和安全重命名，跨程序集通过元数据检查。局部、引入及全局规则保持统一类型检查与独立层级。协议与作用域详见 [样式模块规范](../spec/06-style-modules.md)。
+
+## 样式热重载（0.2.11）
+
+Rider 将 `.bss` 与 `.bui` 同时接入原生热更新文件检测。运行库重放规则注册、清除已删除的声明，并刷新主题定义；页面组件实例保留。需要同步使用包含此机制的运行库和生成器，仅更新 IDE 插件不能刷新旧运行库的注册表。支持范围和真实增量验证见 [热重载说明](../design/hot-reload.md)。

@@ -1,6 +1,7 @@
 using BubuUI.Elements;
 using BubuUI.Rendering;
 using BubuUI.Text.Shaping;
+using BubuUI.Themes.Fluent;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -25,6 +26,7 @@ public class UnicodeTextBoxTests
         {
             TextMeasurer.Current = painter;
             using var editor = new TextBox { Width = 650 };
+            editor.SetThemeDefaults(FluentTheme.Dark);
             editor.SetValue(TextBlock.FontSizeProperty, 28);
             using var host = new HeadlessRoot(editor); host.UpdateLayout(); host.Focus.Focus(editor);
             host.Input.TextInput(value); host.UpdateLayout();
@@ -38,7 +40,7 @@ public class UnicodeTextBoxTests
             var line = painter.Measure(value, 28);
             Assert.True(editor.FinalRect.Height >= line.Height + 12);
             Assert.True(editor.CaretRect.Height >= line.Height);
-            Assert.Equal(6 + line.Width, editor.CaretRect.X, 5);
+            Assert.Equal(editor.HorizontalPadding + line.Width, editor.CaretRect.X, 5);
             Assert.True(runs.All(r => r.Origin.Y > 4 && r.Origin.Y + line.Descent <= editor.FinalRect.Height - 4));
             host.Input.KeyPress(Key.Home); host.Input.KeyPress(Key.Right);
             Assert.Equal(value.Length > 1 && char.IsHighSurrogate(value[0]) ? System.Globalization.StringInfo.GetNextTextElementLength(value) : 1, editor.CaretIndex);
@@ -56,6 +58,7 @@ public class UnicodeTextBoxTests
         {
             TextMeasurer.Current = painter;
             using var editor = new TextBox { Width = 300, Placeholder = "placeholder" };
+            editor.SetThemeDefaults(FluentTheme.Dark);
             using var host = new HeadlessRoot(editor); host.UpdateLayout(); host.Focus.Focus(editor);
             editor.Placeholder = "请输入中文 😀"; host.UpdateLayout();
             Assert.True(editor.FinalRect.Height >= painter.Measure(editor.Placeholder, 14).Height + 12);

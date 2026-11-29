@@ -82,8 +82,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             .WithTrackingName("PerFileGeneration");
 
         // E5（design/17 §3.2）：注册制伪类名目录——.bss 与 .bui @style 块的 @states 声明并集
-        // （全局掩码命名空间，注册名不做类名式前缀）。两级收集：声明先成目录（预扫，便宜），
-        // 再进样式类目录管道供跨文件注册名引用的编译期校验（声明序无关）。
+        // 全局状态目录供 BSS 与组件样式共同检查；作者类名不需要项目级目录。
         var styleStates = context.AdditionalTextsProvider
             .Where(static file => Path.GetExtension(file.Path) is ".bss" or ".bui")
             .Select(static (file, ct) => new UiFileInput(file.Path, file.GetText(ct)?.ToString() ?? ""))
@@ -100,21 +99,17 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(styles, static (spc, data) =>
             ExecuteStylesheet(spc, data.Left.Left.Left.Left.Left, data.Left.Left.Left.Left.Right,
                 data.Left.Left.Left.Right.Items, data.Left.Left.Right, data.Left.Right, data.Right.Names));
-        var styleClasses = context.AdditionalTextsProvider
-            .Where(static f => Path.GetExtension(f.Path) is ".bss" or ".bui")
-            .Select(static (f, ct) => ExtractStyleClasses(new UiFileInput(f.Path, f.GetText(ct)?.ToString() ?? "")))
-            .Collect().Select(static (facts, _) => StyleClassCatalog.Build(facts)).WithTrackingName("StyleClassCatalog");
-        var boundFiles = perFile.Combine(styleClasses).Combine(context.CompilationProvider).Combine(templateTypes).Combine(styleInputs)
+        var boundFiles = perFile.Combine(styleStates).Combine(context.CompilationProvider).Combine(templateTypes).Combine(styleInputs)
             .Select(static (pair, _) =>
             {
                 var data = pair.Left;
                 var file = data.Left.Left.Left;
-                return (file.Input, file.Catalog, file.Facts, Classes: data.Left.Left.Right,
-                    Styles: BindFileStyles(file.Input, file.Catalog, file.Facts, data.Left.Left.Right,
+                return (file.Input, file.Catalog, file.Facts,
+                    Styles: BindFileStyles(file.Input, file.Catalog, file.Facts, data.Left.Left.Right.Names,
                         data.Left.Right, data.Right.Items, pair.Right, file.RootNamespace));
             }).WithTrackingName("TypedStyleBinding");
         context.RegisterSourceOutput(boundFiles, static (spc, file) =>
-            ExecuteFile(spc, file.Input, file.Catalog, file.Facts, file.Classes, file.Styles));
+            ExecuteFile(spc, file.Input, file.Catalog, file.Facts, file.Styles));
     }
 
     private static UiFileFacts ExtractFacts(UiFileInput input, UiCatalog catalog, Compilation compilation,
@@ -360,7 +355,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
     }
 
     private static UiFileStyleFacts BindFileStyles(UiFileInput input, UiCatalog catalog, UiFileFacts facts,
-        StyleClassCatalog styleClasses, Compilation compilation, IReadOnlyList<UiTemplateDeclaration> templates,
+        IReadOnlyCollection<string> states, Compilation compilation, IReadOnlyList<UiTemplateDeclaration> templates,
         ImmutableArray<UiFileInput> stylesheets, string rootNamespace)
     {
         var doc = FrontEnd.Parse(input.Text, input.Path, new List<UiDiagnostic>());
@@ -370,7 +365,6 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         compilation = StyleModuleCatalog.WithDeclarations(compilation, catalog, stylesheets.Select(f => (f.Path, f.Text)), rootNamespace);
         var className = Path.GetFileNameWithoutExtension(input.Path);
         var diags = new List<UiDiagnostic>();
-        var localStyleClasses = new Dictionary<string, string>(StringComparer.Ordinal);
         var styleDocuments = doc.Nodes.OfType<UiStyleBlock>().Select(block =>
         {
             var parsed = ControlThemeSyntax.Parse(block.Code, diags, block.CodeSpan.Start);
@@ -379,9 +373,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return parsed with { Namespace = facts.Namespace, Imports = parsed.Imports.Concat(
                 TemplateAnalyzer.CollectUsingLines(doc.Nodes).Where(u => !u.Contains("=")).Select(u => u.TrimEnd(';'))).Distinct().ToArray() };
         }).ToArray();
-        foreach (var document in styleDocuments)
-            foreach (var name in ControlThemeSyntax.Classes(document)) localStyleClasses[name] = name;
-        var styleEmitter = new ControlThemeEmitter(catalog, templates, compilation, styleClasses.States,
+        var styleEmitter = new ControlThemeEmitter(catalog, templates, compilation, states,
             "global::" + (facts.Namespace.Length > 0 ? facts.Namespace + "." : "") + className + (doc.TemplateTarget is null ? "" : "__TemplateView"));
         var registrations = new StringBuilder();
         var importedModules = new HashSet<string>(StringComparer.Ordinal);
@@ -418,12 +410,11 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                     diags.AddRange(bound.Diagnostics);
                     boundInline.Add(new(attr.ValueSpan.Start, bound.Statements.ToImmutableArray()));
                 }
-        return new(registrations.ToString() + styleEmitter.Apply, localStyleClasses.Select(c => new ScopedStyleClass(c.Key, c.Value)).ToImmutableArray(),
-            boundInline.ToImmutable(), diags.ToImmutableArray());
+        return new(registrations.ToString() + styleEmitter.Apply, boundInline.ToImmutable(), diags.ToImmutableArray());
     }
 
     private static void ExecuteFile(SourceProductionContext spc, UiFileInput input,
-        UiCatalog catalog, UiFileFacts facts, StyleClassCatalog styleClasses, UiFileStyleFacts styles)
+        UiCatalog catalog, UiFileFacts facts, UiFileStyleFacts styles)
     {
         var sourceText = SourceText.From(input.Text);
         var className = Path.GetFileNameWithoutExtension(input.Path);
@@ -439,16 +430,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         var doc = FrontEnd.Parse(input.Text, input.Path, diags);
         diags.AddRange(facts.CodeBehindDiags);
 
-        var localStyleClasses = styles.Classes.ToDictionary(c => c.Name, c => c.ScopedName, StringComparer.Ordinal);
         diags.AddRange(styles.Diagnostics);
         var ownSlots = facts.DisplayName.Length == 0
             ? null
             : facts.Slots.ToDictionary(slot => slot.Name, StringComparer.Ordinal);
-        // E2：样式目录传真实集合（空目录 = 项目无样式类 → Class= 一律报未知；宽松 null 仅供探针）。
         FrontEnd.Analyze(doc, catalog, diags, ownSlots,
-            facts.DisplayName.Length == 0 ? null : facts.DisplayName,
-            doc.TemplateTarget is null ? new HashSet<string>(styleClasses.ClassNames, StringComparer.Ordinal) : null,
-            localStyleClasses);
+            facts.DisplayName.Length == 0 ? null : facts.DisplayName);
         diags.AddRange(facts.ProbeDiags);
 
         // E2：探针推断的 Class={expr} 集合形态按 ValueSpan.Start 定位回写（与 ItemTypes 同款跨 doc 模式）。
@@ -486,7 +473,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             facts.SwitchTypes.ToDictionary(fact => fact.SpanStart, fact => fact.Type),
             TemplateAnalyzer.CollectUsingLines(doc.Nodes),
             doc.Nodes.OfType<UiCodeBlock>().ToList(),
-            styles.Apply, localStyleClasses,
+            styles.Apply,
             facts.LoopLocals.GroupBy(f => f.SpanStart).ToDictionary(g => g.Key,
                 g => (IReadOnlyList<(string Type, string Name)>)g.Select(f => (f.Type, f.Name)).ToArray())).Emit();
 
@@ -495,18 +482,6 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         // （build 路径 IsActive=false，SetHintName 直接返回，零开销）。
         IdeSourceMappingSideband.SetHintName(input.Path, hintName);
         spc.AddSource(hintName, SourceText.From(code, Encoding.UTF8));
-    }
-
-    /// <summary>Collect authored classes and states; component-local class names are scoped.</summary>
-    private static StyleSourceFact ExtractStyleClasses(UiFileInput input)
-    {
-        var documents = Path.GetExtension(input.Path) == ".bss"
-            ? new[] { ControlThemeSyntax.Parse(input.Text, new List<UiDiagnostic>()) }
-            : FrontEnd.Parse(input.Text, input.Path, new List<UiDiagnostic>()).Nodes.OfType<UiStyleBlock>()
-                .Select(b => ControlThemeSyntax.Parse(b.Code, new List<UiDiagnostic>())).ToArray();
-        var prefix = "";
-        return new(input.Path, documents.SelectMany(ControlThemeSyntax.Classes).Select(n => new StyleClassRef(prefix + n, 0)).ToImmutableArray(),
-            documents.SelectMany(ControlThemeSyntax.States).ToImmutableArray());
     }
 
     private static StyleStatesFact ExtractStyleStates(UiFileInput input)
@@ -526,11 +501,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         return new StyleStatesFact(input.Path, names.Distinct(StringComparer.Ordinal).ToImmutableArray());
     }
 
-    /// <summary>
-    /// E4 注入匹配（design/17 §4.5-2）：对挂根类的元素按链段匹配静态子树。直接子不穿透
-    /// 插槽填充（插槽内容运行时挂进组件内部，不是视觉直接子）；后裔匹配穿透全部块结构
-    /// （@foreach/@if/@switch 编译期已知——正是「无引擎获得结构表达力」的关键）。
-    /// </summary>
+    /// <summary>Enumerates authored elements, including branches and slot content.</summary>
     private static IEnumerable<UiElement> WalkElements(IEnumerable<UiNode> nodes)
     {
         foreach (var node in nodes)
@@ -609,10 +580,10 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             spc.AddSource(name + "." + StableHash(item.File.Path) + ".styles.g.cs", "// <auto-generated/>\n#nullable enable\n" +
                 (string.IsNullOrEmpty(ns) ? "" : "namespace " + ns + ";\n") +
                 "[global::BubuUI.StyleModule(" + classes + ")]\npublic static class " + name + " {\n" + emitter.Fields +
-                "public static void Apply(global::BubuUI.Rendering.StyleRegistry registry) => ApplyCore(registry, null, 0);\n" +
-                "public static void ApplyScoped(global::BubuUI.Rendering.StyleRegistry registry, global::System.Type scope, int order) => ApplyCore(registry, scope, order);\n" +
+                "public static void Apply(global::BubuUI.Rendering.StyleRegistry registry) => registry.RegisterModule(typeof(" + name + "), null, 0, ApplyCore);\n" +
+                "public static void ApplyScoped(global::BubuUI.Rendering.StyleRegistry registry, global::System.Type scope, int order) => registry.RegisterModule(typeof(" + name + "), scope, order, ApplyCore);\n" +
                 "private static void ApplyCore(global::BubuUI.Rendering.StyleRegistry registry, global::System.Type? scope, int order) {\n" +
-                "if (!registry.InstallModule(typeof(" + name + "), scope)) return;\nvar rules = registry.ModuleRules(scope, order);\n" + emitter.Apply + "}\n}\n");
+                "var rules = registry.ModuleRules(scope, order);\n" + emitter.Apply + "}\n}\n");
         }
     }
 
@@ -1118,36 +1089,19 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
 internal sealed record UiFileInput(string Path, string Text);
 
-internal sealed record ScopedStyleClass(string Name, string ScopedName);
 internal sealed record InlineStyleFact(int Start, ImmutableArray<string> Statements)
 {
     public bool Equals(InlineStyleFact? other) => other is not null && Start == other.Start && Statements.SequenceEqual(other.Statements);
     public override int GetHashCode() => unchecked(Start * 397 + Statements.Length);
 }
-internal sealed record UiFileStyleFacts(string Apply, ImmutableArray<ScopedStyleClass> Classes,
+internal sealed record UiFileStyleFacts(string Apply,
     ImmutableArray<InlineStyleFact> Inline, ImmutableArray<UiDiagnostic> Diagnostics)
 {
-    public static UiFileStyleFacts Empty { get; } = new("", ImmutableArray<ScopedStyleClass>.Empty, ImmutableArray<InlineStyleFact>.Empty, ImmutableArray<UiDiagnostic>.Empty);
-    public bool Equals(UiFileStyleFacts? other) => other is not null && Apply == other.Apply && Classes.SequenceEqual(other.Classes) &&
+    public static UiFileStyleFacts Empty { get; } = new("", ImmutableArray<InlineStyleFact>.Empty, ImmutableArray<UiDiagnostic>.Empty);
+    public bool Equals(UiFileStyleFacts? other) => other is not null && Apply == other.Apply &&
         Inline.SequenceEqual(other.Inline) && Diagnostics.SequenceEqual(other.Diagnostics);
-    public override int GetHashCode() => unchecked(Apply.GetHashCode() * 397 + Classes.Length * 31 + Inline.Length * 17 + Diagnostics.Length);
+    public override int GetHashCode() => unchecked(Apply.GetHashCode() * 397 + Inline.Length * 17 + Diagnostics.Length);
 }
-
-/// <summary>Authored classes and registered states, compared structurally for incremental generation.</summary>
-internal sealed record StyleSourceFact(
-    string Path, ImmutableArray<StyleClassRef> Classes,
-    ImmutableArray<string> States)
-{
-    public bool Equals(StyleSourceFact? other) =>
-        other is not null && Path == other.Path && Classes.SequenceEqual(other.Classes) &&
-        States.SequenceEqual(other.States);
-
-    public override int GetHashCode() =>
-        unchecked(Path.GetHashCode() * 397 + Classes.Length * 31 + States.Length);
-}
-
-/// <summary>Authored class reference.</summary>
-internal sealed record StyleClassRef(string Name, int NameStart);
 
 /// <summary>E5：单文件提取的 @states 声明名单（值相等供增量缓存；诊断丢弃——正式管道重报）。</summary>
 internal sealed record StyleStatesFact(string Path, ImmutableArray<string> Names)
@@ -1156,29 +1110,6 @@ internal sealed record StyleStatesFact(string Path, ImmutableArray<string> Names
         other is not null && Path == other.Path && Names.SequenceEqual(other.Names);
 
     public override int GetHashCode() => unchecked(Path.GetHashCode() * 397 + Names.Length);
-}
-
-/// <summary>Project-wide authored class and state names.</summary>
-internal sealed record StyleClassCatalog(
-    ImmutableArray<string> ClassNames, ImmutableArray<string> States)
-{
-    public static StyleClassCatalog Build(ImmutableArray<StyleSourceFact> facts) => new(
-        facts.SelectMany(static f => f.Classes)
-            .Select(static c => c.Name)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(static n => n, StringComparer.Ordinal)
-            .ToImmutableArray(),
-        facts.SelectMany(static f => f.States)
-            .Distinct(StringComparer.Ordinal)
-            .ToImmutableArray());
-
-    public bool Contains(string className) => ClassNames.IndexOf(className, StringComparer.Ordinal) >= 0;
-
-    public bool Equals(StyleClassCatalog? other) =>
-        other is not null && ClassNames.SequenceEqual(other.ClassNames, StringComparer.Ordinal) &&
-        States.SequenceEqual(other.States, StringComparer.Ordinal);
-
-    public override int GetHashCode() => ClassNames.Length * 31 + States.Length;
 }
 
 /// <summary>E5：全局 @states 注册名目录（第一级收集——声明序无关，跨文件引用校验的兜底集）。</summary>

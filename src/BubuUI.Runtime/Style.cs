@@ -11,7 +11,8 @@ public interface IStyleProvider
 {
     void ApplyRules(Element element) { }
     void ApplyTemplateStyles(Element owner) { }
-
+    /// <summary>Retains the generated component's registration entry point for metadata updates.</summary>
+    void RegisterComponent(Type component, Action<IStyleProvider> build) { }
 }
 
 /// <summary>样式系统装配点：宿主启动时设置实现；null（默认）时 <see cref="Element.Classes"/> 只存储不生效。</summary>

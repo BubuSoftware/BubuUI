@@ -93,14 +93,41 @@ public sealed record ThemeRule(PseudoStates States, Func<Element, bool>? PartSel
 public sealed class ControlTheme
 {
     public Type TargetType { get; }
-    public ControlTemplate Template { get; }
-    public IReadOnlyList<ThemeRule> Rules { get; }
+    private ControlTemplate _template;
+    private IReadOnlyList<ThemeRule> _rules;
+    private Func<ControlTheme>? _reload;
+    private long _revision;
+    public ControlTemplate Template { get { RefreshDefinition(); return _template; } }
+    public IReadOnlyList<ThemeRule> Rules { get { RefreshDefinition(); return _rules; } }
     public ControlTheme(Type targetType, ControlTemplate template, params ThemeRule[] rules)
     {
         if (!typeof(Element).IsAssignableFrom(targetType) || !template.TargetType.IsAssignableFrom(targetType))
             throw new ArgumentException("Control theme and template target types are incompatible.");
-        TargetType = targetType; Template = template;
-        Rules = Array.AsReadOnly(rules.Select(r => r with { Setters = Array.AsReadOnly(r.Setters.ToArray()) }).ToArray());
+        TargetType = targetType; _template = template;
+        _rules = Array.AsReadOnly(rules.Select(r => r with { Setters = Array.AsReadOnly(r.Setters.ToArray()) }).ToArray());
+    }
+    /// <summary>Keeps theme identity stable while re-evaluating generated definitions after hot reload.</summary>
+    public static ControlTheme CreateReloadable(Func<ControlTheme> factory)
+    {
+        var theme = factory();
+        theme._reload = factory;
+        theme._revision = HotReload.StyleRevision;
+        return theme;
+    }
+    private void RefreshDefinition()
+    {
+        var revision = HotReload.StyleRevision;
+        if (_reload is null || revision == _revision) return;
+        // Retry a failed definition on the next metadata update, retaining the last valid snapshot.
+        _revision = revision;
+        try
+        {
+            var next = _reload();
+            if (next.TargetType != TargetType) throw new InvalidOperationException("Changing a theme target requires restarting the application.");
+            _template = next._template;
+            _rules = next._rules;
+        }
+        catch (Exception error) { System.Diagnostics.Trace.TraceError($"BubuUI theme hot reload failed: {error}"); }
     }
     internal void Apply(Element owner, TemplateInstance? instance)
     {

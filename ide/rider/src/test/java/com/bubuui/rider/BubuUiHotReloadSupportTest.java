@@ -30,7 +30,7 @@ public final class BubuUiHotReloadSupportTest extends ParsingTestCase {
             ExtensionPoint<RiderDebugWritingAccessProvider> point = area.getExtensionPoint(name);
             point.registerExtension(new BubuUiEncWritingAccessProvider(getProject()), lifetime);
             assertTrue(RiderWritingAccessUtilKt.isSupportedForEncFile(template, getProject()));
-            assertFalse(RiderWritingAccessUtilKt.isSupportedForEncFile(file("Theme.bss", BssFileType.INSTANCE), getProject()));
+            assertTrue(RiderWritingAccessUtilKt.isSupportedForEncFile(file("Theme.bss", BssFileType.INSTANCE), getProject()));
             assertFalse(RiderWritingAccessUtilKt.isSupportedForEncFile(file("Notes.txt", PlainTextFileType.INSTANCE), getProject()));
             assertFalse(RiderWritingAccessUtilKt.isSupportedForEncFile(file("MainWindow.bui", PlainTextFileType.INSTANCE), getProject()));
             Disposer.dispose(lifetime);
@@ -47,10 +47,11 @@ public final class BubuUiHotReloadSupportTest extends ParsingTestCase {
         };
     }
 
-    public void testProviderSupportsTemplatesButNotStylesheets() throws Exception {
+    public void testProvidersSupportTemplatesAndStylesheets() throws Exception {
         var provider = (FileTypeProvider) BubuUiHotReloadSupport.createProvider(FileTypeProvider.class, BubuUiFileType.INSTANCE);
         assertSame(BubuUiFileType.INSTANCE, provider.getFileType());
-        assertNotSame(BssFileType.INSTANCE, provider.getFileType());
+        var styles = (FileTypeProvider) BubuUiHotReloadSupport.createProvider(FileTypeProvider.class, BssFileType.INSTANCE);
+        assertSame(BssFileType.INSTANCE, styles.getFileType());
     }
 
     public void testProviderCanBeRegisteredEnumeratedAndDisposed() throws Exception {

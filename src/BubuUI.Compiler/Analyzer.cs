@@ -10,9 +10,7 @@ public static class TemplateAnalyzer
     private enum Ctx { Root, Container, TextRuns, Label, None, ContentSingle, ContentMulti }
 
     public static void Analyze(UiDocument doc, UiCatalog catalog, List<UiDiagnostic> diags,
-        IReadOnlyDictionary<string, UiSlotDef>? ownSlots = null, string? ownTypeDisplay = null,
-        IReadOnlyCollection<string>? styleClasses = null,
-        IReadOnlyDictionary<string, string>? localStyleClasses = null)
+        IReadOnlyDictionary<string, UiSlotDef>? ownSlots = null, string? ownTypeDisplay = null)
     {
         int roots = doc.Nodes.Count(n => n is UiElement);
         if (roots != 1)
@@ -66,7 +64,7 @@ public static class TemplateAnalyzer
 
         foreach (var node in doc.Nodes)
         {
-            Visit(node, Ctx.Root, catalog, diags, allowKey: false, scope, styleClasses, localStyleClasses);
+            Visit(node, Ctx.Root, catalog, diags, allowKey: false, scope);
         }
     }
 
@@ -341,8 +339,7 @@ public static class TemplateAnalyzer
     /// 子内容按插槽基数走建立 once 内容上下文（继承 EUI040/@bind、EUI010/Key、EUI006/裸文本）。
     /// </summary>
     private static void ValidateSlotFill(UiElement parent, UiElementDef def, UiSlotNode fill,
-        UiCatalog catalog, List<UiDiagnostic> diags, TagScope scope, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses)
+        UiCatalog catalog, List<UiDiagnostic> diags, TagScope scope)
     {
         UiAttribute? nameAttr = null;
         foreach (var attr in fill.Attributes)
@@ -419,17 +416,16 @@ public static class TemplateAnalyzer
         fill.ResolvedSlot = slot;
         var childCtx = slot.Cardinality == UiSlotCardinality.Single ? Ctx.ContentSingle : Ctx.ContentMulti;
         foreach (var child in fill.Children)
-            Visit(child, childCtx, catalog, diags, allowKey: false, scope, styleClasses, localStyleClasses);
+            Visit(child, childCtx, catalog, diags, allowKey: false, scope);
     }
 
     private static void Visit(UiNode node, Ctx ctx, UiCatalog catalog, List<UiDiagnostic> diags, bool allowKey,
-        TagScope scope, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses)
+        TagScope scope)
     {
         switch (node)
         {
             case UiElement element:
-                VisitElement(element, ctx, catalog, diags, allowKey, scope, styleClasses, localStyleClasses);
+                VisitElement(element, ctx, catalog, diags, allowKey, scope);
                 break;
             case UiText text:
                 VisitText(text, ctx, diags);
@@ -447,24 +443,24 @@ public static class TemplateAnalyzer
                         node.Span));
                 break;
             case UiIf ifNode:
-                VisitBlock(ifNode.ConditionSpan, ifNode.Children, ctx, catalog, diags, allowKeyRoot: false, scope, styleClasses, localStyleClasses);
+                VisitBlock(ifNode.ConditionSpan, ifNode.Children, ctx, catalog, diags, allowKeyRoot: false, scope);
                 foreach (var elseIf in ifNode.ElseIfs)
-                    VisitBlock(elseIf.ConditionSpan, elseIf.Children, ctx, catalog, diags, allowKeyRoot: false, scope, styleClasses, localStyleClasses);
+                    VisitBlock(elseIf.ConditionSpan, elseIf.Children, ctx, catalog, diags, allowKeyRoot: false, scope);
                 if (ifNode.ElseChildren is not null)
-                    VisitBlock(ifNode.ConditionSpan, ifNode.ElseChildren, ctx, catalog, diags, allowKeyRoot: false, scope, styleClasses, localStyleClasses);
+                    VisitBlock(ifNode.ConditionSpan, ifNode.ElseChildren, ctx, catalog, diags, allowKeyRoot: false, scope);
                 break;
             case UiLoop loop:
-                VisitBlock(loop.HeaderSpan, loop.Children, ctx, catalog, diags, allowKeyRoot: false, scope, styleClasses, localStyleClasses);
+                VisitBlock(loop.HeaderSpan, loop.Children, ctx, catalog, diags, allowKeyRoot: false, scope);
                 break;
             case UiForeach foreachNode:
                 if (foreachNode.VarName.StartsWith("__eui", StringComparison.Ordinal))
                     diags.Add(UiDiagnostics.Error(UiDiagnostics.CodeBehindConflict,
                         $"@foreach item '{foreachNode.VarName}' uses the reserved '__eui' prefix; choose another item name",
                         foreachNode.CollectionSpan));
-                VisitBlock(foreachNode.CollectionSpan, foreachNode.Children, ctx, catalog, diags, allowKeyRoot: true, scope, styleClasses, localStyleClasses);
+                VisitBlock(foreachNode.CollectionSpan, foreachNode.Children, ctx, catalog, diags, allowKeyRoot: true, scope);
                 break;
             case UiSwitch switchNode:
-                VisitSwitch(switchNode, ctx, catalog, diags, scope, styleClasses, localStyleClasses);
+                VisitSwitch(switchNode, ctx, catalog, diags, scope);
                 break;
             case UiCodeBlock:
                 // K21：文档顶层合法（与单根元素任意交错，Analyze 已放行）；块内/内容中报错
@@ -506,8 +502,7 @@ public static class TemplateAnalyzer
     /// 这里做位置与内容模型校验。分支体是完整内容模板（元素/文本/嵌套块）。
     /// </summary>
     private static void VisitSwitch(UiSwitch switchNode, Ctx ctx, UiCatalog catalog,
-        List<UiDiagnostic> diags, TagScope scope, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses)
+        List<UiDiagnostic> diags, TagScope scope)
     {
         if (ctx == Ctx.TextRuns || ctx == Ctx.Label)
             diags.Add(UiDiagnostics.Error(UiDiagnostics.TextNotAllowed,
@@ -529,14 +524,13 @@ public static class TemplateAnalyzer
                         child.Span));
                     continue;
                 }
-                Visit(child, childCtx, catalog, diags, allowKey: false, scope, styleClasses, localStyleClasses);
+                Visit(child, childCtx, catalog, diags, allowKey: false, scope);
             }
         }
     }
 
     private static void VisitBlock(TextSpan exprSpan, List<UiNode> children, Ctx ctx, UiCatalog catalog,
-        List<UiDiagnostic> diags, bool allowKeyRoot, TagScope scope, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses)
+        List<UiDiagnostic> diags, bool allowKeyRoot, TagScope scope)
     {
         if (ctx == Ctx.TextRuns || ctx == Ctx.Label)
             diags.Add(UiDiagnostics.Error(UiDiagnostics.TextNotAllowed,
@@ -561,7 +555,7 @@ public static class TemplateAnalyzer
             }
             bool isKeyAllowed = allowKeyRoot && firstRoot && child is UiElement;
             firstRoot = false;
-            Visit(child, childCtx, catalog, diags, isKeyAllowed, scope, styleClasses, localStyleClasses);
+            Visit(child, childCtx, catalog, diags, isKeyAllowed, scope);
         }
     }
 
@@ -576,19 +570,13 @@ public static class TemplateAnalyzer
         name is "Key" or "Ref" or "Class" or "Style";
 
     /// <summary>
-    /// E2（design/17 §4.8）：Class=/Style= 属性校验与 AST 回写。
-    /// Class 字面量：空白拆分逐个解析——<see cref="UiAttribute.ClassNames"/> 回写**注册名**
-    /// （本文件 @style 类经 <paramref name="localStyleClasses"/> 裸名→前缀名映射；§4.8① 的
-    /// 「先本文件、再全局」解析序 = local 命中即遮蔽同名全局类）。
-    /// <paramref name="styleClasses"/> 为 null 是无目录语境（探针/直调测试），不校验直接回写；
-    /// 生成器语境传真实目录（可为空集 = 项目无任何样式类，写了就报）。未知类名报 EUI031。
+    /// Class 字面量保留作者类名；规则隔离由元素声明作用域负责，不要求预先声明类名。
     /// Class 表达式：合法入口，string/集合形态由生成器探针推断（ProbeSemantics）。
     /// Style=：只允许字面量声明序列——表达式报 EUI031（元素属性没有状态语境，变体走类名通道）；
     /// 字面量经 <see cref="ControlThemeSyntax.Declarations"/> 解析，诊断 EUI050/051/052 的 span
     /// 已经 <c>attr.ValueSpan.Start</c> 偏移映射回宿主 .bui 文件。
     /// </summary>
-    private static void ValidateStyleAttribute(UiAttribute attr, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses, UiCatalog catalog, UiElementDef target,
+    private static void ValidateStyleAttribute(UiAttribute attr, UiCatalog catalog, UiElementDef target,
         List<UiDiagnostic> diags)
     {
         if (attr.IsBind)
@@ -691,8 +679,7 @@ public static class TemplateAnalyzer
             : clrTypeDisplayName;
 
     private static void VisitElement(UiElement element, Ctx ctx, UiCatalog catalog, List<UiDiagnostic> diags,
-        bool allowKey, TagScope scope, IReadOnlyCollection<string>? styleClasses,
-        IReadOnlyDictionary<string, string>? localStyleClasses)
+        bool allowKey, TagScope scope)
     {
         var resolution = ctx == Ctx.Root
             ? scope.ResolveRoot(catalog, element.Tag) : scope.Resolve(catalog, element.Tag);
@@ -722,7 +709,7 @@ public static class TemplateAnalyzer
                     diags.Add(UiDiagnostics.Error(UiDiagnostics.SlotInvalid,
                         "named slot fills are only allowed as direct children of a resolved component tag", child.Span));
                 else
-                    Visit(child, Ctx.Container, catalog, diags, allowKey: false, scope, styleClasses, localStyleClasses);
+                    Visit(child, Ctx.Container, catalog, diags, allowKey: false, scope);
             }
             return;
         }
@@ -770,7 +757,7 @@ public static class TemplateAnalyzer
             // Style= 只允许字面量声明序列（Bss 解析，EUI050–052 定位到属性值 span）。
             if (attr.Name is "Class" or "Style")
             {
-                ValidateStyleAttribute(attr, styleClasses, localStyleClasses, catalog, def,
+                ValidateStyleAttribute(attr, catalog, def,
                     diags);
                 continue;
             }
@@ -1096,7 +1083,7 @@ public static class TemplateAnalyzer
             // 槽填充不参与默认内容的根计数与内容模型。
             if (child is UiSlotNode fill)
             {
-                ValidateSlotFill(element, def, fill, catalog, diags, scope, styleClasses, localStyleClasses);
+                ValidateSlotFill(element, def, fill, catalog, diags, scope);
                 continue;
             }
             if (contentCtx == Ctx.None)
@@ -1123,7 +1110,7 @@ public static class TemplateAnalyzer
             if ((contentCtx == Ctx.TextRuns || contentCtx == Ctx.Label) && child is UiElement)
                 diags.Add(UiDiagnostics.Error(UiDiagnostics.TextNotAllowed,
                     $"element children are not allowed inside '{element.Tag}' ({def.Content})", child.Span));
-            Visit(child, contentCtx, catalog, diags, allowKey: false, scope, styleClasses, localStyleClasses);
+            Visit(child, contentCtx, catalog, diags, allowKey: false, scope);
         }
     }
 }
@@ -1138,8 +1125,6 @@ public static class FrontEnd
     }
 
     public static void Analyze(UiDocument doc, UiCatalog catalog, List<UiDiagnostic> diags,
-        IReadOnlyDictionary<string, UiSlotDef>? ownSlots = null, string? ownTypeDisplay = null,
-        IReadOnlyCollection<string>? styleClasses = null,
-        IReadOnlyDictionary<string, string>? localStyleClasses = null)
-        => TemplateAnalyzer.Analyze(doc, catalog, diags, ownSlots, ownTypeDisplay, styleClasses, localStyleClasses);
+        IReadOnlyDictionary<string, UiSlotDef>? ownSlots = null, string? ownTypeDisplay = null)
+        => TemplateAnalyzer.Analyze(doc, catalog, diags, ownSlots, ownTypeDisplay);
 }

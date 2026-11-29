@@ -101,7 +101,9 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
             rules.Add(Rule(selector.Value.States, selector.Value.PartPredicate, Setters(child.Children, selector.Value.PartType ?? target, false)));
         }
         _fields.Append("    [global::BubuUI.StyleTheme(typeof(").Append(target.ClrTypeDisplayName).AppendLine("))]");
-        _fields.Append("    public static global::BubuUI.ControlTheme ").Append(name).Append(" { get; } = new(typeof(")
+        _fields.Append("    public static global::BubuUI.ControlTheme ").Append(name)
+            .Append(" { get; } = global::BubuUI.ControlTheme.CreateReloadable(__CreateTheme_").Append(name).AppendLine(");");
+        _fields.Append("    private static global::BubuUI.ControlTheme __CreateTheme_").Append(name).Append("() => new(typeof(")
             .Append(target.ClrTypeDisplayName).Append("), new ").Append(templateType).Append("(), ").Append(string.Join(", ", rules)).AppendLine(");");
     }
     private string? TemplateType(string name, UiElementDef target, ThemeStyleNode node)
