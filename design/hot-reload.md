@@ -23,6 +23,18 @@ dotnet watch --project samples/Gallery.Desktop/Gallery.Desktop.csproj
 
 同时按普通 BubuUI 应用的方式引用运行库和源生成器。仅添加 Watch 不会安装源生成器。
 
+## Rider 的 `.bui` 热更新入口
+
+插件同时接入 Rider 的两层原生热更新检测：`dotNetHotReloadFileTypeProvider` 让 `.bui` 修改显示 **Apply changes** 入口，`rider.writingAccessProvider` 的 `RiderEncWritingAccessProvider` 实现让实际 EnC 会话记录该文件的变化。仅注册前者会出现按钮，却在点击后立即返回 `NoChanges`，不会进入增量编译。开启 Rider 的 Hot Reload 并启动支持热更新的 Run/Debug 会话后，通过原生入口应用修改；启用保存时自动应用时，也使用 Rider 的原生流程。
+
+安装此版本插件后请重启 Rider，再启动新的会话：Rider 会缓存支持热更新的文件类型列表。文件须被识别为 BubuUI，并作为项目的 `AdditionalFiles` 参与源生成；手动将 `.bui` 关联到其他文件类型会绕过此注册。
+
+`RiderEncWritingAccessProvider` 在最低 SDK Rider 2024.2 中已存在，直接使用该接口。新版按钮的 `com.intellij.dotNetHotReloadFileTypeProvider` 扩展点已在本机 Rider 2026.2.4 中确认；较老的 Rider（如 2024.2）没有该扩展点，插件会跳过按钮适配，保留 EnC 文件注册和语言服务。`.bss` 尚无运行时样式刷新，因此不注册为热更新文件类型。
+
+本机 Rider 2026.2.4 / .NET 11 验证确认：注册后 `.bui` 修改进入增量编译，Debug 会话返回 `Applied`；Run 会话能够调用应用的 `MetadataUpdateHandler.UpdateApplication`。窗口实际更新与组件状态保留的完整界面核验尚未完成。
+
+Rider 2026.2.4 的 Debug 会话虽然返回 `Applied`，本机诊断处理器却没有收到更新回调，因此 BubuUI 界面无法据此重建。这与 JetBrains 的 [RIDER-124189](https://youtrack.jetbrains.com/issue/RIDER-124189/MetadataUpdateHandlerAttribute-Not-Working-On-Hot-Reload) 一致；官方标注修复从 2026.3 EAP 2 提供。当前版本可使用 Run 模式或 `dotnet watch`；需要 Debug 热更新时应升级到包含该修复的 Rider，新版 Debug 链路尚未在本机复验。
+
 ## Visual Studio 项目能力
 
 BubuUI 应用不要声明 `ProjectCapability Include="Maui"` 或人为补充

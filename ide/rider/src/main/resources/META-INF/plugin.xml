@@ -13,6 +13,7 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
     <depends>org.jetbrains.plugins.textmate</depends>
 
@@ -25,6 +26,7 @@
         <fileType name="BubuUI"
                   language="BubuUI"
                   extensions="bui"
+                  fieldName="INSTANCE"
                   implementationClass="com.bubuui.rider.BubuUiFileType"/>
         <fileType name="Bss"
                   language="Bss"
@@ -64,6 +66,10 @@
                 implementationClass="com.bubuui.rider.BssParserDefinition"/>
 
         <applicationService serviceImplementation="com.bubuui.rider.BubuUiSettings"/>
+        <applicationService serviceImplementation="com.bubuui.rider.BubuUiHotReloadSupport"/>
+        <!-- The widget's file-type provider alone does not notify the EnC session. -->
+        <rider.writingAccessProvider implementation="com.bubuui.rider.BubuUiEncWritingAccessProvider"/>
+        <postStartupActivity implementation="com.bubuui.rider.BubuUiHotReloadStartupActivity" order="first"/>
         <applicationConfigurable
                 parentId="language"
                 instance="com.bubuui.rider.BubuUiSettingsConfigurable"

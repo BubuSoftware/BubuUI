@@ -244,6 +244,14 @@ powershell -ExecutionPolicy Bypass -File ide/build.ps1
 
 ## 4. Rider（正式插件 `ide/rider`）
 
+### `.bui` 热更新
+
+插件通过 `dotNetHotReloadFileTypeProvider` 和 `RiderEncWritingAccessProvider`，同时将 `.bui` 纳入原生按钮检测与实际 EnC 会话。安装新版 ZIP 后重启 Rider，在 Settings → Build, Execution, Deployment → Hot Reload 中启用热更新，启动 Run 会话并修改项目内的 `.bui`，通过原生 **Apply changes** 应用修改。文件需保持关联到 BubuUI 类型，并参与项目的 `AdditionalFiles`。旧版 Rider 2024.2 没有按钮扩展点，插件会跳过按钮适配，保留 EnC 文件注册；也可使用 `dotnet watch`。`.bss` 样式更新仍需重启应用。
+
+本机 Rider 2026.2.4 已验证增量编译和 Run 模式的更新回调，完整界面更新及状态保留尚未核验。该版本 Debug 模式存在更新回调缺失问题（JetBrains RIDER-124189，官方标注从 2026.3 EAP 2 修复）；需要 Debug 热更新时应升级到包含修复的版本。完整运行条件、问题链接及验证边界见 [热重载说明](../design/hot-reload.md#rider-的-bui-热更新入口)。
+
+### 插件构建与安装
+
 design/06 §6.5 的**首选路径已落地**：`ide/rider` 是 IntelliJ 平台插件（lsp4ij 0.21.0 /
 Rider 2024.2+），server 仍是同一个 `BubuUI.LanguageServer`，不加第二个语言服务实现。
 0.2.7 的 Rider 安装包包含补全性能优化：复用项目快照、增量生成和 Roslyn 编辑器文档，
