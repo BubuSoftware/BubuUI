@@ -1,6 +1,6 @@
 # BubuUI 内置模板表面（design/14 §14.11.1）。
 # 由 CatalogScannerTests.Surface_MatchesGoldenSnapshotFile 生成/比对；控件 API 变化时必须连同变更记录一起更新。
-# 标签 48 / 属性项 1335 / 事件项 693 / 附加属性项 7
+# 标签 51 / 属性项 1412 / 事件项 736 / 附加属性项 7
 
 [Border] global::BubuUI.Elements.Border content=Children:Content
     prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
@@ -47,6 +47,48 @@
     event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
     param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
     param  IsEnabled global::System.Boolean delegate=False
+
+[BoxModelView] global::BubuUI.Elements.BoxModelView content=None
+    prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
+    prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
+    prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
+    prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
+    prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
+    prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
+    prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
+    prop   HorizontalAlignment BubuUI.HorizontalAlignment declared=global::BubuUI.Element field=HorizontalAlignmentProperty writable=True
+    prop   IsHitTestVisible bool declared=global::BubuUI.Element field=IsHitTestVisibleProperty writable=True
+    prop   IsTabStop bool declared=global::BubuUI.Element field=IsTabStopProperty writable=True
+    prop   IsVisible bool declared=global::BubuUI.Element field=IsVisibleProperty writable=True
+    prop   Margin double declared=global::BubuUI.Element field=MarginProperty writable=True
+    prop   MaxHeight double declared=global::BubuUI.Element field=MaxHeightProperty writable=True
+    prop   MaxWidth double declared=global::BubuUI.Element field=MaxWidthProperty writable=True
+    prop   MinHeight double declared=global::BubuUI.Element field=MinHeightProperty writable=True
+    prop   MinWidth double declared=global::BubuUI.Element field=MinWidthProperty writable=True
+    prop   Template BubuUI.ControlTemplate declared=global::BubuUI.Element field=TemplateProperty writable=True
+    prop   Theme BubuUI.ControlTheme declared=global::BubuUI.Element field=ThemeProperty writable=True
+    prop   VerticalAlignment BubuUI.VerticalAlignment declared=global::BubuUI.Element field=VerticalAlignmentProperty writable=True
+    prop   Width double declared=global::BubuUI.Element field=WidthProperty writable=True
+    event  OnGotFocus GotFocus declared=global::BubuUI.Element field=GotFocusEvent
+    event  OnKeyDown KeyDown declared=global::BubuUI.Element field=KeyDownEvent
+    event  OnKeyUp KeyUp declared=global::BubuUI.Element field=KeyUpEvent
+    event  OnLostFocus LostFocus declared=global::BubuUI.Element field=LostFocusEvent
+    event  OnPointerEntered PointerEntered declared=global::BubuUI.Element field=PointerEnteredEvent
+    event  OnPointerExited PointerExited declared=global::BubuUI.Element field=PointerExitedEvent
+    event  OnPointerMoved PointerMoved declared=global::BubuUI.Element field=PointerMovedEvent
+    event  OnPointerPressed PointerPressed declared=global::BubuUI.Element field=PointerPressedEvent
+    event  OnPointerReleased PointerReleased declared=global::BubuUI.Element field=PointerReleasedEvent
+    event  OnPointerWheelChanged PointerWheelChanged declared=global::BubuUI.Element field=PointerWheelChangedEvent
+    event  OnPreviewKeyDown PreviewKeyDown declared=global::BubuUI.Element field=PreviewKeyDownEvent
+    event  OnPreviewPointerPressed PreviewPointerPressed declared=global::BubuUI.Element field=PreviewPointerPressedEvent
+    event  OnTextComposition TextComposition declared=global::BubuUI.Element field=TextCompositionEvent
+    event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
+    param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
+    param  IsEnabled global::System.Boolean delegate=False
+    param  Target global::BubuUI.Element delegate=False
 
 [Button] global::BubuUI.Elements.Button content=Text:Label
     prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
@@ -676,6 +718,59 @@
     param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
     param  IsEnabled global::System.Boolean delegate=False
     slot   Content -> Content
+
+[ElementTreeView] global::BubuUI.Elements.ElementTreeView content=Children:Children
+    prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
+    prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
+    prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
+    prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
+    prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
+    prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
+    prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
+    prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
+    prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
+    prop   HorizontalAlignment BubuUI.HorizontalAlignment declared=global::BubuUI.Element field=HorizontalAlignmentProperty writable=True
+    prop   IsHitTestVisible bool declared=global::BubuUI.Element field=IsHitTestVisibleProperty writable=True
+    prop   IsTabStop bool declared=global::BubuUI.Element field=IsTabStopProperty writable=True
+    prop   IsVisible bool declared=global::BubuUI.Element field=IsVisibleProperty writable=True
+    prop   Margin double declared=global::BubuUI.Element field=MarginProperty writable=True
+    prop   MaxHeight double declared=global::BubuUI.Element field=MaxHeightProperty writable=True
+    prop   MaxWidth double declared=global::BubuUI.Element field=MaxWidthProperty writable=True
+    prop   MinHeight double declared=global::BubuUI.Element field=MinHeightProperty writable=True
+    prop   MinWidth double declared=global::BubuUI.Element field=MinWidthProperty writable=True
+    prop   Orientation BubuUI.Elements.Orientation declared=global::BubuUI.Elements.StackPanelBase field=OrientationProperty writable=True
+    prop   Padding double declared=global::BubuUI.Elements.Panel field=PaddingProperty writable=True
+    prop   Template BubuUI.ControlTemplate declared=global::BubuUI.Element field=TemplateProperty writable=True
+    prop   Theme BubuUI.ControlTheme declared=global::BubuUI.Element field=ThemeProperty writable=True
+    prop   VerticalAlignment BubuUI.VerticalAlignment declared=global::BubuUI.Element field=VerticalAlignmentProperty writable=True
+    prop   Width double declared=global::BubuUI.Element field=WidthProperty writable=True
+    event  OnGotFocus GotFocus declared=global::BubuUI.Element field=GotFocusEvent
+    event  OnKeyDown KeyDown declared=global::BubuUI.Element field=KeyDownEvent
+    event  OnKeyUp KeyUp declared=global::BubuUI.Element field=KeyUpEvent
+    event  OnLostFocus LostFocus declared=global::BubuUI.Element field=LostFocusEvent
+    event  OnPointerEntered PointerEntered declared=global::BubuUI.Element field=PointerEnteredEvent
+    event  OnPointerExited PointerExited declared=global::BubuUI.Element field=PointerExitedEvent
+    event  OnPointerMoved PointerMoved declared=global::BubuUI.Element field=PointerMovedEvent
+    event  OnPointerPressed PointerPressed declared=global::BubuUI.Element field=PointerPressedEvent
+    event  OnPointerReleased PointerReleased declared=global::BubuUI.Element field=PointerReleasedEvent
+    event  OnPointerWheelChanged PointerWheelChanged declared=global::BubuUI.Element field=PointerWheelChangedEvent
+    event  OnPreviewKeyDown PreviewKeyDown declared=global::BubuUI.Element field=PreviewKeyDownEvent
+    event  OnPreviewPointerPressed PreviewPointerPressed declared=global::BubuUI.Element field=PreviewPointerPressedEvent
+    event  OnSelectionChanged SelectionChanged declared=global::BubuUI.Elements.TreeView field=SelectionChangedEvent
+    event  OnTextComposition TextComposition declared=global::BubuUI.Element field=TextCompositionEvent
+    event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
+    param  ChildrenSelector global::System.Func<global::System.Object, global::System.Collections.IEnumerable> delegate=False
+    param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
+    param  HeaderSelector global::System.Func<global::System.Object, global::System.String> delegate=False
+    param  IsEnabled global::System.Boolean delegate=False
+    param  ItemsSource global::System.Collections.IEnumerable delegate=False
+    param  RootElement global::BubuUI.Element delegate=False
+    param  SelectedElementChanged global::System.Action<global::BubuUI.Element> delegate=True
+    param  SelectedItem global::BubuUI.Elements.TreeViewItem delegate=False
+    param  SelectedItemChanged global::System.Action<global::BubuUI.Elements.TreeViewItem> delegate=True
 
 [Ellipse] global::BubuUI.Elements.Ellipse content=None
     prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
@@ -1401,6 +1496,51 @@
     event  OnTextComposition TextComposition declared=global::BubuUI.Element field=TextCompositionEvent
     event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
     event  OnValueChanged ValueChanged declared=global::BubuUI.Elements.RangeControl field=ValueChangedEvent
+    param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
+    param  IsEnabled global::System.Boolean delegate=False
+
+[PropertyGrid] global::BubuUI.Elements.PropertyGrid content=Children:Children
+    prop   Background BubuUI.UiColor declared=global::BubuUI.Element field=BackgroundProperty writable=True
+    prop   BorderBrush BubuUI.UiColor declared=global::BubuUI.Element field=BorderBrushProperty writable=True
+    prop   ClipToBounds bool declared=global::BubuUI.Elements.Panel field=ClipToBoundsProperty writable=True
+    prop   CornerRadius double declared=global::BubuUI.Element field=CornerRadiusProperty writable=True
+    prop   Cursor BubuUI.PointerCursor declared=global::BubuUI.Element field=CursorProperty writable=True
+    prop   FocusRingColor BubuUI.UiColor declared=global::BubuUI.Element field=FocusRingColorProperty writable=True
+    prop   FocusRingOffset double declared=global::BubuUI.Element field=FocusRingOffsetProperty writable=True
+    prop   FocusRingWidth double declared=global::BubuUI.Element field=FocusRingWidthProperty writable=True
+    prop   FocusVisualMode BubuUI.FocusVisualMode declared=global::BubuUI.Element field=FocusVisualModeProperty writable=True
+    prop   Foreground BubuUI.UiColor declared=global::BubuUI.Element field=ForegroundProperty writable=True
+    prop   Gap double declared=global::BubuUI.Elements.StackPanelBase field=GapProperty writable=True
+    prop   Height double declared=global::BubuUI.Element field=HeightProperty writable=True
+    prop   HorizontalAlignment BubuUI.HorizontalAlignment declared=global::BubuUI.Element field=HorizontalAlignmentProperty writable=True
+    prop   IsHitTestVisible bool declared=global::BubuUI.Element field=IsHitTestVisibleProperty writable=True
+    prop   IsTabStop bool declared=global::BubuUI.Element field=IsTabStopProperty writable=True
+    prop   IsVisible bool declared=global::BubuUI.Element field=IsVisibleProperty writable=True
+    prop   Margin double declared=global::BubuUI.Element field=MarginProperty writable=True
+    prop   MaxHeight double declared=global::BubuUI.Element field=MaxHeightProperty writable=True
+    prop   MaxWidth double declared=global::BubuUI.Element field=MaxWidthProperty writable=True
+    prop   MinHeight double declared=global::BubuUI.Element field=MinHeightProperty writable=True
+    prop   MinWidth double declared=global::BubuUI.Element field=MinWidthProperty writable=True
+    prop   Orientation BubuUI.Elements.Orientation declared=global::BubuUI.Elements.StackPanelBase field=OrientationProperty writable=True
+    prop   Padding double declared=global::BubuUI.Elements.Panel field=PaddingProperty writable=True
+    prop   Template BubuUI.ControlTemplate declared=global::BubuUI.Element field=TemplateProperty writable=True
+    prop   Theme BubuUI.ControlTheme declared=global::BubuUI.Element field=ThemeProperty writable=True
+    prop   VerticalAlignment BubuUI.VerticalAlignment declared=global::BubuUI.Element field=VerticalAlignmentProperty writable=True
+    prop   Width double declared=global::BubuUI.Element field=WidthProperty writable=True
+    event  OnGotFocus GotFocus declared=global::BubuUI.Element field=GotFocusEvent
+    event  OnKeyDown KeyDown declared=global::BubuUI.Element field=KeyDownEvent
+    event  OnKeyUp KeyUp declared=global::BubuUI.Element field=KeyUpEvent
+    event  OnLostFocus LostFocus declared=global::BubuUI.Element field=LostFocusEvent
+    event  OnPointerEntered PointerEntered declared=global::BubuUI.Element field=PointerEnteredEvent
+    event  OnPointerExited PointerExited declared=global::BubuUI.Element field=PointerExitedEvent
+    event  OnPointerMoved PointerMoved declared=global::BubuUI.Element field=PointerMovedEvent
+    event  OnPointerPressed PointerPressed declared=global::BubuUI.Element field=PointerPressedEvent
+    event  OnPointerReleased PointerReleased declared=global::BubuUI.Element field=PointerReleasedEvent
+    event  OnPointerWheelChanged PointerWheelChanged declared=global::BubuUI.Element field=PointerWheelChangedEvent
+    event  OnPreviewKeyDown PreviewKeyDown declared=global::BubuUI.Element field=PreviewKeyDownEvent
+    event  OnPreviewPointerPressed PreviewPointerPressed declared=global::BubuUI.Element field=PreviewPointerPressedEvent
+    event  OnTextComposition TextComposition declared=global::BubuUI.Element field=TextCompositionEvent
+    event  OnTextInput TextInput declared=global::BubuUI.Element field=TextInputEvent
     param  Classes global::System.Collections.Generic.IReadOnlyList<global::System.String> delegate=False
     param  IsEnabled global::System.Boolean delegate=False
 

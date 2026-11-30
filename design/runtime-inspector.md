@@ -28,3 +28,7 @@ MainWindow = window;
 当前版本不提供 C# 断点、表达式执行、网络面板或性能时间线；C# 断点仍使用 IDE 调试器。选取沿用应用的命中测试和模态输入边界，不支持跨原生弹出窗口选取。桌面平台已映射 F12；移动端不自动启用。未调用 Attach 的应用不会拦截 F12 或创建调试窗口。
 
 三个视图控件也可单独复用：`ElementTreeView.RootElement` 指定检查的树，`Reveal(element)` 展开选中路径；`PropertyGrid.SetEntries(...)` 接收显式读写回调和可选 Choices（自动显示下拉框）；`BoxModelView.Target` 指定要展示盒模型的元素。它们不接管被检查元素的所有权。
+
+## 模板目录变更记录
+
+2026-12-01：同步检查器引入的公开模板表面。新增 `BoxModelView`、`ElementTreeView`、`PropertyGrid` 三个标签，包含继承的属性和事件，以及 `Target`、`RootElement`、`SelectedElementChanged` 等公开参数。内置目录从 48 个标签 / 1335 个属性项 / 693 个事件项更新为 51 / 1412 / 736，附加属性仍为 7 项；已有标签表面不变。`CatalogScannerTests` 的标签清单与 `BuiltInSurface.golden.txt` 同步更新，保留对后续 API 变更的快照检查。
