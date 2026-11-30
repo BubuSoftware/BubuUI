@@ -53,6 +53,8 @@ if (-not $SkipTests) {
         if ($LASTEXITCODE -ne 0) { throw "extension assertions failed ($LASTEXITCODE)" }
         node test/template-colors.test.js
         if ($LASTEXITCODE -ne 0) { throw "template palette assertions failed ($LASTEXITCODE)" }
+        node test/file-templates.test.js
+        if ($LASTEXITCODE -ne 0) { throw "file template assertions failed ($LASTEXITCODE)" }
     }
     finally { Pop-Location }
 

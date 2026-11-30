@@ -89,6 +89,7 @@ val syncTextMateBundle by tasks.registering(Sync::class) {
 }
 
 tasks.named<ProcessResources>("processResources") {
+    from(vscodeDir.dir("templates")) { into("fileTemplates/bubuui") }
     from(syncTextMateBundle) { into("textmate") }
     dependsOn(syncTextMateBundle)
 }

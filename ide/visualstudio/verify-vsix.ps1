@@ -36,6 +36,31 @@ try {
         $source = Get-Content -LiteralPath (Join-Path $PSScriptRoot "..\vscode\syntaxes\$name.tmLanguage.json") -Raw -Encoding UTF8
         if ($packagedGrammar -cne $source) { throw "Packaged $name grammar differs from the shared source." }
     }
+    if (-not ($manifest.PackageManifest.Assets.Asset | Where-Object { $_.Type -eq 'Microsoft.VisualStudio.ItemTemplate' -and $_.Path -eq 'ItemTemplates' })) {
+        throw 'Missing item template registration in the VSIX manifest.'
+    }
+    $templateSource = Join-Path $PSScriptRoot '../vscode/templates'
+    $catalog = Get-Content (Join-Path $templateSource 'catalog.json') -Raw | ConvertFrom-Json
+    foreach ($template in $catalog.templates) {
+        # VSSDK expands ZIPs and generates a template catalog in the VSIX.
+        $prefix = "ItemTemplates/CSharp/BubuUI/$($template.id)/"
+        $entry = $archive.GetEntry($prefix + 'Template.vstemplate')
+        if (-not $entry) { throw "Missing item template: $($template.id)" }
+        $reader = New-Object IO.StreamReader($entry.Open())
+        try { [xml]$definition = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        $items = @($definition.VSTemplate.TemplateContent.ProjectItem)
+        if ($items.Count -ne $template.files.Count) { throw "Wrong file count in $($template.id)" }
+        foreach ($file in $template.files) {
+            $item = $items | Where-Object { $_.InnerText -eq $file.source }
+            if ($item.TargetFileName -cne ('$safeitemname$' + $file.suffix) -or $item.ReplaceParameters -ne 'true') {
+                throw "Invalid file mapping in $($template.id): $($file.source)"
+            }
+            $reader = New-Object IO.StreamReader($archive.GetEntry($prefix + $file.source).Open())
+            try { $body = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $expected = [IO.File]::ReadAllText((Join-Path $templateSource $file.source)).Replace('__NAMESPACE__', '$rootnamespace$').Replace('__NAME__', '$safeitemname$')
+            if ($body -cne $expected) { throw "Stale item template: $($template.id)/$($file.source)" }
+        }
+    }
     $themeReader = New-Object IO.StreamReader($archive.GetEntry('Grammars/bubuui.tmLanguage.tmTheme').Open())
     try { $packagedTheme = $themeReader.ReadToEnd() } finally { $themeReader.Dispose() }
     $sourceTheme = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Grammars/bubuui.tmLanguage.tmTheme') -Raw -Encoding UTF8

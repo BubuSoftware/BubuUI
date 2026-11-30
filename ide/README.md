@@ -122,6 +122,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ide/visualstudio/build.ps1
 VSIX 包含语言服务器及共享高亮语法，本机需 .NET SDK 11+。
 安装、环境变量配置、日志、客户端测试和验证边界见 [Visual Studio 说明](visualstudio/README.md)。
 
+## 新建文件模板（0.2.12）
+
+三个扩展共用 `vscode/templates` 下的七类模板：窗口、页面/可复用组件、带后台代码的窗口、带后台代码的组件、控件外观模板、样式模块、控件主题模块。
+
+- **Visual Studio**：项目或目录右键 → 添加 → 新建项，搜索 `BubuUI`。使用 VS 提供的安全名称和目标命名空间。
+- **VS Code**：资源管理器目录右键 → `BubuUI: New File...`；也可从命令面板执行并选择目标目录。填写不含扩展名的类型名和命名空间。
+- **Rider**：解决方案目录右键 → Add → `BubuUI File...`；普通项目视图的 New 菜单也有此入口。选择类型后填写名称和命名空间。
+
+后台代码版本同时生成同名 `.bui` 和 `.bui.cs` partial 类。控件主题需要视觉模板，因此主题模块同时生成 `<名称>.bss` 和 `<名称>Template.bui`；默认目标是 Button，可继续修改。样式模块通过 `@styles` 或 `Apply` 显式安装；主题通过 `resource(模块名.Primary)` 使用。新建操作不覆盖已有文件。
+
+仅包含这七类模板，不包含主题资源类、应用主题类、自定义控件、绘制元素或字面量类型。模板内容由编译器测试验证，VSIX 校验同时核对七个模板包的内容和多文件映射。
+
 ## 0. 架构：一个项目系统，一份项目 Compilation
 
 design/06 §6.9 之后，目录不再是「扫 dll 元数据」，所有能力都从**同一份项目 Compilation**派生：

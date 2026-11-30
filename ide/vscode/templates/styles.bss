@@ -1,0 +1,8 @@
+@namespace __NAMESPACE__
+@class __NAME__
+@using BubuUI.Elements
+
+// Import with @styles __NAME__ in a .bui file, then use Class="primary".
+Button.primary {
+    CornerRadius: 8;
+}

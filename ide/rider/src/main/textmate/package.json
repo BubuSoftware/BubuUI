@@ -2,7 +2,7 @@
   "name": "bubuui-textmate",
   "displayName": "BubuUI TextMate bundle",
   "description": "Shared TextMate grammars for BubuUI .bui templates and .bss stylesheets (assembled from ide/vscode at build time).",
-  "version": "0.2.0",
+  "version": "0.2.12",
   "contributes": {
     "languages": [
       {

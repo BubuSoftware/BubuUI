@@ -3,7 +3,7 @@
     <id>com.bubuui</id>
     <name>BubuUI</name>
     <vendor>BubuUI</vendor>
-    <version>0.2.0</version>
+    <version>0.2.12</version>
 
     <description><![CDATA[
     BubuUI <code>.bui</code> templates and <code>.bss</code> stylesheets in Rider:
@@ -100,4 +100,11 @@
              colouring; do NOT enable both mappings at once for normal setups. -->
         <!-- <fileNamePatternMapping patterns="*.bui;*.bss" serverId="bubuui"/> -->
     </extensions>
+    <actions>
+        <action id="BubuUI.NewFile" class="com.bubuui.rider.BubuUiNewFileAction"
+                text="BubuUI File..." description="Create a BubuUI window, component, control template, styles or themes">
+            <add-to-group group-id="NewGroup" anchor="last"/>
+            <add-to-group group-id="SolutionViewAddGroup.TechnologySection" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

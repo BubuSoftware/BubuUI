@@ -2,6 +2,13 @@
 
 Language support for BubuUI `.bui` templates and `.bss` stylesheets.
 
+Create files from the Explorer folder menu **BubuUI: New File...**, or run the
+same command from the Command Palette and choose a folder. Choose a window,
+component, window/component with code-behind, control template, style module or
+control theme module. Enter the type name without an extension and the namespace.
+Code-behind templates create a matching `.bui.cs`; a control theme module also
+creates its required `Template.bui`. Existing files are never overwritten.
+
 - Diagnostics, completion, hover, definition, rename and document symbols.
 - Component `@style` blocks, inline `Style` declarations, variables and registered states.
 - Control themes, typed selectors, template boundaries, template factories and theme resources.

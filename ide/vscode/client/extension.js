@@ -1,5 +1,4 @@
-// BubuUI VS Code 壳：design/06 §6.4 —— 这个文件只做三件事：
-// 找到语言服务器、用 stdio 拉起它、把配置变化转成 server 参数。
+// BubuUI VS Code 壳：文件模板入口、语言服务器启动与配置接线。
 // 补全/诊断/悬停/大纲的逻辑一律在 server 里（Rider 用 lsp4ij 接同一个 server）。
 const fs = require('fs');
 const path = require('path');
@@ -89,6 +88,7 @@ function serverArguments(context) {
 }
 
 function activate(context) {
+  require('./file-templates').activateFileTemplates(vscode, context);
   require('./template-colors').activateTemplateColors(vscode, context);
   const serverPath = resolveServer(context);
   if (!serverPath) {

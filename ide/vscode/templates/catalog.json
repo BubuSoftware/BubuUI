@@ -1,0 +1,12 @@
+{
+  "keywords": "abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while",
+  "templates": [
+    { "id": "window", "label": "BubuUI Window", "description": "Standalone window", "defaultName": "MyWindow", "files": [{ "source": "window.bui", "suffix": ".bui" }] },
+    { "id": "component", "label": "BubuUI Component", "description": "Page or reusable component", "defaultName": "MyView", "files": [{ "source": "component.bui", "suffix": ".bui" }] },
+    { "id": "window-code", "label": "BubuUI Window with Code-behind", "description": "Window and matching partial C# class", "defaultName": "MyWindow", "files": [{ "source": "window.bui", "suffix": ".bui" }, { "source": "code-behind.cs", "suffix": ".bui.cs" }] },
+    { "id": "component-code", "label": "BubuUI Component with Code-behind", "description": "Component and matching partial C# class", "defaultName": "MyView", "files": [{ "source": "component.bui", "suffix": ".bui" }, { "source": "code-behind.cs", "suffix": ".bui.cs" }] },
+    { "id": "control-template", "label": "BubuUI Control Template", "description": "Button visual template; change @template to target another control", "defaultName": "ButtonSkin", "files": [{ "source": "control-template.bui", "suffix": ".bui" }] },
+    { "id": "styles", "label": "BubuUI Style Module", "description": "Opt-in selector rules; import with @styles", "defaultName": "AppStyles", "files": [{ "source": "styles.bss", "suffix": ".bss" }] },
+    { "id": "themes", "label": "BubuUI Control Theme Module", "description": "Button theme with a companion visual template", "defaultName": "ButtonThemes", "files": [{ "source": "themes.bss", "suffix": ".bss" }, { "source": "control-template.bui", "suffix": "Template.bui" }] }
+  ]
+}

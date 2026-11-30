@@ -2,7 +2,7 @@
   "name": "bubuui",
   "displayName": "BubuUI",
   "description": "BubuUI templates, styles and control themes: completion, diagnostics, navigation, rename and embedded C#.",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "publisher": "bubuui",
   "license": "MIT",
   "engines": {
@@ -134,10 +134,19 @@
     ],
     "commands": [
       {
+        "command": "bubuui.newFile",
+        "title": "BubuUI: New File..."
+      },
+      {
         "command": "bubuui.reloadCatalog",
         "title": "BubuUI: Reload Tag Catalog"
       }
     ],
+    "menus": {
+      "explorer/context": [
+        { "command": "bubuui.newFile", "when": "explorerResourceIsFolder", "group": "navigation@20" }
+      ]
+    },
     "configuration": {
       "title": "BubuUI",
       "properties": {
@@ -189,7 +198,7 @@
   },
   "scripts": {
     "build:server": "dotnet publish ../BubuUI.LanguageServer -c Release -o server",
-    "test": "node test/tokenize.test.js && node test/extension.test.js && node test/template-colors.test.js",
+    "test": "node test/tokenize.test.js && node test/extension.test.js && node test/template-colors.test.js && node test/file-templates.test.js",
     "test:grammar": "node test/tokenize.test.js",
     "test:shell": "node test/extension.test.js",
     "package": "vsce package"

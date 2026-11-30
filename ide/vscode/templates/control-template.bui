@@ -1,0 +1,10 @@
+@namespace __NAMESPACE__
+@using BubuUI.Elements
+@template Button
+
+<Border Background={Owner.Background} CornerRadius={Owner.CornerRadius}>
+    <ContentPresenter Part="PART_ContentPresenter"
+                      Content={Owner.Content}
+                      Label={Owner.Label}
+                      Foreground={Owner.Foreground} />
+</Border>

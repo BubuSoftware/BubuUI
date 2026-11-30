@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <RootNamespace>BubuUI.VisualStudio</RootNamespace>
     <AssemblyName>BubuUI.VisualStudio</AssemblyName>
-    <Version>0.2.11</Version>
+    <Version>0.2.12</Version>
     <ImplicitUsings>disable</ImplicitUsings>
     <GeneratePkgDefFile>false</GeneratePkgDefFile>
     <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
@@ -42,6 +42,12 @@
     <Content Include="..\vscode\bss-language-configuration.json" Link="Grammars\bss-language-configuration.json" IncludeInVSIX="true" />
   </ItemGroup>
   <!-- Evaluate after publish, including when MSBuild was already running during publish. -->
+  <Target Name="BuildBubuUiItemTemplates" BeforeTargets="GetVsixSourceItems">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build-item-templates.ps1&quot; -OutputDirectory &quot;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)BubuUIItemTemplates&quot;" />
+    <ItemGroup>
+      <Content Include="$(IntermediateOutputPath)BubuUIItemTemplates\*.zip" Link="ItemTemplates\CSharp\BubuUI\%(Filename)%(Extension)" IncludeInVSIX="true" />
+    </ItemGroup>
+  </Target>
   <Target Name="IncludeBubuUiServer" BeforeTargets="GetVsixSourceItems">
     <Error Condition="!Exists('server\BubuUI.LanguageServer.dll')" Text="Bundled language server missing. Run ide\visualstudio\build.ps1 first." />
     <!-- VS locates each theme beside its grammar. Both languages share one source. -->

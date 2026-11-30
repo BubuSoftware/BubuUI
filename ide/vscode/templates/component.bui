@@ -1,0 +1,6 @@
+@namespace __NAMESPACE__
+@using BubuUI.Elements
+
+<StackPanel Gap="8">
+    <TextBlock>__NAME__</TextBlock>
+</StackPanel>

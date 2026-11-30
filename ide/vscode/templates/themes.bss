@@ -1,0 +1,11 @@
+@namespace __NAMESPACE__
+@class __NAME__
+@using BubuUI.Elements
+
+// Reference with Style="Theme: resource(__NAME__.Primary);".
+@theme Primary for Button {
+    Template: template(__NAME__Template);
+    CornerRadius: 8;
+    HorizontalPadding: 12;
+    VerticalPadding: 6;
+}
