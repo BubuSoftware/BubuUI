@@ -17,6 +17,7 @@ public enum Key
     Delete = 46,
     Home = 36, End = 35, PageUp = 33, PageDown = 34,
     F2 = 113,
+    F12 = 123,
     A = 65, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
 }
 

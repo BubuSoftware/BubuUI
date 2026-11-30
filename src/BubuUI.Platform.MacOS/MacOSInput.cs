@@ -10,6 +10,7 @@ internal static class MacOSInput
         8 => BubuUI.Key.Backspace, 9 => BubuUI.Key.Tab, 13 or 0x40000058 => BubuUI.Key.Enter,
         27 => BubuUI.Key.Escape, 32 => BubuUI.Key.Space, 127 => BubuUI.Key.Delete,
         0x4000003b => BubuUI.Key.F2,
+        0x40000045 => BubuUI.Key.F12,
         0x4000004a => BubuUI.Key.Home, 0x4000004b => BubuUI.Key.PageUp,
         0x4000004d => BubuUI.Key.End, 0x4000004e => BubuUI.Key.PageDown,
         0x4000004f => BubuUI.Key.Right, 0x40000050 => BubuUI.Key.Left,

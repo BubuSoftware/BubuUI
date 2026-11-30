@@ -193,6 +193,9 @@ public sealed class ElementPainter
             }
         }
 
+        var inspection = popupBounds is null ? BoxModelHighlight.Resolve(root, size) : null;
+        tracker?.VisitInspection(inspection);
+        inspection?.Paint(list);
         if (clipSurface) list.Add(new PopClip());
         if (scaled) list.Add(new PopTransform());
 

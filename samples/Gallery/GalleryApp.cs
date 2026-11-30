@@ -35,6 +35,10 @@ public sealed class GalleryApp : Application
         window.AlwaysRender = options.AlwaysRender;
         window.MaxTicks = options.Frames;
 
+#if DEBUG
+        RuntimeInspector.Attach(window, this);
+#endif
+
         MainWindow = window;
     }
 }

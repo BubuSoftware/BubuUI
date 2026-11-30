@@ -14,6 +14,21 @@ public class TreeViewItem : StackPanel
     public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
     public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
     public object? Item { get; set; }
+    private Func<IEnumerable<TreeViewItem>>? _childrenFactory;
+    /// <summary>Loads child nodes on first expansion. Set again to provide a new lazy branch.</summary>
+    [UiIgnore] public Func<IEnumerable<TreeViewItem>>? ChildrenFactory
+    {
+        get => _childrenFactory;
+        set { _childrenFactory = value; if (IsExpanded) EnsureChildren(); InvalidateRender(); }
+    }
+    public bool HasChildren => Children.Count > 0 || _childrenFactory is not null;
+    private void EnsureChildren()
+    {
+        if (_childrenFactory is not { } factory) return;
+        var children = factory().ToArray();
+        _childrenFactory = null;
+        foreach (var child in children) Children.Add(child);
+    }
     public override bool IsFocusable => true;
     public static readonly StyledProperty<double> HeaderHeightProperty = StyledProperty<double>.Register<TreeViewItem>(nameof(HeaderHeight), 0, new() { Invalidate = InvalidateKind.Measure });
     public static readonly StyledProperty<double> IndentProperty = StyledProperty<double>.Register<TreeViewItem>(nameof(Indent), 0, new() { Invalidate = InvalidateKind.Measure });
@@ -23,17 +38,17 @@ public class TreeViewItem : StackPanel
     public double HeaderPadding { get => GetValue(HeaderPaddingProperty); set => SetValue(HeaderPaddingProperty, Math.Max(0, value)); }
     public TreeViewItem()
     {
-        PropertyChanged += (_, p) => { if (p == IsExpandedProperty) { UpdateChildren(); InvalidateRender(); RaiseEvent(new(ExpandedChangedEvent)); } };
+        PropertyChanged += (_, p) => { if (p == IsExpandedProperty) { if (IsExpanded) EnsureChildren(); UpdateChildren(); InvalidateRender(); RaiseEvent(new(ExpandedChangedEvent)); } };
         AddHandler(PointerPressedEvent, e =>
         {
             if (e is not PointerEventArgs p || !IsOwnHeaderSource(e.Source) || PointFromRoot(p.Position).Y < Padding || PointFromRoot(p.Position).Y >= Padding + HeaderHeight) return;
-            if (PointFromRoot(p.Position).X < Padding + Indent && Children.Count > 0) IsExpanded = !IsExpanded;
+            if (PointFromRoot(p.Position).X < Padding + Indent && HasChildren) IsExpanded = !IsExpanded;
             FindTree()?.Select(this); e.Handled = true;
         });
         AddHandler(KeyDownEvent, e =>
         {
             if (e is not KeyEventArgs k || !ReferenceEquals(e.Source, this)) return;
-            if (k.Key == Key.Right) { if (!IsExpanded && Children.Count > 0) IsExpanded = true; else if (Children.OfType<TreeViewItem>().FirstOrDefault() is { } first) { FindTree()?.Select(first); first.RequestFocus(); } }
+            if (k.Key == Key.Right) { if (!IsExpanded && HasChildren) IsExpanded = true; else if (Children.OfType<TreeViewItem>().FirstOrDefault() is { } first) { FindTree()?.Select(first); first.RequestFocus(); } }
             else if (k.Key == Key.Left) { if (IsExpanded) IsExpanded = false; else if (FindParentItem() is { } parent) { FindTree()?.Select(parent); parent.RequestFocus(); } }
             else if (k.Key is Key.Space or Key.Enter) FindTree()?.Select(this);
             else return;

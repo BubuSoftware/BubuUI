@@ -821,6 +821,7 @@ public sealed partial class Win32Window : IDisposable
         0x23 => Key.End,
         0x24 => Key.Home,
         0x71 => Key.F2,
+        0x7B => Key.F12,
         >= 0x41 and <= 0x5A => (Key)virtualKey,
         _ => Key.None,
     };

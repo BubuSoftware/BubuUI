@@ -115,6 +115,15 @@ internal sealed class DamageTracker
     private Size _lastSurface;
     private double _lastScale;
     private bool _hasFrame;
+    private BoxModelHighlight? _inspection;
+
+    internal void VisitInspection(BoxModelHighlight? inspection)
+    {
+        if (_inspection == inspection) return;
+        if (_inspection is { } previous) AddClamped(previous.Bounds);
+        if (inspection is { } current) AddClamped(current.Bounds);
+        _inspection = inspection;
+    }
 
     public FrameDamage Begin(Size surface, double scale)
     {
@@ -176,6 +185,7 @@ internal sealed class DamageTracker
     public void Reset()
     {
         _hasFrame = false;
+        _inspection = null;
         _previous.Clear();
     }
 

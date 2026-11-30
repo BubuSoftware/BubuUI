@@ -2,6 +2,8 @@
 
 文件后缀统一为 `.bui`（界面、组件和控件模板）与 `.bss`（样式、主题和资源声明）。同名 C# 代码文件继续使用 `.cs`。
 
+桌面 Gallery 的 Debug 模式支持 **F12 独立调试窗口**：查看控件树、点击选取元素、检查布局并临时修改属性。接入方式和限制见 [运行时检查器](./design/runtime-inspector.md)。
+
 开发时修改 `.bui` / C# 的使用方式与限制见 [热重载](./design/hot-reload.md)。
 
 生成 VS Code、Visual Studio、Rider 插件安装包：在 GitHub Actions 中运行 **Package IDE plugins**，

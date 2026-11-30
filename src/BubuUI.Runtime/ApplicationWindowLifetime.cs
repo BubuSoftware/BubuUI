@@ -58,6 +58,12 @@ public abstract partial class Application
         if (failures is not null) throw new AggregateException("Application shutdown failed.", failures);
     }
 
+    internal void RequestWindowClose(Window window)
+    {
+        AssertWindowThread();
+        _windows.FirstOrDefault(session => ReferenceEquals(session.Window, window) && session.IsOpen)?.Close();
+    }
+
     internal ApplicationWindowSession AttachWindow(Window window, IWindowHost host,
         Action close, IClipboard clipboard, bool modal)
     {

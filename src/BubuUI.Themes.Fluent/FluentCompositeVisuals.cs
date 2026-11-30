@@ -108,7 +108,7 @@ public class FluentTreeViewItemVisual : FluentVisual<TreeViewItem>
         c.FillRectangle(new(Owner.Padding, Owner.Padding, Math.Max(0, FinalRect.Width - Owner.Padding * 2), Owner.HeaderHeight), FluentCompositeDrawing.Background(Owner, Palette), FluentCompositeDrawing.CornerRadius(Owner));
         var fg = Owner.IsSelected ? ColorOf(!Owner.IsEffectiveEnabled ? Palette.DisabledForeground : Palette.SelectionForeground) : FluentCompositeDrawing.Foreground(Owner, Palette);
         if (Owner.IsSelected) c.FillRectangle(new(Owner.Padding + 3, Owner.Padding + 6, 3, Math.Max(0, Owner.HeaderHeight - 12)), FluentCompositeDrawing.Accent(Owner, Palette), 1.5);
-        if (Owner.Children.Count > 0) FluentCompositeDrawing.Chevron(c, new(Owner.Padding + Owner.Indent / 2, Owner.Padding + Owner.HeaderHeight / 2), fg, right: !Owner.IsExpanded);
+        if (Owner.HasChildren) FluentCompositeDrawing.Chevron(c, new(Owner.Padding + Owner.Indent / 2, Owner.Padding + Owner.HeaderHeight / 2), fg, right: !Owner.IsExpanded);
         c.Text(Owner.Header, new(Owner.Padding + Math.Max(0, Owner.HeaderPadding - 4), Owner.Padding + 4), Owner.GetValue(TextBlock.FontSizeProperty), fg);
     }
 }

@@ -54,8 +54,14 @@ public class Window : UiObject
     public Element? Content
     {
         get => SingleContent;
-        set => SingleContent = value;
+        set
+        {
+            SingleContent = value;
+            Inspector?.Rebind();
+        }
     }
+
+    internal RuntimeInspector? Inspector { get; set; }
 
     internal IWindowLiveUpdater? LiveUpdater { get; set; }
 
@@ -80,6 +86,7 @@ public class Window : UiObject
 
     protected override void OnDispose()
     {
+        Inspector?.Dispose();
         LiveUpdater = null;
         base.OnDispose();
     }

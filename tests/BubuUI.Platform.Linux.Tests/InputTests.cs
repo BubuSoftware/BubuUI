@@ -15,6 +15,7 @@ public class InputTests
     [InlineData(0x40000050u, Key.Left)]
     [InlineData(0x4000004fu, Key.Right)]
     [InlineData(0x4000003bu, Key.F2)]
+    [InlineData(0x40000045u, Key.F12)]
     [InlineData(0x40000058u, Key.Enter)]
     [InlineData(0x400000e1u, Key.None)]
     public void SdlKeycodesUseTheRuntimeKeyModel(uint code, Key expected)
