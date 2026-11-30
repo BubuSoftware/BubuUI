@@ -12,14 +12,16 @@ foreach ($project in @('BubuUI.Rendering', 'BubuUI.Compiler.Generator')) {
 Copy-Item (Join-Path $repo 'src/BubuUI.Rendering/bin/Debug/net11.0/*.dll') (Join-Path $work 'lib')
 Copy-Item (Join-Path $repo 'src/BubuUI.Compiler.Generator/bin/Debug/netstandard2.0/BubuUI.Compiler.Generator.dll') (Join-Path $work 'lib')
 function Write-Source($name, $text) { [IO.File]::WriteAllText((Join-Path $work $name), $text) }
+# Exercise the shipped targets independently of the repository's watch/build wiring.
+Write-Source 'Directory.Build.targets' '<Project />'
 Write-Source 'Smoke.csproj' @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType><DefaultItemExcludes>`$(DefaultItemExcludes);state.*;stop;watch*.log</DefaultItemExcludes></PropertyGroup>
   <ItemGroup>
     <Reference Include="lib/*.dll" />
     <Analyzer Include="lib/BubuUI.Compiler.Generator.dll" />
-    <AdditionalFiles Include="*.bui;*.bss" />
   </ItemGroup>
+  <Import Project="$repo/src/BubuUI.Compiler.Generator/build/BubuUI.Compiler.Generator.targets" />
 </Project>
 "@
 Write-Source 'Program.cs' @'
@@ -70,6 +72,14 @@ Border.mark { Width: 40; }
 '@
 Write-Source 'Page.bui' $page
 Write-Source 'styles.bss' $bss
+$inputs = (dotnet msbuild (Join-Path $work 'Smoke.csproj') -getItem:UpToDateCheckInput,AdditionalFiles | Out-String | ConvertFrom-Json).Items
+if ($LASTEXITCODE -ne 0) { throw 'Could not evaluate template build inputs' }
+foreach ($name in @('Page.bui', 'Skin.bui', 'styles.bss')) {
+    $expected = Join-Path $work $name
+    if ($expected -notin $inputs.UpToDateCheckInput.FullPath -or $expected -notin $inputs.AdditionalFiles.FullPath) {
+        throw "Missing compiler or IDE build input: $name"
+    }
+}
 $watch = $null
 function Wait-State([scriptblock]$predicate, [string]$label) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
@@ -95,6 +105,15 @@ try {
     $null = Wait-State { param($s) $s.identity -eq $identity -and $s.width -eq '130' -and $s.count -eq 17 } 'add local style'
     Write-Source 'Page.bui' ($page.Replace('@styles SmokeStyles', ''))
     $null = Wait-State { param($s) $s.identity -eq $identity -and $s.width -eq 'NaN' -and $s.count -eq 17 } 'remove import and local style'
+    # A fresh process must compile edits made after Hot Reload, without Clean.
+    $watch.Kill($true)
+    if (!$watch.WaitForExit(5000)) { throw 'Could not stop the watch session' }
+    Write-Source 'Page.bui' ($page.Replace('Count = 17', 'Count = 23'))
+    Write-Source 'styles.bss' ($bss.Replace('Width: 40', 'Width: 170').Replace('CornerRadius: 5', 'CornerRadius: 19'))
+    dotnet build (Join-Path $work 'Smoke.csproj') --nologo -v quiet
+    if ($LASTEXITCODE -ne 0) { throw 'Build after Hot Reload failed' }
+    $watch = Start-Process dotnet -ArgumentList @((Join-Path $work 'bin/Debug/net11.0/Smoke.dll')) -WorkingDirectory $work -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $work 'restart.log') -RedirectStandardError (Join-Path $work 'restart-error.log')
+    $null = Wait-State { param($s) $s.identity -ne $identity -and $s.width -eq '170' -and $s.radius -eq 19 -and $s.count -eq 23 } 'fresh build after Hot Reload without Clean'
     Write-Host "Style hot reload verified. Artifacts: $work"
 } finally {
     Write-Source 'stop' ''

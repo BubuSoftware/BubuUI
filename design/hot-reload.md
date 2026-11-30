@@ -12,12 +12,13 @@ dotnet watch --project samples/Gallery.Desktop/Gallery.Desktop.csproj
 
 使用 Debug 配置与支持 Hot Reload 的 .NET 运行时。也可在支持 .NET Hot Reload 的 IDE 中应用代码更改。当前仓库由 `global.json` 指定 SDK。
 
-仓库的 `Directory.Build.targets` 将 `AdditionalFiles` 加入监视列表。仓库外的应用项目需要自行包含模板并配置监视：
+生成器 NuGet 包自动将 `.bui/.bss` 加入 `AdditionalFiles`、IDE 构建输入和 `dotnet watch` 监视列表。仓库内的项目引用由 `Directory.Build.targets` 补齐后两项。手动引用生成器 DLL 时，需要自行配置：
 
 ```xml
 <ItemGroup>
   <AdditionalFiles Include="**/*.bui;**/*.bss" />
   <Watch Include="@(AdditionalFiles->'%(FullPath)')" />
+  <UpToDateCheckInput Include="@(AdditionalFiles->'%(FullPath)')" />
 </ItemGroup>
 ```
 
@@ -28,6 +29,8 @@ dotnet watch --project samples/Gallery.Desktop/Gallery.Desktop.csproj
 插件同时接入 Rider 的两层原生热更新检测：`dotNetHotReloadFileTypeProvider` 让 `.bui` 修改显示 **Apply changes** 入口，`rider.writingAccessProvider` 的 `RiderEncWritingAccessProvider` 实现让实际 EnC 会话记录该文件的变化。仅注册前者会出现按钮，却在点击后立即返回 `NoChanges`，不会进入增量编译。开启 Rider 的 Hot Reload 并启动支持热更新的 Run/Debug 会话后，通过原生入口应用修改；启用保存时自动应用时，也使用 Rider 的原生流程。
 
 安装此版本插件后请重启 Rider，再启动新的会话：Rider 会缓存支持热更新的文件类型列表。文件须被识别为 BubuUI，并作为项目的 `AdditionalFiles` 参与源生成；手动将 `.bui` 关联到其他文件类型会绕过此注册。
+
+热更文件注册与重启前的构建检查是两条独立链路。生成器包通过 `UpToDateCheckInput` 声明模板和样式输入，避免 Rider/ReSharper Build 在停止程序、继续修改模板后跳过整个项目，导致再次启动仍显示旧内容。使用旧版生成器包的项目可在 `.csproj` 中显式添加 `<UpToDateCheckInput Include="**/*.bui;**/*.bss" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />`（放在 `ItemGroup` 内），重新加载项目后生效。无需每次清理项目。
 
 `RiderEncWritingAccessProvider` 在最低 SDK Rider 2024.2 中已存在，直接使用该接口。新版按钮的 `com.intellij.dotNetHotReloadFileTypeProvider` 扩展点已在本机 Rider 2026.2.4 中确认；较老的 Rider（如 2024.2）没有该扩展点，插件会跳过按钮适配，保留 EnC 文件注册和语言服务。0.2.11 同时将 `.bui` 和 `.bss` 注册到两层热更新检测。
 

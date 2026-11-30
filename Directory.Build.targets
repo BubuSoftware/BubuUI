@@ -23,5 +23,8 @@
     <!-- Absolute paths keep referenced UI libraries relative to their own
          project, rather than the Desktop/Android entry project's directory. -->
     <Watch Include="@(AdditionalFiles->'%(FullPath)')" />
+    <!-- Rider/ReSharper Build checks these before invoking MSBuild. Hot Reload's
+         file-type registration alone does not invalidate a subsequent build. -->
+    <UpToDateCheckInput Include="@(AdditionalFiles->WithMetadataValue('Extension', '.bui')->'%(FullPath)');@(AdditionalFiles->WithMetadataValue('Extension', '.bss')->'%(FullPath)')" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,9 @@
 <Project>
   <ItemGroup>
     <AdditionalFiles Include="**/*.bui;**/*.bss" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);@(AdditionalFiles)" />
+    <!-- AdditionalFiles feeds Roslyn; IDE build skipping and dotnet watch use
+         separate input lists. Declare these at evaluation time for Rider/VS. -->
+    <UpToDateCheckInput Include="@(AdditionalFiles->WithMetadataValue('Extension', '.bui')->'%(FullPath)');@(AdditionalFiles->WithMetadataValue('Extension', '.bss')->'%(FullPath)')" />
+    <Watch Include="@(AdditionalFiles->WithMetadataValue('Extension', '.bui')->'%(FullPath)');@(AdditionalFiles->WithMetadataValue('Extension', '.bss')->'%(FullPath)')" />
   </ItemGroup>
 </Project>
