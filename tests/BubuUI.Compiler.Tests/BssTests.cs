@@ -12,7 +12,8 @@ public class BssTests
         public override string Path => path;
         public override SourceText GetText(CancellationToken cancellationToken = default) => SourceText.From(text);
     }
-    internal static (GeneratorRunResult Result, Compilation Output, string Code) Compile(string style = "", string ui = "", string source = "")
+    internal static (GeneratorRunResult Result, Compilation Output, string Code) Compile(string style = "", string ui = "", string source = "",
+        CSharpParseOptions? parseOptions = null)
     {
         if (ui.Length > 0 && !ui.Contains("@namespace")) ui = "@namespace Example\n" + ui;
         var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -20,11 +21,11 @@ public class BssTests
         refs.Add(MetadataReference.CreateFromFile(typeof(Element).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(typeof(Rendering.StyleRegistry).Assembly.Location));
         var compilation = CSharpCompilation.Create("StyleProbe" + Guid.NewGuid().ToString("N"),
-            string.IsNullOrEmpty(source) ? [] : [CSharpSyntaxTree.ParseText(source)], refs, new(OutputKind.DynamicallyLinkedLibrary));
+            string.IsNullOrEmpty(source) && parseOptions is null ? [] : [CSharpSyntaxTree.ParseText(source, parseOptions)], refs, new(OutputKind.DynamicallyLinkedLibrary));
         var files = new List<AdditionalText>();
         if (style.Length > 0) files.Add(new Input("app.bss", "@class TestStyles\n" + style));
         if (ui.Length > 0) files.Add(new Input("Probe.bui", ui));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create([new TemplateGenerator().AsSourceGenerator()], files);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new TemplateGenerator().AsSourceGenerator()], files, parseOptions: parseOptions);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
         var result = Assert.Single(driver.GetRunResult().Results);
         Assert.Null(result.Exception);

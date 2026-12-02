@@ -424,7 +424,7 @@ public abstract partial class Element : UiObject
             return ObservePropertyValue(property, themeTyped.Resolve(this));
         if (property.Inherits && _parent is not null)
             return ObservePropertyValue(property, _parent.GetValue(property));
-        return ObservePropertyValue(property, property.Normalize(this, property.Styleable && ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.DefaultValue));
+        return ObservePropertyValue(property, property.Normalize(this, property.Styleable && ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.GetDefaultValue(this)));
     }
 
     /// <summary>Install a typed, theme-sensitive value in the current local/template/skin scope.</summary>

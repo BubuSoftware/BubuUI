@@ -291,11 +291,16 @@ public sealed class DocumentAnalysis
     /// <summary>统一双向映射服务（编辑类功能唯一入口）；无生成文档时 null。</summary>
     public DocumentMappingService? Mappings => GeneratedDocument?.Mappings;
 
+    private DocumentMappingService? _memberMappings;
+    internal DocumentMappingService MemberMappings => _memberMappings ??= _memberTree is null || Ast is null
+        ? DocumentMappingService.Empty
+        : GeneratedDocument is { } generated && ReferenceEquals(generated.Tree, _memberTree)
+            ? generated.Mappings
+            : DocumentMappingService.ForCodeBlocks(_memberTree, Text, Ast.Nodes.OfType<UiCodeBlock>());
+
     /// <summary>
-    /// <c>@code</code> 合成树里的 span → .bui 文档偏移。块体在树文本里逐字透传（K21），
-    /// <see cref="string.IndexOf(string, StringComparison)"/> 定位所在块后按偏移差回映——
-    /// 与重命名的引用回映（RenameProvider）同一公式。span 不落在任何块体内返回 false。
-    /// 跳转定义用它把 @code 成员声明落到 .bui 的真实文本上（而不是"合成树没有可去文件"）。
+    /// Maps authored @code spans back to .bui, including blocks split by initializer lowering.
+    /// Generated-only members have no mapping and are never offered as source edits.
     /// </summary>
     public bool TryMapMemberSpanToUi(TextSpan span, out TextSpan uiSpan)
     {
@@ -305,16 +310,7 @@ public sealed class DocumentAnalysis
         // 映射表就是这棵树的权威坐标；映不回即 false，不再退回 IndexOf 猜。
         if (GeneratedDocument is { } generated && ReferenceEquals(generated.Tree, _memberTree))
             return generated.Mappings.TryMapToOriginal(span, out uiSpan);
-        var treeText = _memberTree.ToString();
-        foreach (var block in Ast.Nodes.OfType<UiCodeBlock>())
-        {
-            var bodyStart = treeText.IndexOf(block.Code, StringComparison.Ordinal);
-            if (bodyStart < 0) continue;
-            if (span.Start < bodyStart || span.Start + span.Length > bodyStart + block.Code.Length) continue;
-            uiSpan = new TextSpan(block.CodeSpan.Start + (span.Start - bodyStart), span.Length);
-            return true;
-        }
-        return false;
+        return MemberMappings.TryMapToOriginal(span, out uiSpan);
     }
 
     private ExpressionProbe? BuildProbe()

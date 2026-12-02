@@ -136,18 +136,7 @@ public static class DefinitionProvider
         if (block is null) return null;
 
         // design/18 §5.2：项目模式走统一映射（发射时记录）；符号视图按块体原文定位。
-        int bodyStart;
-        if (analysis.GeneratedDocument is { } generated && ReferenceEquals(generated.Tree, memberTree))
-        {
-            if (!generated.Mappings.TryMapToGenerated(block.CodeSpan, out var mapped)) return null;
-            bodyStart = mapped.Start;
-        }
-        else
-        {
-            bodyStart = memberTree.ToString().IndexOf(block.Code, StringComparison.Ordinal);
-            if (bodyStart < 0) return null;
-        }
-        var treeOffset = bodyStart + (offset - block.CodeSpan.Start);
+        if (!analysis.MemberMappings.TryMapPositionToGenerated(offset, out var treeOffset)) return null;
 
         // 项目模式下 @code 生成树已在项目 Compilation 里（L3），重复 AddSyntaxTrees 会让
         // partial 类成员翻倍；独立文档同样已将成员树放进统一编译，不再重复添加。
@@ -745,6 +734,7 @@ public static class DefinitionProvider
     /// </summary>
     internal static UiDefinition? SymbolDefinition(DocumentAnalysis analysis, ISymbol symbol)
     {
+        if (symbol is IPropertySymbol { PartialDefinitionPart: { } definition }) symbol = definition;
         var source = symbol.Locations.FirstOrDefault(static l => l.IsInSource);
         if (source is not null)
             return FromLocation(analysis, source, symbol.Name)

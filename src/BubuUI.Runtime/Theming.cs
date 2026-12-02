@@ -18,5 +18,6 @@ public interface IHostThemeSource : IHostTheme
 public interface IElementThemeDefaults
 {
     bool IsLight => true;
+    /// <summary>Return the theme override, or property.GetDefaultValue(element) to preserve instance defaults.</summary>
     T GetDefault<T>(Element element, UiProperty<T> property);
 }

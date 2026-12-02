@@ -70,6 +70,16 @@ public static class UiPropertyDeclarations
             for (var b = type.BaseType; b is not null && error is null; b = b.BaseType)
                 if (b.GetMembers(property.Name + "Property").Length != 0 || b.GetMembers(property.Name).OfType<IPropertySymbol>().Any(p => p.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attributeType)))) error = "A UiProperty cannot hide an inherited framework property.";
             var values = attribute.NamedArguments.ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);
+            var instanceDefault = type.GetMembers(UiPropertyInitializers.FieldName(property.Name))
+                .OfType<IFieldSymbol>().FirstOrDefault(UiPropertyInitializers.IsDefaultField);
+            if (instanceDefault is not null && values.ContainsKey("DefaultValue"))
+                error ??= "A .bui property initializer cannot be combined with DefaultValue.";
+            if (instanceDefault is not null && property.Type.IsReferenceType && property.NullableAnnotation == NullableAnnotation.NotAnnotated)
+            {
+                var declaration = (VariableDeclaratorSyntax)instanceDefault.DeclaringSyntaxReferences[0].GetSyntax();
+                var constant = compilation.GetSemanticModel(declaration.SyntaxTree).GetConstantValue(declaration.Initializer!.Value);
+                if (constant.HasValue && constant.Value is null) error ??= "Null is not a valid default for this property.";
+            }
             bool Flag(string name) => values.TryGetValue(name, out var v) && v.Value is true;
             var styleable = Flag("Styleable");
             var effects = values.TryGetValue("Effects", out var effect) && effect.Value is int bits ? bits : 0;
@@ -96,7 +106,8 @@ public static class UiPropertyDeclarations
                     defaultExpression = literal;
                 }
             }
-            else if (property.Type.IsReferenceType && property.NullableAnnotation == NullableAnnotation.NotAnnotated) error ??= "Non-nullable reference properties require an explicit non-null DefaultValue.";
+            else if (instanceDefault is null && property.Type.IsReferenceType && property.NullableAnnotation == NullableAnnotation.NotAnnotated) error ??= "Non-nullable reference properties require an explicit non-null DefaultValue or a .bui property initializer.";
+            if (instanceDefault is not null) defaultExpression = "default!";
             var callbacks = new Dictionary<string, string>();
             foreach (var name in new[] { "Coerce", "Validate" })
             {
@@ -125,6 +136,10 @@ public static class UiPropertyDeclarations
             text.Append("public static readonly global::BubuUI.UiProperty<").Append(typeName).Append("> @").Append(property.Name).Append("Property = global::BubuUI.UiProperty<").Append(typeName).Append(">.Register<").Append(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append(">(").Append(SymbolDisplay.FormatLiteral(property.Name, true)).Append(", ").Append(defaultExpression).Append(", new global::BubuUI.UiPropertyOptions<").Append(typeName).AppendLine("> {");
             text.Append("Styleable = ").Append(styleable ? "true" : "false").Append(", Effects = (global::BubuUI.PropertyEffects)").Append(effects).Append(", Inherits = ").Append(Flag("Inherits") ? "true" : "false").Append(", Animatable = ").Append(Flag("Animatable") ? "true" : "false");
             foreach (var cb in callbacks) text.Append(", ").Append(cb.Key).Append(" = ").Append(cb.Value);
+            if (instanceDefault is not null)
+                text.Append(", DefaultValueProvider = static owner => ((")
+                    .Append(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append(")owner).")
+                    .Append(instanceDefault.Name);
             text.AppendLine(" });");
             text.Append("public partial ").Append(typeName).Append(" @").Append(property.Name).Append(" { get => GetValue(@").Append(property.Name).Append("Property); set => SetValue(@").Append(property.Name).AppendLine("Property, value); }");
             foreach (var c in containers) text.AppendLine("}");

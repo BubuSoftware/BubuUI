@@ -42,6 +42,28 @@ public class CodeBlockCompletionTests
         }
         """;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PropertyInitializerAndFollowingCodeKeepCompletionAndExactMappings(bool inInitializer)
+    {
+        var fixture = Create("rea|");
+        var marked = "@namespace Gallery\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code {\n" +
+            "private const string Seed = \"hello\";\n" +
+            "[UiProperty] public string Caption { get; set; } = " + (inInitializer ? "See|" : "Seed") + ";\n" +
+            "private string Read() => " + (inInitializer ? "Caption" : "Cap|") + ";\n}";
+        var offset = marked.IndexOf('|');
+        var document = marked.Remove(offset, 1);
+        fixture.Service.ApplyBuffer(fixture.Uri, document);
+        fixture.Service.Documents.Change(fixture.Uri, document, 2);
+        var generated = Assert.IsType<GeneratedDocument>(fixture.Service.GeneratedDocumentFor(fixture.Uri));
+        Assert.True(generated.Mappings.TryMapPositionToGenerated(offset, out var generatedOffset));
+        Assert.True(generated.Mappings.TryMapToOriginal(new BubuUI.Compiler.TextSpan(generatedOffset, 0), out var original));
+        Assert.Equal(offset, original.Start);
+        var list = await fixture.Service.CompleteAsync(fixture.Uri, offset, triggerCharacter: document[offset - 1]);
+        Assert.Contains(list.Items, i => i.Label == (inInitializer ? "Seed" : "Caption"));
+    }
+
     // 求值只做一次（MSBuild 全仓库扫描）；缓冲区按用例覆写，xUnit 同类内串行，互不串扰。
     private static readonly Lazy<ProjectWorkspace> SharedProjects = new(() =>
         new ProjectWorkspace(new CatalogOptions { ProbeRoot = FindRepositoryRoot() }));

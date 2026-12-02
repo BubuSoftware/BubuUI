@@ -29,6 +29,8 @@ public sealed class UiPropertyOptions<T> : PropertyOptions
     public PropertyEffects Effects { get; init; }
     public Func<UiObject, T, T>? Coerce { get; init; }
     public Func<UiObject, T, bool>? Validate { get; init; }
+    /// <summary>Reads an owner's stable instance default. Called on fallback reads; must not allocate a new value per read.</summary>
+    public Func<UiObject, T>? DefaultValueProvider { get; init; }
 }
 
 [AttributeUsage(AttributeTargets.Property, Inherited = false)]
@@ -105,6 +107,9 @@ public sealed class UiProperty<T> : UiProperty
     }
 
     public T DefaultValue { get; }
+    /// <summary>Returns the raw default for an owner, before coercion and validation.</summary>
+    public T GetDefaultValue(UiObject owner) => Options is UiPropertyOptions<T> { DefaultValueProvider: { } provider }
+        ? provider(owner) : DefaultValue;
     public override PropertyEffects Effects => Options is UiPropertyOptions<T> typed ? typed.Effects : base.Effects;
     internal override object? ReadBase(UiObject owner) => owner.GetBaseValue(this);
     internal override bool ValuesEqual(object? left, object? right) => EqualityComparer<T>.Default.Equals((T)left!, (T)right!);

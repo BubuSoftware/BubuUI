@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BubuUI.Compiler;
+using BubuUI.Compiler.Metadata;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using MsSyntaxKind = Microsoft.CodeAnalysis.CSharp.SyntaxKind;
@@ -63,8 +64,10 @@ public sealed class Emitter
     /// <summary>模板 @using 的 using 子句正文（K22/D85 命名空间、K31 别名）：
     /// 按模板顺序去重，输出到文件头 using 组。</summary>
     private readonly IReadOnlyList<string> _usings;
-    /// <summary>@code 块（K21/D86）：按源码顺序整块透传进类壳，带 span 型 #line 映射。</summary>
+    /// <summary>@code blocks retain authored order, with mapped segments around lowered initializers.</summary>
     private readonly IReadOnlyList<UiCodeBlock> _codeBlocks;
+    private readonly IReadOnlyList<string> _templateProperties;
+    private readonly IReadOnlyList<string> _initializerSymbols;
     /// <summary>Typed imported/local rules, registered by declaration scope with a reloadable method.</summary>
     private readonly string _styleRegistration;
     private string StyleScopeType => _className + (_doc.TemplateTarget is null ? "" : "__TemplateView");
@@ -93,7 +96,9 @@ public sealed class Emitter
         IReadOnlyList<string>? usings = null,
         IReadOnlyList<UiCodeBlock>? codeBlocks = null,
         string styleRegistration = "",
-        IReadOnlyDictionary<int, IReadOnlyList<(string Type, string Name)>>? loopLocals = null)
+        IReadOnlyDictionary<int, IReadOnlyList<(string Type, string Name)>>? loopLocals = null,
+        IReadOnlyList<string>? templateProperties = null,
+        IReadOnlyList<string>? initializerSymbols = null)
     {
         _doc = doc;
         _accessibility = accessibility;
@@ -104,6 +109,8 @@ public sealed class Emitter
         _switchValueTypes = switchValueTypes ?? new Dictionary<int, string>();
         _usings = usings ?? Array.Empty<string>();
         _codeBlocks = codeBlocks ?? Array.Empty<UiCodeBlock>();
+        _templateProperties = templateProperties ?? Array.Empty<string>();
+        _initializerSymbols = initializerSymbols ?? Array.Empty<string>();
         _styleRegistration = styleRegistration;
         _ownSlots = ownSlots ?? new Dictionary<string, UiSlotDef>(StringComparer.Ordinal);
         // #line 的文件名不是 C# 字符串字面量：反斜杠原样写入，否则映射路径会变成双反斜杠。
@@ -308,13 +315,25 @@ public sealed class Emitter
     private string NewVar(string prefix) => $"{prefix}{_varCounter++}";
 
     /// <summary>
-    /// @code 块透传（K21/K25，D86）：块体原文不改写输出进类壳，整块一个 span 型 #line 区间
-    /// 映射回 .bui（块体起点到终点），成员级 C# 错误经映射指回 .bui 行（后续行行号递增，D79 实测语义）。
+    /// Preserve authored text in mapped segments. Insert instance-default fields before the
+    /// initializer's '=' without changing its expression, scope or evaluation order.
     /// </summary>
     private void EmitCodeBlock(UiCodeBlock block)
     {
-        var start = block.CodeSpan.Start;
-        var end = System.Math.Max(start, block.CodeSpan.End);
+        var position = 0;
+        foreach (var insertion in UiPropertyInitializers.Insertions(block.Code, _templateProperties, _initializerSymbols))
+        {
+            EmitCodeSegment(block, position, insertion.Offset - position);
+            _sb.AppendLine(insertion.Text);
+            position = insertion.Offset;
+        }
+        EmitCodeSegment(block, position, block.Code.Length - position);
+    }
+
+    private void EmitCodeSegment(UiCodeBlock block, int offset, int length)
+    {
+        var start = block.CodeSpan.Start + offset;
+        var end = start + length;
         var sl = _doc.Lines.LineOf(start);
         var sc = _doc.Lines.ColumnOf(start);
         var el = _doc.Lines.LineOf(end);
@@ -322,12 +341,11 @@ public sealed class Emitter
         if (el == sl && ec <= sc) ec = sc + 1;
         _sb.Append("#line (").Append(sl).Append(", ").Append(sc).Append(") - (")
             .Append(el).Append(", ").Append(ec).Append(") \"").Append(_linePath).Append('"').AppendLine();
-        // 块体逐字透传 → 1:1 映射（子区间可按偏移差双向换算）。此时 _out == _sb，坐标即最终坐标。
-        RecordPending(new TextSpan(block.CodeSpan.Start, block.Code.Length),
-            _sb.Length, block.Code.Length, verbatim: true);
-        _sb.Append(block.Code);
+        // Each authored segment has an exact 1:1 mapping; generated field prefixes have none.
+        RecordPending(new TextSpan(start, length), _sb.Length, length, verbatim: true);
+        _sb.Append(block.Code, offset, length);
         // 原文不以换行结尾时补一个，保证 #line hidden 独立成行
-        if (block.Code.Length > 0 && !block.Code.EndsWith("\n")) _sb.AppendLine();
+        if (length > 0 && block.Code[offset + length - 1] != '\n') _sb.AppendLine();
         _sb.AppendLine("#line hidden");
     }
 

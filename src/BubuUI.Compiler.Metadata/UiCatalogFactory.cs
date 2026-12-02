@@ -122,6 +122,7 @@ public static class UiCatalogFactory
                 path: declaration.Path + ".catalog.cs"));
         }
         var view = trees.Count == 0 ? compilation : compilation.AddSyntaxTrees(trees);
+        view = UiPropertyInitializers.Lower(view, trees);
         return expandProperties ? UiPropertyDeclarations.Expand(view) : view;
     }
 

@@ -17,9 +17,32 @@ public partial class Editor : Element
 
 `.bui` 的 `@code` 内直接写上述属性，无需再包类。导入 `BubuUI`。生成器生成 public static readonly `UiProperty<T> PProperty` 和 partial GetValue/SetValue 访问器；C# 与模板使用同一语义分析，不依赖生成器互相读取输出。
 
-所有者须继承 UiObject；属性及所有外层类须为 partial。属性须为 public 实例、public get/set，无实现或初始化器。不支持 static、indexer、record、required、init、abstract、virtual/override、显式接口实现、委托属性、指针、ref struct，以及 UiIgnore/UiContent/UiSlot 组合。不能另写 PProperty、实现部分或隐藏继承的框架属性。非法声明报 EUI080；不降级为普通属性。
+所有者须继承 UiObject。普通 `.cs` 中属性及所有外层类须为 partial，且不能带初始化器；`.bui @code` 的组件属性可以省略 partial（编译器自动补齐），也支持下述实例默认值语法。显式写 partial 仍然有效。属性须为 public 实例、public get/set，无访问器实现。不支持 static、indexer、record、required、init、abstract、virtual/override、显式接口实现、委托属性、指针、ref struct，以及 UiIgnore/UiContent/UiSlot 组合。不能另写 PProperty、实现部分或隐藏继承的框架属性。非法声明报 EUI080；不降级为普通属性。未标记 UiProperty 的普通属性保持普通 C# 行为。
 
-非可空引用须给出非空 DefaultValue。省略时使用 default(T)；可空引用可省略。特性默认值仅允许可隐式转换的标量常量，溢出及不兼容类型报错。复杂默认值使用手写注册。Coerce/Validate 分别指定唯一可访问 static `T Method(T)` / `bool Method(T)`；生成直接调用。默认值在读取时执行相同归一化及验证，编译器不会执行用户回调。
+非可空引用须给出非空 DefaultValue，或在 `.bui` 中提供初始化器。两者都省略时使用 default(T)；可空引用可省略。特性默认值仅允许可隐式转换的标量常量，溢出及不兼容类型报错。普通 `.cs` 的复杂默认值仍使用手写注册。Coerce/Validate 分别指定唯一可访问 static `T Method(T)` / `bool Method(T)`；生成直接调用。默认值在读取时执行相同归一化及验证，编译器不会执行用户回调。
+
+### `.bui` 实例默认值
+
+```csharp
+@code {
+    [UiProperty]
+    public string Title { get; set; } = "";
+
+    [UiProperty]
+    public MyModel Model { get; set; } = new();
+
+    [UiProperty]
+    public System.Collections.Generic.List<string> Items { get; set; } = [];
+}
+```
+
+初始化器在控件实例构造时执行一次，保持所在 `@code` 的类型上下文及字段初始化顺序，不调用 setter、不建立本地覆盖。生成器将其转换为私有 readonly 实例字段，并通过 `UiPropertyOptions<T>.DefaultValueProvider` 读取；字段名 `__buiDefault_属性名` 为生成器保留名。属性访问、GetValue、模板绑定和样式回退统一使用属性系统。初始化表达式遵循 C# 字段初始化规则，不能引用 `this` 或其他实例成员；类型错误仍定位到原始 `.bui` 表达式。
+
+同一属性不能同时声明初始化器和 `DefaultValue`，非可空引用不能以常量 null 初始化，两种情况均报 EUI080。初始化器不会隐式改为工厂：每个实例分别执行表达式；`new()` / `[]` 因而得到独立对象，但显式返回共享对象的表达式仍会共享。
+
+ClearLocalValue 按已有优先级回退，最终返回该实例原来的默认对象，不重新执行初始化器、不重置对象内部状态。普通 List 的内容变化不会自动产生集合通知，应按需要使用可观察集合。初始化器创建的 IDisposable 对象不会由属性系统自动释放。
+
+主题实现没有属性专用默认值时，应回退到 `property.GetDefaultValue(element)`，而不是只读静态 `property.DefaultValue`；内置 ElementTheme 和 FluentTheme 已采用该路径。默认值提供器只读取稳定的实例默认值，不应每次读取都创建对象。该 API 返回归一化前的值，Coerce/Validate 由属性读取路径统一执行。
 
 仓库工具链为 SDK 11.0.100、Roslyn 4.14.0；partial 属性语法要求 C# 13 或更新版本。发布的生成器要求宿主 Roslyn 至少 4.14.0。
 

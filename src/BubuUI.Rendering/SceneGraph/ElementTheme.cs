@@ -25,7 +25,7 @@ public class ElementTheme : IHostTheme, IElementThemeDefaults
             ReferenceEquals(property, Element.FocusRingColorProperty) ? new UiColor(FocusRing.R, FocusRing.G, FocusRing.B, FocusRing.A) :
             ReferenceEquals(property, Element.FocusRingWidthProperty) ? FocusRingWidth :
             ReferenceEquals(property, Element.FocusRingOffsetProperty) ? FocusRingOffset : null;
-        return value is T typed ? typed : property.DefaultValue;
+        return value is T typed ? typed : property.GetDefaultValue(element);
     }
 
     // ---- 颜色（深色）----

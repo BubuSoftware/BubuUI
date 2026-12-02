@@ -62,6 +62,7 @@ public static class EmbeddedCSharpService
         public required Compilation Compilation { get; init; }
         public required int BodyStart { get; init; }
         public required int BodyLength { get; init; }
+        public int? OriginalStart { get; init; }
         public SemanticModel Model => Compilation.GetSemanticModel(Tree);
         public string Text => Tree.ToString();
     }
@@ -140,24 +141,18 @@ public static class EmbeddedCSharpService
         try
         {
             // design/18 §5.2：项目模式走统一映射（发射时记录）；符号视图按块体原文定位。
-            var bodyStart = -1;
-            if (analysis.GeneratedDocument is { } generated && ReferenceEquals(generated.Tree, memberTree))
-            {
-                if (generated.Mappings.TryMapToGenerated(block.CodeSpan, out var mapped))
-                    bodyStart = mapped.Start;
-            }
-            else
-            {
-                bodyStart = memberTree.ToString().IndexOf(block.Code, StringComparison.Ordinal);
-            }
-            if (bodyStart < 0) return null;
+            var mapping = analysis.MemberMappings.Mappings.FirstOrDefault(m => m.Verbatim
+                && m.Original.Start <= offset && offset <= m.Original.End
+                && m.Original.Start >= block.CodeSpan.Start && m.Original.End <= block.CodeSpan.End);
+            if (mapping is null) return null;
             var compilation = probe.Compilation;
             return new Projection
             {
                 Tree = memberTree,
                 Compilation = compilation,
-                BodyStart = bodyStart,
-                BodyLength = block.Code.Length,
+                BodyStart = mapping.Generated.Start,
+                BodyLength = mapping.Generated.Length,
+                OriginalStart = mapping.Original.Start,
             };
         }
         catch (Exception)
@@ -177,7 +172,7 @@ public static class EmbeddedCSharpService
             if (projection is null) return null;
             var block = analysis.Ast!.Nodes.OfType<UiCodeBlock>().First(b =>
                 offset >= b.CodeSpan.Start && offset <= b.CodeSpan.Start + b.CodeSpan.Length);
-            uiStart = block.CodeSpan.Start;
+            uiStart = projection.OriginalStart ?? block.CodeSpan.Start;
             treeOffset = projection.BodyStart + (offset - uiStart);
             return projection;
         }
@@ -314,9 +309,13 @@ public static class EmbeddedCSharpService
 
         foreach (var block in analysis.Ast.Nodes.OfType<UiCodeBlock>())
         {
-            var projection = ForCodeBlock(analysis, block.CodeSpan.Start);
-            if (projection is null) continue;
-            Collect(projection, block.CodeSpan.Start, hits);
+            _ = analysis.Probe;
+            foreach (var mapping in analysis.MemberMappings.Mappings.Where(m => m.Verbatim
+                && m.Original.Start >= block.CodeSpan.Start && m.Original.End <= block.CodeSpan.End))
+            {
+                var projection = ForCodeBlock(analysis, mapping.Original.Start + Math.Min(1, mapping.Original.Length));
+                if (projection is not null) Collect(projection, mapping.Original.Start, hits);
+            }
         }
 
         return ToTokens(hits, analysis.Text, positions);

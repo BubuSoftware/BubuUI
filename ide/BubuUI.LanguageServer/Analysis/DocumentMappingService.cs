@@ -49,6 +49,50 @@ public sealed class DocumentMappingService
     public static DocumentMappingService Create(IEnumerable<SourceMapping> mappings) =>
         new(mappings.ToArray());
 
+    /// <summary>Exact authored runs in catalog trees, including split property initializers.</summary>
+    public static DocumentMappingService ForCodeBlocks(SyntaxTree tree, string original, IEnumerable<UiCodeBlock> blocks)
+    {
+        var source = Microsoft.CodeAnalysis.Text.SourceText.From(original);
+        var generated = tree.GetText();
+        var spans = blocks.Select(b => b.CodeSpan).ToArray();
+        var mappings = new List<SourceMapping>();
+        foreach (var line in generated.Lines)
+        {
+            if (line.ToString().TrimStart().StartsWith("#", StringComparison.Ordinal)) continue;
+            if (tree.GetLineVisibility(line.Start) == LineVisibility.Hidden) continue;
+            var mapped = tree.GetMappedLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(line.Start, 0));
+            if (!mapped.HasMappedPath || mapped.StartLinePosition.Line >= source.Lines.Count) continue;
+            var originalLine = source.Lines[mapped.StartLinePosition.Line];
+            var originalStart = originalLine.Start + mapped.StartLinePosition.Character;
+            foreach (var block in spans)
+            {
+                if (block.Length == 0 && originalStart <= block.Start && block.Start <= originalStart + line.Span.Length)
+                    mappings.Add(new SourceMapping(block, new TextSpan(line.Start + block.Start - originalStart, 0), true));
+                var start = Math.Max(Math.Max(originalStart, block.Start), mappings.LastOrDefault()?.Original.End ?? 0);
+                var end = Math.Min(Math.Min(originalLine.EndIncludingLineBreak, block.End), originalStart + line.SpanIncludingLineBreak.Length);
+                var runStart = -1;
+                for (var at = start; at <= end; at++)
+                {
+                    var matches = at < end && source[at] == generated[line.Start + at - originalStart];
+                    if (matches && runStart < 0) runStart = at;
+                    if (!matches && runStart >= 0)
+                    {
+                        var entry = new SourceMapping(new TextSpan(runStart, at - runStart),
+                            new TextSpan(line.Start + runStart - originalStart, at - runStart), true);
+                        if (mappings.LastOrDefault() is { } previous && previous.Original.End == entry.Original.Start
+                            && previous.Generated.End == entry.Generated.Start)
+                            mappings[mappings.Count - 1] = new SourceMapping(
+                                new TextSpan(previous.Original.Start, previous.Original.Length + entry.Original.Length),
+                                new TextSpan(previous.Generated.Start, previous.Generated.Length + entry.Generated.Length), true);
+                        else mappings.Add(entry);
+                        runStart = -1;
+                    }
+                }
+            }
+        }
+        return Create(mappings);
+    }
+
     public IReadOnlyList<SourceMapping> Mappings { get; }
 
     /// <summary>.bui 区间 → 生成 C# 区间；不可完整映射返回 false。</summary>

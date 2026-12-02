@@ -121,7 +121,7 @@ public sealed class FluentTheme : ElementTheme, IElementThemeDefaults
         if (ReferenceEquals(property, Element.ThemeProperty))
             for (var type = element.GetType(); type is not null; type = type.BaseType)
                 if (ControlThemes.TryGetValue(type, out var theme)) return (T)(object)theme;
-        return _defaults.TryGetValue(property, out var value) && value is T result ? result : property.DefaultValue;
+        return _defaults.TryGetValue(property, out var value) && value is T result ? result : property.GetDefaultValue(element);
     }
 
     private static UiColor ToUi(Color color) => new(color.R, color.G, color.B, color.A);

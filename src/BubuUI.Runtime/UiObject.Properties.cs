@@ -16,7 +16,7 @@ public abstract partial class UiObject
     {
         if (_localValues?.TryGetValue(property, out var local) == true && local is ValueBox<T> value) return ObservePropertyValue(property, value.Resolve(this));
         if (_templateValues?.TryGetValue(property, out var template) == true && template is ValueBox<T> fallback) return ObservePropertyValue(property, fallback.Resolve(this));
-        return ObservePropertyValue(property, property.Normalize(this, property.DefaultValue));
+        return ObservePropertyValue(property, property.Normalize(this, property.GetDefaultValue(this)));
     }
     public virtual void SetValue<T>(UiProperty<T> property, T value)
     {

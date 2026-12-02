@@ -342,9 +342,8 @@ public static class RenameProvider
     }
 
     /// <summary>
-    /// 扫 <c>@code</c> 块体里的成员引用：块体在合成成员树里逐字出现，IndexOf 定位后
-    /// 按偏移差回映到 .bui（<see cref="UiCodeBlock.CodeSpan"/>）。变量目标不扫这里——
-    /// foreach 变量在 C# 体里不可见。
+    /// Maps authored member references through the same segments as navigation, including
+    /// initializer expressions. Generated field names and framework plumbing are excluded.
     /// </summary>
     private static void CollectCodeBlockOccurrences(
         DocumentAnalysis analysis, ExpressionProbe probe,
@@ -354,18 +353,10 @@ public static class RenameProvider
         if (memberTree is null) return;
         var augmented = probe.Compilation;
         var model = augmented.GetSemanticModel(memberTree);
-        var treeText = memberTree.ToString();
         var targetSignature = SignatureOf(target);
-        var searchFrom = 0;
-        foreach (var block in analysis.Ast!.Nodes.OfType<UiCodeBlock>())
-        {
-            var bodyStart = treeText.IndexOf(block.Code, searchFrom, StringComparison.Ordinal);
-            if (bodyStart < 0) continue;
-            searchFrom = bodyStart + block.Code.Length;
-            foreach (var span in SymbolReferenceSpans(memberTree.GetRoot(), model, targetSignature))
-                edits.Add(new UiTextEdit(
-                    new TextSpan(block.CodeSpan.Start + (span.Start - bodyStart), span.Length), newName));
-        }
+        foreach (var span in SymbolReferenceSpans(memberTree.GetRoot(), model, targetSignature))
+            if (analysis.TryMapMemberSpanToUi(new TextSpan(span.Start, span.Length), out var original))
+                edits.Add(new UiTextEdit(original, newName));
     }
 
     // ---- @code 局部变量/参数出现点（design/18 阶段 1） ----

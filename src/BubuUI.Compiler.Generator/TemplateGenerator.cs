@@ -202,6 +202,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         var symbolCompilation = UiCatalogFactory.WithTemplateTypes(compilation, declarations);
         var symbolType = declaredNamespace is not null
             ? symbolCompilation.GetTypeByMetadataName(declaredNamespace + "." + className) : type;
+        var templateProperties = symbolType?.GetMembers().OfType<IPropertySymbol>()
+            .Where(p => p.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == UiPropertyDeclarations.AttributeName))
+            .Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToImmutableArray()
+            ?? ImmutableArray<string>.Empty;
+        var initializerSymbols = (compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions)?
+            .PreprocessorSymbolNames.ToImmutableArray() ?? ImmutableArray<string>.Empty;
         var own = ResolveOwnTemplate(symbolType, symbolCompilation);
         var slots = own is null
             ? ImmutableArray<UiSlotDef>.Empty
@@ -241,7 +247,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                 itemTypes,
                 switchTypes.OrderBy(fact => fact.SpanStart).ToImmutableArray(),
                 classKinds.OrderBy(fact => fact.SpanStart).ToImmutableArray(),
-                loopLocals.ToImmutableArray());
+                loopLocals.ToImmutableArray(), templateProperties, initializerSymbols);
         }
 
         // 无 code-behind、无 @code：没有成员作用域可探针，但类壳仍要落到模板声明的命名空间
@@ -252,7 +258,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             probeDiags.ToImmutableArray(),
             ImmutableArray<ItemTypeFact>.Empty,
             ImmutableArray<SwitchTypeFact>.Empty,
-            ImmutableArray<ClassKindFact>.Empty, ImmutableArray<LoopLocalFact>.Empty);
+            ImmutableArray<ClassKindFact>.Empty, ImmutableArray<LoopLocalFact>.Empty, templateProperties, initializerSymbols);
     }
 
     /// <summary>K22/K31：根层 @using 的 using 子句正文（命名空间 + 别名，按文档顺序去重）。</summary>
@@ -482,7 +488,8 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             doc.Nodes.OfType<UiCodeBlock>().ToList(),
             styles.Apply,
             facts.LoopLocals.GroupBy(f => f.SpanStart).ToDictionary(g => g.Key,
-                g => (IReadOnlyList<(string Type, string Name)>)g.Select(f => (f.Type, f.Name)).ToArray())).Emit();
+                g => (IReadOnlyList<(string Type, string Name)>)g.Select(f => (f.Type, f.Name)).ToArray()),
+            facts.TemplateProperties, facts.InitializerSymbols).Emit();
 
         var hintName = $"{className}.{StableHash(input.Path)}.g.cs";
         // design/18 §5.2：IDE 旁路窗口开着时，把本轮发射记录的映射与 hint name 关联
@@ -1177,7 +1184,9 @@ internal sealed record UiFileFacts(
     ImmutableArray<ItemTypeFact> ItemTypes,
     ImmutableArray<SwitchTypeFact> SwitchTypes,
     ImmutableArray<ClassKindFact> ClassKinds,
-    ImmutableArray<LoopLocalFact> LoopLocals)
+    ImmutableArray<LoopLocalFact> LoopLocals,
+    ImmutableArray<string> TemplateProperties,
+    ImmutableArray<string> InitializerSymbols)
 {
     public bool Equals(UiFileFacts? other) =>
         other is not null &&
@@ -1190,7 +1199,9 @@ internal sealed record UiFileFacts(
         ItemTypes.SequenceEqual(other.ItemTypes) &&
         SwitchTypes.SequenceEqual(other.SwitchTypes) &&
         ClassKinds.SequenceEqual(other.ClassKinds) &&
-        LoopLocals.SequenceEqual(other.LoopLocals);
+        LoopLocals.SequenceEqual(other.LoopLocals) &&
+        TemplateProperties.SequenceEqual(other.TemplateProperties) &&
+        InitializerSymbols.SequenceEqual(other.InitializerSymbols);
 
     public override int GetHashCode()
     {
@@ -1205,6 +1216,8 @@ internal sealed record UiFileFacts(
         foreach (var fact in SwitchTypes) hash = Add(hash, fact);
         hash = Add(hash, ClassKinds.Length);
         foreach (var fact in LoopLocals) hash = Add(hash, fact);
+        foreach (var name in TemplateProperties) hash = Add(hash, name);
+        foreach (var name in InitializerSymbols) hash = Add(hash, name);
         return hash;
 
         // netstandard2.0 没有 System.HashCode，与 CatalogValueEq 同口径累加。

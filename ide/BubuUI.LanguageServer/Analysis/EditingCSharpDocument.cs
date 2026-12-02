@@ -2,15 +2,13 @@ using System.Runtime.CompilerServices;
 using BubuUI.Compiler;
 using BubuUI.Compiler.Metadata;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using UiSpan = BubuUI.Compiler.TextSpan;
 
 namespace BubuUI.LanguageServer.Analysis;
 
 /// <summary>
 /// Completion's C# document and exact mappings. Production output is preferred. When an
 /// unrelated template error prevents output, the shared catalog symbol view preserves the
-/// root inheritance and verbatim @code members without constructing template structure.
+/// root inheritance and mapped @code members without constructing template structure.
 /// This immutable editing branch never changes the project's compilation or diagnostics.
 /// </summary>
 public sealed record EditingCSharpDocument(Document Document, DocumentMappingService Mappings)
@@ -78,34 +76,10 @@ public sealed record EditingCSharpDocument(Document Document, DocumentMappingSer
             }
         if (!validRoot) return null;
 
-        var generatedText = tree.GetText().ToString();
-        var directives = tree.GetRoot().DescendantTrivia(descendIntoTrivia: true)
-            .Select(trivia => trivia.GetStructure()).OfType<LineDirectiveTriviaSyntax>()
-            .OrderBy(directive => directive.SpanStart).ToArray();
-        var mappings = new List<SourceMapping>();
-        var afterPreviousBlock = 0;
-        foreach (var block in declaration.CodeBlocks)
-        {
-            // WithTemplateTypes emits a #line immediately before every verbatim block.
-            // Locate that explicit boundary, then require an exact full-body match rather
-            // than searching for a possibly repeated member text at an arbitrary offset.
-            var marker = directives.FirstOrDefault(directive =>
-                directive.SpanStart >= afterPreviousBlock
-                && directive.Line.Value is int line && line == block.StartLine + 1
-                && directive.File.ValueText == declaration.Path);
-            if (marker is null) return null;
-            var bodyStart = marker.FullSpan.End + block.StartCharacter;
-            if (bodyStart + block.Code.Length > generatedText.Length
-                || !generatedText.AsSpan(bodyStart, block.Code.Length).SequenceEqual(block.Code.AsSpan()))
-                return null;
-            mappings.Add(new SourceMapping(
-                new UiSpan(block.SpanStart, block.SpanLength),
-                new UiSpan(bodyStart, block.Code.Length), Verbatim: true));
-            afterPreviousBlock = bodyStart + block.Code.Length;
-        }
+        var mappings = DocumentMappingService.ForCodeBlocks(tree, analysis.Text, analysis.Ast.Nodes.OfType<UiCodeBlock>());
 
         var editorProject = EditorDocumentWorkspace.For(project).Solution.Projects.Single();
         var document = editorProject.AddDocument(Path.GetFileName(tree.FilePath), tree.GetText(), filePath: tree.FilePath);
-        return new EditingCSharpDocument(document, DocumentMappingService.Create(mappings));
+        return new EditingCSharpDocument(document, mappings);
     }
 }
