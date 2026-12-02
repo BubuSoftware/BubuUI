@@ -26,6 +26,12 @@ VS 使用可在“字体和颜色”中调整的 `BubuUI …` 分类。
 
 ## 三个 IDE 插件一键打包
 
+### 0.2.14 更新
+
+- 支持 `.bui @code` 中 `[UiProperty] public string Title { get; set; } = "";` 的简写，可省略 `partial` 并使用实例默认值初始化器。
+- 补全、跳转、重命名和诊断使用转换后的源码映射，初始化器及其后续代码仍定位到原始 `.bui`。
+- 普通 `.cs` 属性继续遵循原有规则。项目编译需要同时更新到支持该语法的 BubuUI 编译器和运行时包；仅更新 IDE 插件不会更新项目依赖。
+
 ### GitHub Actions（推荐）
 
 提交工作流到 GitHub 默认分支后，打开 **Actions → Package IDE plugins → Run workflow**，

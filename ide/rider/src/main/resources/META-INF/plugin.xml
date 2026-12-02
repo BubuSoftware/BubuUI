@@ -3,7 +3,7 @@
     <id>com.bubuui</id>
     <name>BubuUI</name>
     <vendor>BubuUI</vendor>
-    <version>0.2.13</version>
+    <version>0.2.14</version>
 
     <description><![CDATA[
     BubuUI <code>.bui</code> templates and <code>.bss</code> stylesheets in Rider:
