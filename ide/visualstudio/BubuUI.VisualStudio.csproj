@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <RootNamespace>BubuUI.VisualStudio</RootNamespace>
     <AssemblyName>BubuUI.VisualStudio</AssemblyName>
-    <Version>0.2.14</Version>
+    <Version>0.2.15</Version>
     <ImplicitUsings>disable</ImplicitUsings>
     <GeneratePkgDefFile>false</GeneratePkgDefFile>
     <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>

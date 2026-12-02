@@ -26,6 +26,11 @@ VS 使用可在“字体和颜色”中调整的 `BubuUI …` 分类。
 
 ## 三个 IDE 插件一键打包
 
+### 0.2.15 更新
+
+- 内置控件命名空间统一为 `BubuUI.Controls`，共享语言服务、补全、代码片段及新建文件模板同步更新。
+- 现有项目升级框架包后，需要将旧的控件命名空间导入改为 `BubuUI.Controls`，并重新编译。
+
 ### 0.2.14 更新
 
 - 支持 `.bui @code` 中 `[UiProperty] public string Title { get; set; } = "";` 的简写，可省略 `partial` 并使用实例默认值初始化器。
