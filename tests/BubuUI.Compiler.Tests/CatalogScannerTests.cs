@@ -37,7 +37,7 @@ public class CatalogScannerTests
     private static Type? ClrType(string declaringTypeName)
         => RuntimeAssembly.GetType(declaringTypeName.Replace("global::", string.Empty), throwOnError: false);
 
-    private static StyledProperty RegisteredProperty(UiElementDef element, string propertyName)
+    private static UiProperty RegisteredProperty(UiElementDef element, string propertyName)
     {
         var def = element.Properties[propertyName];
         var owner = ClrType(def.DeclaringTypeName);
@@ -45,7 +45,7 @@ public class CatalogScannerTests
         var field = owner!.GetField(def.PropertyFieldName,
             BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
         Assert.NotNull(field);
-        return (StyledProperty)field!.GetValue(null)!;
+        return (UiProperty)field!.GetValue(null)!;
     }
 
     // ---- 发现规则 ----
@@ -223,7 +223,7 @@ public class CatalogScannerTests
     // ---- 属性暴露 ----
 
     [Fact]
-    public void InheritedStyledProperty_IsVisibleOnLeaf()
+    public void InheritedUiProperty_IsVisibleOnLeaf()
     {
         var catalog = BuiltIn();
         var button = catalog.Elements.Single(e => e.Tag == "Button");
@@ -258,7 +258,7 @@ public class CatalogScannerTests
             namespace Probe;
             public class RoBox : StackPanel
             {
-                public static readonly StyledProperty<int> CountProperty = StyledProperty<int>.Register<RoBox>("Count", 0);
+                public static readonly UiProperty<int> CountProperty = UiProperty<int>.Register<RoBox>("Count", 0, options: new PropertyOptions());
                 public int Count => GetValue(CountProperty);
             }
             """);
@@ -274,7 +274,7 @@ public class CatalogScannerTests
             namespace Probe;
             public class BadBox : StackPanel
             {
-                public static readonly StyledProperty<int> SizeProperty = StyledProperty<int>.Register<BadBox>("Size", 0);
+                public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<BadBox>("Size", 0, options: new PropertyOptions());
                 public double Size { get => 0; set { } }
             }
             """);
@@ -291,7 +291,7 @@ public class CatalogScannerTests
             namespace Probe;
             public class KeyBox : StackPanel
             {
-                public static readonly StyledProperty<string> KeyProperty = StyledProperty<string>.Register<KeyBox>("Key", "");
+                public static readonly UiProperty<string> KeyProperty = UiProperty<string>.Register<KeyBox>("Key", "", options: new PropertyOptions());
                 public string Key { get => ""; set { } }
             }
             """);
@@ -345,8 +345,8 @@ public class CatalogScannerTests
             [UiContent(UiContentKind.Text, Target = nameof(TextLike.Title))]
             public class TextLike : Element
             {
-                public static readonly StyledProperty<string> TitleProperty =
-                    StyledProperty<string>.Register<TextLike>("Title", "");
+                public static readonly UiProperty<string> TitleProperty =
+                    UiProperty<string>.Register<TextLike>("Title", "", options: new PropertyOptions());
                 public string Title { get => ""; set { } }
             }
             public class DerivedText : TextLike { }
@@ -385,7 +385,7 @@ public class CatalogScannerTests
         // Cursor is resolved by the platform from the hovered/captured element.
         // Match registered property identities so an unrelated property with the
         // same name cannot accidentally bypass this guard.
-        StyledProperty[] allowed = [Element.IsHitTestVisibleProperty, Element.CursorProperty];
+        UiProperty[] allowed = [Element.IsHitTestVisibleProperty, Element.CursorProperty];
         foreach (var element in BuiltIn().Elements)
             foreach (var name in element.Properties.Keys)
             {
@@ -477,8 +477,8 @@ public class CatalogScannerTests
             namespace Probe;
             public class ShapeBox : StackPanel
             {
-                public static readonly StyledProperty<double> SizeProperty = StyledProperty<double>.Register<ShapeBox>("Size", 0);
-                public static readonly StyledProperty<WrapDirection> DirProperty = StyledProperty<WrapDirection>.Register<ShapeBox>("Dir", default);
+                public static readonly UiProperty<double> SizeProperty = UiProperty<double>.Register<ShapeBox>("Size", 0, options: new PropertyOptions());
+                public static readonly UiProperty<WrapDirection> DirProperty = UiProperty<WrapDirection>.Register<ShapeBox>("Dir", default, options: new PropertyOptions());
                 public double Size { get => 0; set { } }
                 public WrapDirection Dir { get => default; set { } }
             }
@@ -532,7 +532,7 @@ public class CatalogScannerTests
         Assert.True(def.Parameters["OnDone"].IsDelegate);
         Assert.False(def.Parameters["Title"].IsDelegate);
         // {P}Changed 只在同名参数存在且为委托时回填
-        Assert.Equal("CountChanged", def.Parameters["Count"].ChangedCallbackName);
+        Assert.Null(def.Parameters["Count"].ChangedCallbackName);
         Assert.Null(def.Parameters["Title"].ChangedCallbackName);
         // 普通 CLR 属性与显式声明共用模板属性表面。
         Assert.True(def.Parameters.ContainsKey("Internal"));
@@ -898,7 +898,7 @@ public class CatalogScannerTests
             }
             """);
         var card = Assert.Single(catalog.Elements, e => e.Tag == "Card");
-        Assert.Equal("ColorChanged", card.Parameters["Color"].ChangedCallbackName);
+        Assert.Null(card.Parameters["Color"].ChangedCallbackName);
         Assert.Null(card.Parameters["ColorChanged"].ChangedCallbackName);
     }
 
@@ -1047,7 +1047,7 @@ public class CatalogScannerTests
             """);
         var card = Assert.Single(catalog.Elements, e => e.Tag == "Card");
         Assert.Equal(5, card.Parameters.Count);
-        Assert.Equal("NameChanged", card.Parameters["Name"].ChangedCallbackName);
+        Assert.Null(card.Parameters["Name"].ChangedCallbackName);
     }
 
     // ---- C6：插槽声明侧（design/14 §14.6.3、spec/01 §4.15、spec/02 §4.12.5）----

@@ -6,7 +6,7 @@ namespace BubuUI.Rendering;
 /// <summary>Applies typed rules in specificity and registration order within component/template scopes.</summary>
 public sealed class StyleRegistry : IStyleProvider
 {
-    private static readonly IReadOnlyDictionary<StyledProperty, ThemeSetter> EmptySetters = new Dictionary<StyledProperty, ThemeSetter>();
+    private static readonly IReadOnlyDictionary<UiProperty, ThemeSetter> EmptySetters = new Dictionary<UiProperty, ThemeSetter>();
     private List<(Func<Element, bool> Owner, Func<Element, bool>? Part, int Specificity, ThemeSetter[] Setters, Type? Scope, int Layer, int Order)> _rules = [];
     private HashSet<(Type Module, Type? Scope)> _modules = [];
     private readonly List<Action<StyleRegistry>> _registrations = [];
@@ -87,8 +87,8 @@ public sealed class StyleRegistry : IStyleProvider
             element.ReplaceRuleValues(EmptySetters);
             return;
         }
-        var values = new Dictionary<StyledProperty, ThemeSetter>();
-        var transitions = new Dictionary<StyledProperty, ThemeSetter>();
+        var values = new Dictionary<UiProperty, ThemeSetter>();
+        var transitions = new Dictionary<UiProperty, ThemeSetter>();
         foreach (var rule in _rules.OrderBy(r => r.Layer).ThenBy(r => r.Specificity)
             .ThenBy(r => r.Scope is null ? -1 : (r.Part is null ? element : element.TemplatedParent)?.StyleScopeOrder(r.Scope) ?? -1)
             .ThenBy(r => r.Order))

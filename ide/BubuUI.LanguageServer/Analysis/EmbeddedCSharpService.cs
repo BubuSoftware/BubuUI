@@ -227,7 +227,7 @@ public static class EmbeddedCSharpService
         SemanticModel model, SyntaxToken token) => token.Parent switch
     {
         IdentifierNameSyntax identifier =>
-            (model.GetSymbolInfo(identifier).Symbol ?? model.GetDeclaredSymbol(identifier), identifier.Span),
+            (model.GetSymbolInfo(identifier).Symbol, identifier.Span),
         VariableDeclaratorSyntax variable => (model.GetDeclaredSymbol(variable), variable.Identifier.Span),
         ParameterSyntax parameter => (model.GetDeclaredSymbol(parameter), parameter.Identifier.Span),
         MethodDeclarationSyntax method => (model.GetDeclaredSymbol(method), method.Identifier.Span),

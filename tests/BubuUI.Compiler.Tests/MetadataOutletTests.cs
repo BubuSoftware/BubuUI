@@ -134,7 +134,7 @@ using BubuUI.Elements;
 public partial class Probe { }
 public class KeyBox : StackPanel
 {
-public static readonly StyledProperty<string> KeyProperty = StyledProperty<string>.Register<KeyBox>("Key", "");
+public static readonly UiProperty<string> KeyProperty = UiProperty<string>.Register<KeyBox>("Key", "", options: new PropertyOptions());
 public string Key { get => ""; set { } }
 }
 """;
@@ -183,7 +183,7 @@ public partial class Probe { }
 public class BrokenBox : StackPanel
 {
 public double Size { get => 0; set { } }
-public static readonly StyledProperty<int> SizeProperty = StyledProperty<int>.Register<BrokenBox>("Size", 0);
+public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<BrokenBox>("Size", 0, options: new PropertyOptions());
 }
 """;
 
@@ -225,7 +225,7 @@ namespace ProbeLib;
 public class BrokenBox : StackPanel
 {
 public double Size { get => 0; set { } }
-public static readonly StyledProperty<int> SizeProperty = StyledProperty<int>.Register<BrokenBox>("Size", 0);
+public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<BrokenBox>("Size", 0, options: new PropertyOptions());
 }
 """);
 
@@ -243,7 +243,7 @@ using BubuUI;
 using BubuUI.Elements;
 public class KeyBox : StackPanel
 {
-public static readonly StyledProperty<string> KeyProperty = StyledProperty<string>.Register<KeyBox>("Key", "");
+public static readonly UiProperty<string> KeyProperty = UiProperty<string>.Register<KeyBox>("Key", "", options: new PropertyOptions());
 public string Key { get => ""; set { } }
 }
 """;

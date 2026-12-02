@@ -48,6 +48,13 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             .Select(static (declarations, _) => UiTemplateDeclarations.Build(declarations))
             .WithTrackingName("TemplateTypes");
 
+        var properties = context.CompilationProvider.Combine(templateTypes)
+            .Select(static (pair, _) => UiPropertyDeclarations.Generate(UiCatalogFactory.WithTemplateTypes(pair.Left, pair.Right.Items, expandProperties: false)));
+        context.RegisterSourceOutput(properties, static (spc, result) =>
+        {
+            foreach (var source in result.Sources) spc.AddSource(source.HintName, SourceText.From(source.Source, Encoding.UTF8));
+        });
+
         // 模板表面每轮从符号重建（design/14 §14.10.3：派生目录是唯一事实源，不允许手写缓存）。
         // UiCatalog 逐字段实现结构相等，所以控件 API 没变时下游仍按值命中缓存、不重生成代码。
         var catalogProvider = templateTypes
@@ -1003,8 +1010,6 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         // 只是同一处写法的第二个错，与控件侧「目标不在表面就早退」保持同一口径。
         string? clrType = null;
         if (attr.PropDef is { CanWrite: true }) clrType = attr.PropDef.ClrTypeDisplayName;
-        else if (attr.ParamDef is { CanWrite: true, IsDelegate: false, IsContent: false, ChangedCallbackName: not null } p)
-            clrType = p.ClrTypeDisplayName;
         if (!attr.IsBind || clrType is null) return;
         if (attr.Kind != AttrValueKind.Expression || string.IsNullOrWhiteSpace(attr.Value)) return;
 

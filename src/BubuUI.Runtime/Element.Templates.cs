@@ -4,24 +4,33 @@ namespace BubuUI;
 
 public abstract partial class Element
 {
-    public static readonly StyledProperty<double> FocusRingWidthProperty = StyledProperty<double>.Register<Element>(nameof(FocusRingWidth), 2, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<double> FocusRingOffsetProperty = StyledProperty<double>.Register<Element>(nameof(FocusRingOffset), 2, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> FocusRingColorProperty = StyledProperty<UiColor>.Register<Element>(nameof(FocusRingColor), new(52, 118, 255), new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> FocusRingWidthProperty = UiProperty<double>.Register<Element>(nameof(FocusRingWidth), 2, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> FocusRingOffsetProperty = UiProperty<double>.Register<Element>(nameof(FocusRingOffset), 2, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> FocusRingColorProperty = UiProperty<UiColor>.Register<Element>(nameof(FocusRingColor), new(52, 118, 255), new() { Invalidate = InvalidateKind.Render });
     public double FocusRingWidth { get => GetValue(FocusRingWidthProperty); set => SetValue(FocusRingWidthProperty, value); }
     public double FocusRingOffset { get => GetValue(FocusRingOffsetProperty); set => SetValue(FocusRingOffsetProperty, value); }
     public UiColor FocusRingColor { get => GetValue(FocusRingColorProperty); set => SetValue(FocusRingColorProperty, value); }
     [UiAnimatable]
-    public static readonly StyledProperty<UiColor> BackgroundProperty = StyledProperty<UiColor>.Register<Element>(nameof(Background), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render, Animatable = true });
-    public static readonly StyledProperty<UiColor> ForegroundProperty = StyledProperty<UiColor>.Register<Element>(nameof(Foreground), new(0, 0, 0), new() { Inherits = true, Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> BorderBrushProperty = StyledProperty<UiColor>.Register<Element>(nameof(BorderBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> BackgroundProperty = UiProperty<UiColor>.Register<Element>(nameof(Background), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render, Animatable = true });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> ForegroundProperty = UiProperty<UiColor>.Register<Element>(nameof(Foreground), new(0, 0, 0), new() { Inherits = true, Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> BorderBrushProperty = UiProperty<UiColor>.Register<Element>(nameof(BorderBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
     [UiAnimatable]
-    public static readonly StyledProperty<double> CornerRadiusProperty = StyledProperty<double>.Register<Element>(nameof(CornerRadius), 0, new() { Invalidate = InvalidateKind.Render, Animatable = true });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> CornerRadiusProperty = UiProperty<double>.Register<Element>(nameof(CornerRadius), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Paint, Animatable = true });
     public UiColor Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
     public UiColor Foreground { get => GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
     public UiColor BorderBrush { get => GetValue(BorderBrushProperty); set => SetValue(BorderBrushProperty, value); }
-    public double CornerRadius { get => GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, Math.Max(0, value)); }
-    public static readonly StyledProperty<ControlTemplate?> TemplateProperty = StyledProperty<ControlTemplate?>.Register<Element>(nameof(Template), null, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<ControlTheme?> ThemeProperty = StyledProperty<ControlTheme?>.Register<Element>(nameof(Theme), null, new() { Invalidate = InvalidateKind.Measure });
+    public double CornerRadius { get => GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<ControlTemplate?> TemplateProperty = UiProperty<ControlTemplate?>.Register<Element>(nameof(Template), null, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<ControlTheme?> ThemeProperty = UiProperty<ControlTheme?>.Register<Element>(nameof(Theme), null, new() { Invalidate = InvalidateKind.Measure });
     public ControlTemplate? Template { get => GetValue(TemplateProperty); set => SetValue(TemplateProperty, value); }
     public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
     [UiIgnore] public Element? TemplateRoot => _templateInstance?.Root;
@@ -35,11 +44,12 @@ public abstract partial class Element
     private long _lastTemplateVersion = -1;
     private IElementThemeDefaults? _lastTemplateDefaults;
 
-    protected Element() => PropertyChanged += (_, _) => RefreshTemplate(force: true);
+    protected Element() { }
+    protected override void OnInitialized() { base.OnInitialized(); RefreshTemplate(force: true); }
     protected virtual void OnApplyTemplate(TemplateInstance instance) { }
     protected virtual void OnTemplateRemoving() { }
     public void ApplyTemplate() { EnsureInitialized(); RefreshTemplate(force: true); }
-    protected override void OnUpdated() { base.OnUpdated(); RefreshTemplate(force: true); }
+    internal override void UpdateVisuals() => RefreshTemplate(force: true);
 
     private void InvalidateTemplateLayout(bool measure)
     {
@@ -68,7 +78,7 @@ public abstract partial class Element
                 using (BeginValueBatch())
                 {
                     ClearControlThemeTransitions();
-                    ReplaceControlThemeValues(new Dictionary<StyledProperty, ThemeSetter>());
+                    ReplaceControlThemeValues(new Dictionary<UiProperty, ThemeSetter>());
                     theme?.Apply(this, null);
                 }
                 if (_templateInstance is not null)
@@ -77,7 +87,7 @@ public abstract partial class Element
                         using (element.BeginValueBatch())
                         {
                             element.ClearControlThemeTransitions(part: true);
-                            element.ReplaceControlThemeValues(new Dictionary<StyledProperty, ThemeSetter>(), part: true);
+                            element.ReplaceControlThemeValues(new Dictionary<UiProperty, ThemeSetter>(), part: true);
                         }
                     }
             }

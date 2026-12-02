@@ -94,7 +94,7 @@ public sealed record EditingCSharpDocument(Document Document, DocumentMappingSer
                 && directive.Line.Value is int line && line == block.StartLine + 1
                 && directive.File.ValueText == declaration.Path);
             if (marker is null) return null;
-            var bodyStart = marker.FullSpan.End;
+            var bodyStart = marker.FullSpan.End + block.StartCharacter;
             if (bodyStart + block.Code.Length > generatedText.Length
                 || !generatedText.AsSpan(bodyStart, block.Code.Length).SequenceEqual(block.Code.AsSpan()))
                 return null;

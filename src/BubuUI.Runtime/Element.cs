@@ -60,10 +60,12 @@ public sealed class ElementCollection : IReadOnlyList<Element>
         child.EnsureInitialized();
         // User initialization can dispose the owner or attach this child elsewhere.
         ValidateChild(child, allowCurrent: false);
+        child.CaptureInheritedValues();
         child._parent = VisualOwner;
         child._parentCollection = this;
         _items.Add(child);
         child.ReconnectUpdates();
+        child.PublishInheritedValues();
         child._needsMeasure = true;
         child._needsArrange = true;
         _owner.InvalidateMeasure();
@@ -86,9 +88,11 @@ public sealed class ElementCollection : IReadOnlyList<Element>
             if (!ReferenceEquals(_items[i], child)) continue;
             var previousRoot = child.SchedulingRoot;
             _items.RemoveAt(i);
+            child.CaptureInheritedValues();
             child._parent = null;
             child._parentCollection = null;
             child.ReconnectUpdates(previousRoot);
+            child.PublishInheritedValues();
             _owner.InvalidateMeasure();
             _owner.InvalidateRender();
             List<Exception>? failures = null;
@@ -111,9 +115,11 @@ public sealed class ElementCollection : IReadOnlyList<Element>
         _items.Clear();
         foreach (var child in removed)
         {
+            child.CaptureInheritedValues();
             child._parent = null;
             child._parentCollection = null;
             child.ReconnectUpdates(previousRoot);
+            child.PublishInheritedValues();
         }
         _owner.InvalidateMeasure();
         _owner.InvalidateRender();
@@ -160,15 +166,19 @@ public sealed class ElementCollection : IReadOnlyList<Element>
         _items.AddRange(next);
         foreach (var child in removed)
         {
+            child.CaptureInheritedValues();
             child._parent = null;
             child._parentCollection = null;
             child.ReconnectUpdates(previousRoot);
+            child.PublishInheritedValues();
         }
         foreach (var child in added)
         {
+            child.CaptureInheritedValues();
             child._parent = VisualOwner;
             child._parentCollection = this;
             child.ReconnectUpdates();
+            child.PublishInheritedValues();
             child._needsMeasure = true;
             child._needsArrange = true;
         }
@@ -226,8 +236,10 @@ public sealed class ElementCollection : IReadOnlyList<Element>
         _projection = presenter;
         foreach (var child in _items)
         {
+            child.CaptureInheritedValues();
             child._parent = VisualOwner;
             child.ReconnectUpdates(previousRoot);
+            child.PublishInheritedValues();
             child._needsMeasure = true;
             child._needsArrange = true;
             if (VisualOwner.IsAttached) child.AttachToParent(VisualOwner);
@@ -267,17 +279,14 @@ public abstract partial class Element : UiObject
     internal bool _needsMeasure = true;
     internal bool _needsArrange = true;
     private long _renderVersion;
-    private Dictionary<StyledProperty, IValueBox>? _localValues;
-    private Dictionary<StyledProperty, IValueBox>? _templateValues;
-    private int _templateValueDepth;
-    private Dictionary<StyledProperty, IValueBox>? _skinValues;
-    private Dictionary<StyledProperty, IValueBox>? _controlThemeValues;
-    private Dictionary<StyledProperty, IValueBox>? _partThemeValues;
+    private Dictionary<UiProperty, IValueBox>? _skinValues;
+    private Dictionary<UiProperty, IValueBox>? _controlThemeValues;
+    private Dictionary<UiProperty, IValueBox>? _partThemeValues;
     private bool _applyingPartTheme;
-    private Dictionary<StyledProperty, IValueBox>? _ruleValues;
+    private Dictionary<UiProperty, IValueBox>? _ruleValues;
     private int _skinValueDepth;
     private int _valueBatchDepth;
-    private HashSet<StyledProperty>? _batchedChanges;
+    private HashSet<UiProperty>? _batchedChanges;
     [UiIgnore] public string? Part { get; set; }
     [UiIgnore] public Element? TemplatedParent { get; internal set; }
     public void SetTemplatedParent(Element owner) => TemplatedParent = owner;
@@ -312,9 +321,6 @@ public abstract partial class Element : UiObject
     /// </summary>
     public long RenderVersion => _renderVersion;
 
-    /// <summary>属性变更通知（值短路：相等不触发）。</summary>
-    public event Action<Element, StyledProperty>? PropertyChanged;
-
     // 输入与焦点路由事件声明在 Element 上（design/14 §14.4.3）：继承是路由事件的语义基础，
     // 放在静态宿主类里不参与目录扫描，模板事件表面就只剩 Button.OnClick。
 
@@ -337,7 +343,8 @@ public abstract partial class Element : UiObject
             ? new Rect(Point.Zero, FinalRect.Size)
             : clip;
     }
-    public static readonly StyledProperty<bool> IsVisibleProperty = StyledProperty<bool>.Register<Element>("IsVisible", true,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsVisibleProperty = UiProperty<bool>.Register<Element>("IsVisible", true,
         new PropertyOptions { Invalidate = InvalidateKind.Measure });
     public bool IsVisible { get => GetValue(IsVisibleProperty); set => SetValue(IsVisibleProperty, value); }
     public bool IsEffectivelyVisible => IsVisible && (this is not Elements.Popup popup || popup.IsOpen) && (Parent?.IsEffectivelyVisible ?? true);
@@ -361,10 +368,23 @@ public abstract partial class Element : UiObject
         UiThreadGuard.AssertUiThread(this, nameof(SetThemeDefaults));
         if (ReferenceEquals(_themeDefaults, value)) return;
         var elements = new[] { this }.Concat(Descendants()).ToArray();
+        var registered = UiPropertyRegistry.All.Where(p => p.Styleable).ToArray();
+        var propertiesByType = new Dictionary<Type, UiProperty[]>();
+        foreach (var element in elements)
+        {
+            var type = element.GetType();
+            if (!propertiesByType.TryGetValue(type, out var properties))
+                propertiesByType[type] = properties = registered.Where(p => p.OwnerType.IsAssignableFrom(type)).ToArray();
+            foreach (var property in properties) element.Snapshot(property);
+            foreach (var snapshot in element._propertySnapshots.Values)
+            { snapshot.Capture(element); snapshot.Origin = PropertyChangeOrigin.Theme; }
+        }
         foreach (var element in elements)
             if (element._transitions is not null)
                 foreach (var state in element._transitions.Values.ToArray()) state.Capture(element);
         _themeDefaults = value;
+        foreach (var element in elements)
+            foreach (var property in element._propertySnapshots.Keys.ToArray()) element.ApplyValueChange(property, propagateInheritance: false);
         foreach (var element in elements) Styling.Provider?.ApplyRules(element);
         foreach (var element in elements)
             if (element._transitions is not null)
@@ -374,14 +394,14 @@ public abstract partial class Element : UiObject
         foreach (var element in Descendants()) { element.InvalidateMeasure(); element.InvalidateRender(); }
     }
 
-    public T GetValue<T>(StyledProperty<T> property)
+    public override T GetValue<T>(UiProperty<T> property)
     {
         if (!ReferenceEquals(_baseReadProperty, property) && _transitions?.TryGetValue(property, out var animation) == true && animation is TransitionState<T> typed && typed.TryGet(out var value))
             return value;
         return GetBaseValue(property);
     }
 
-    public T GetBaseValue<T>(StyledProperty<T> property)
+    public override T GetBaseValue<T>(UiProperty<T> property)
     {
         // Outer template values override a nested control's own defaults. Part rules
         // can still override those values without erasing the nested control's theme.
@@ -389,46 +409,48 @@ public abstract partial class Element : UiObject
         if (_localValues is not null &&
             _localValues.TryGetValue(property, out var box) &&
             box is ValueBox<T> typedBox)
-            return typedBox.Resolve(this);
+            return ObservePropertyValue(property, typedBox.Resolve(this));
         if (_templateValues is not null &&
             _templateValues.TryGetValue(property, out var templateBox) &&
             templateBox is ValueBox<T> templateTyped)
-            return templateTyped.Resolve(this);
-        if (_ruleValues?.TryGetValue(property, out var ruleBox) == true && ruleBox is ValueBox<T> ruleTyped)
-            return ruleTyped.Resolve(this);
-        if (_partThemeValues?.TryGetValue(property, out var partBox) == true && partBox is ValueBox<T> partTyped)
-            return partTyped.Resolve(this);
-        if (_skinValues?.TryGetValue(property, out var skinBox) == true && skinBox is ValueBox<T> skinTyped)
-            return skinTyped.Resolve(this);
-        if (_controlThemeValues?.TryGetValue(property, out var themeBox) == true && themeBox is ValueBox<T> themeTyped)
-            return themeTyped.Resolve(this);
+            return ObservePropertyValue(property, templateTyped.Resolve(this));
+        if (property.Styleable && _ruleValues?.TryGetValue(property, out var ruleBox) == true && ruleBox is ValueBox<T> ruleTyped)
+            return ObservePropertyValue(property, ruleTyped.Resolve(this));
+        if (property.Styleable && _partThemeValues?.TryGetValue(property, out var partBox) == true && partBox is ValueBox<T> partTyped)
+            return ObservePropertyValue(property, partTyped.Resolve(this));
+        if (property.Styleable && _skinValues?.TryGetValue(property, out var skinBox) == true && skinBox is ValueBox<T> skinTyped)
+            return ObservePropertyValue(property, skinTyped.Resolve(this));
+        if (property.Styleable && _controlThemeValues?.TryGetValue(property, out var themeBox) == true && themeBox is ValueBox<T> themeTyped)
+            return ObservePropertyValue(property, themeTyped.Resolve(this));
         if (property.Inherits && _parent is not null)
-            return _parent.GetValue(property);
-        return ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.DefaultValue;
+            return ObservePropertyValue(property, _parent.GetValue(property));
+        return ObservePropertyValue(property, property.Normalize(this, property.Styleable && ThemeDefaults is { } theme ? theme.GetDefault(this, property) : property.DefaultValue));
     }
 
     /// <summary>Install a typed, theme-sensitive value in the current local/template/skin scope.</summary>
-    public void SetResourceValue<T>(StyledProperty<T> property, Func<Element, T> resolve)
+    public void SetResourceValue<T>(UiProperty<T> property, Func<Element, T> resolve)
     {
         ArgumentNullException.ThrowIfNull(resolve);
         UiThreadGuard.AssertUiThread(this, nameof(SetResourceValue));
-        BeforeBaseChange(property);
-        var values = _skinValueDepth > 0 ? _skinValues ??= new() :
-            _templateValueDepth > 0 ? _templateValues ??= new() : _localValues ??= new();
-        values[property] = new ValueBox<T>(resolve);
+        _ = property.Normalize(this, resolve(this));
+        BeforeBaseChange(property, PropertyChangeOrigin.Resource);
+        var values = _skinValueDepth > 0 && property.Styleable ? _skinValues ??= new() :
+            _templateValueDepth > 0 || _skinValueDepth > 0 ? _templateValues ??= new() : _localValues ??= new();
+        values[property] = new ValueBox<T>(e => property.Normalize(e, resolve((Element)e)));
         AfterBaseChange(property);
         ApplyValueChange(property);
     }
 
-    public void SetValue<T>(StyledProperty<T> property, T value)
+    public override void SetValue<T>(UiProperty<T> property, T value)
     {
-        UiThreadGuard.AssertUiThread(this, nameof(SetValue));
+        UiThreadGuard.AssertUiThread(this, "SetValue");
         if (_skinValueDepth > 0) { SetSkinValue(property, value); return; }
         if (_templateValueDepth > 0)
         {
             SetTemplateValue(property, value);
             return;
         }
+        value = property.Normalize(this, value);
         BeforeBaseChange(property);
         if (_localValues is not null &&
             _localValues.TryGetValue(property, out var existing) &&
@@ -437,13 +459,13 @@ public abstract partial class Element : UiObject
             // 命中已有 ValueBox<T>：相等短路；否则只改 .Value 字段，不新建对象，
             // 消除重复赋值时的装箱与分配。
             if (!typedBox.IsDynamic && EqualityComparer<T>.Default.Equals(typedBox.Value, value))
-            { AfterBaseChange(property); return; }
+            { AfterBaseChange(property); ApplyValueChange(property); return; }
             typedBox.Value = value;
         }
         else
         {
             // 首次设置（或类型不匹配的防御性重建）才 new。
-            (_localValues ??= new Dictionary<StyledProperty, IValueBox>())[property] = new ValueBox<T>(value);
+            (_localValues ??= new Dictionary<UiProperty, IValueBox>())[property] = new ValueBox<T>(value);
         }
 
         AfterBaseChange(property);
@@ -451,22 +473,22 @@ public abstract partial class Element : UiObject
     }
 
     /// <summary>Initializes a template root value without replacing a caller's local override.</summary>
-    public void SetTemplateValue<T>(StyledProperty<T> property, T value)
+    public override void SetTemplateValue<T>(UiProperty<T> property, T value)
     {
+        UiThreadGuard.AssertUiThread(this, "SetTemplateValue");
         if (_skinValueDepth > 0) { SetSkinValue(property, value); return; }
-        UiThreadGuard.AssertUiThread(this, nameof(SetTemplateValue));
+        value = property.Normalize(this, value);
         var previous = GetBaseValue(property);
-        BeforeBaseChange(property);
+        BeforeBaseChange(property, PropertyChangeOrigin.Template);
         if (_templateValues is not null &&
             _templateValues.TryGetValue(property, out var existing) && existing is ValueBox<T> typed)
         {
-            if (!typed.IsDynamic && EqualityComparer<T>.Default.Equals(typed.Value, value)) { AfterBaseChange(property); return; }
+            if (!typed.IsDynamic && EqualityComparer<T>.Default.Equals(typed.Value, value)) { AfterBaseChange(property); ApplyValueChange(property); return; }
             typed.Value = value;
         }
         else
             (_templateValues ??= new())[property] = new ValueBox<T>(value);
         AfterBaseChange(property);
-        if (!EqualityComparer<T>.Default.Equals(previous, GetBaseValue(property)))
         {
             var previousDepth = _templateValueDepth;
             _templateValueDepth = 0;
@@ -476,17 +498,11 @@ public abstract partial class Element : UiObject
     }
 
     /// <summary>Routes normal CLR setters into the template layer, preserving their validation and coercion.</summary>
-    public TemplateValueScope BeginTemplateValues()
-    {
-        UiThreadGuard.AssertUiThread(this, nameof(BeginTemplateValues));
-        var previousDepth = _templateValueDepth;
-        _templateValueDepth++;
-        return new TemplateValueScope(this, previousDepth);
-    }
-
     internal void ResetTemplateValues()
     {
         var properties = _templateValues?.Keys.ToArray();
+        if (properties is not null) foreach (var property in properties)
+        { CapturePropertyChange(property); Snapshot(property).Origin = PropertyChangeOrigin.Template; }
         _templateValues = null;
         if (properties is not null)
             foreach (var property in properties) ApplyValueChange(property);
@@ -510,53 +526,64 @@ public abstract partial class Element : UiObject
         public void Dispose() => owner.RemoveHandler(routedEvent, handler);
     }
 
-    public struct TemplateValueScope : IDisposable
-    {
-        private Element? _owner;
-        private readonly int _previousDepth;
-
-        internal TemplateValueScope(Element owner, int previousDepth)
-        {
-            _owner = owner;
-            _previousDepth = previousDepth;
-        }
-
-        public void Dispose()
-        {
-            if (_owner is not { } owner) return;
-            owner._templateValueDepth = _previousDepth;
-            _owner = null;
-        }
-    }
-
     /// <summary>Remove a local override, revealing the next available value source.</summary>
-    public void ClearLocalValue<T>(StyledProperty<T> property)
+    public override void ClearLocalValue<T>(UiProperty<T> property)
     {
+        UiThreadGuard.AssertUiThread(this, nameof(ClearLocalValue));
         BeforeBaseChange(property);
         if (_localValues?.Remove(property) == true)
         {
             AfterBaseChange(property);
             ApplyValueChange(property);
         }
-        else AfterBaseChange(property);
+        else { AfterBaseChange(property); ApplyValueChange(property); }
     }
 
-    private void ApplyValueChange(StyledProperty property, bool animationChange = false)
+    private readonly Dictionary<UiProperty, IPropertySnapshot> _propertySnapshots = new();
+    private IPropertySnapshot Snapshot(UiProperty property)
+    {
+        if (!_propertySnapshots.TryGetValue(property, out var snapshot))
+            _propertySnapshots[property] = snapshot = property.CreateSnapshot(this);
+        return snapshot;
+    }
+    private void CapturePropertyChange(UiProperty property)
+    {
+        Snapshot(property).Capture(this);
+        if (property.Inherits)
+            foreach (var child in Descendants()) child.Snapshot(property).Capture(child);
+    }
+    internal void CaptureInheritedValues()
+    {
+        foreach (var property in UiPropertyRegistry.All.Where(p => p.Inherits))
+        { CapturePropertyChange(property); Snapshot(property).Origin = PropertyChangeOrigin.Inheritance; }
+    }
+    internal void PublishInheritedValues()
+    {
+        InvalidateSubtree(); // Parent changes also change theme defaults and template selection.
+        foreach (var property in _propertySnapshots.Keys.Where(p => p.Inherits).ToArray()) ApplyValueChange(property);
+    }
+    private void ApplyValueChange(UiProperty property, bool animationChange = false, bool propagateInheritance = true)
     {
         if (_valueBatchDepth > 0) { (_batchedChanges ??= new()).Add(property); return; }
-        var previousAnimationNotification = _animationNotification;
-        _animationNotification = animationChange;
-        try { PropertyChanged?.Invoke(this, property); }
-        finally { _animationNotification = previousAnimationNotification; }
-        InvalidateRender();
-        switch (property.Invalidate)
+        var snapshot = Snapshot(property);
+        var changed = snapshot.Commit(this);
+        try
         {
-            case InvalidateKind.Measure: InvalidateMeasure(); break;
-            case InvalidateKind.Arrange: InvalidateArrange(); break;
+            if (changed || animationChange)
+            {
+                RequestPropertyUpdate();
+                var effects = property.Effects;
+                if ((effects & PropertyEffects.Paint) != 0) InvalidateRender();
+                if ((effects & PropertyEffects.Measure) == PropertyEffects.Measure) InvalidateMeasure();
+                else if ((effects & PropertyEffects.Arrange) == PropertyEffects.Arrange) InvalidateArrange();
+                if (!animationChange) PublishPropertyChange(property, snapshot, snapshot.Origin);
+            }
         }
-        if (property.Inherits)
-            NotifyInheritedChange(property);
-        if (property == IsVisibleProperty) NotifyFocusTreeChanged();
+        finally
+        {
+            if (property.Inherits && !animationChange && propagateInheritance) NotifyInheritedChange(property);
+            if (property == IsVisibleProperty && changed) NotifyFocusTreeChanged();
+        }
     }
 
     public IDisposable BeginSkinValues()
@@ -569,13 +596,21 @@ public abstract partial class Element : UiObject
         private Element? _owner = owner;
         public void Dispose() { if (_owner is { } e) { _owner = null; e._skinValueDepth--; } }
     }
-    public void SetSkinValue<T>(StyledProperty<T> property, T value)
+    public void SetSkinValue<T>(UiProperty<T> property, T value)
     {
+        UiThreadGuard.AssertUiThread(this, "SetSkinValue");
+        if (!property.Styleable)
+        {
+            var depth = _skinValueDepth; _skinValueDepth = 0;
+            try { SetTemplateValue(property, value); }
+            finally { _skinValueDepth = depth; }
+            return;
+        }
+        value = property.Normalize(this, value);
         var old = GetBaseValue(property);
-        BeforeBaseChange(property);
+        BeforeBaseChange(property, PropertyChangeOrigin.Template);
         (_skinValues ??= new())[property] = new ValueBox<T>(value);
         AfterBaseChange(property);
-        if (!EqualityComparer<T>.Default.Equals(old, GetBaseValue(property)))
         {
             var depth = _skinValueDepth;
             _skinValueDepth = 0;
@@ -583,39 +618,45 @@ public abstract partial class Element : UiObject
             finally { _skinValueDepth = depth; }
         }
     }
-    internal void SetControlThemeValue<T>(StyledProperty<T> property, T value)
+    internal void SetControlThemeValue<T>(UiProperty<T> property, T value)
     {
+        if (!property.Styleable) throw new ArgumentException($"{property} does not allow style values.");
+        UiThreadGuard.AssertUiThread(this, "SetControlThemeValue");
+        value = property.Normalize(this, value);
         var old = GetBaseValue(property);
-        BeforeBaseChange(property);
+        BeforeBaseChange(property, PropertyChangeOrigin.Theme);
         var values = _applyingPartTheme ? _partThemeValues ??= new() : _controlThemeValues ??= new();
         values[property] = new ValueBox<T>(value);
         AfterBaseChange(property);
-        if (!EqualityComparer<T>.Default.Equals(old, GetBaseValue(property))) ApplyValueChange(property);
+        ApplyValueChange(property);
     }
-    public void SetRuleValue<T>(StyledProperty<T> property, T value)
+    public void SetRuleValue<T>(UiProperty<T> property, T value)
     {
+        if (!property.Styleable) throw new ArgumentException($"{property} does not allow style values.");
+        UiThreadGuard.AssertUiThread(this, "SetRuleValue");
+        value = property.Normalize(this, value);
         var old = GetBaseValue(property);
-        BeforeBaseChange(property);
+        BeforeBaseChange(property, PropertyChangeOrigin.Style);
         (_ruleValues ??= new())[property] = new ValueBox<T>(value);
         AfterBaseChange(property);
-        if (!EqualityComparer<T>.Default.Equals(old, GetBaseValue(property))) ApplyValueChange(property);
+        ApplyValueChange(property);
     }
-    public void ReplaceRuleValues(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
+    public void ReplaceRuleValues(IReadOnlyDictionary<UiProperty, ThemeSetter> setters)
     {
         if (setters.Count == 0 && (_ruleValues is null || _ruleValues.Count == 0)) return;
         using var batch = BeginValueBatch();
         if (_ruleValues is not null)
             foreach (var property in _ruleValues.Keys.Where(p => !setters.ContainsKey(p)).ToArray())
-            { BeforeBaseChange(property); _ruleValues.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
+            { BeforeBaseChange(property, PropertyChangeOrigin.Style); _ruleValues.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
         foreach (var setter in setters.Values) setter.ApplyStyle(this);
     }
-    internal void ReplaceControlThemeValues(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters, bool part = false)
+    internal void ReplaceControlThemeValues(IReadOnlyDictionary<UiProperty, ThemeSetter> setters, bool part = false)
     {
         using var batch = BeginValueBatch();
         var values = part ? _partThemeValues : _controlThemeValues;
         if (values is not null)
             foreach (var property in values.Keys.Where(p => !setters.ContainsKey(p)).ToArray())
-            { BeforeBaseChange(property); values.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
+            { BeforeBaseChange(property, PropertyChangeOrigin.Theme); values.Remove(property); AfterBaseChange(property); ApplyValueChange(property); }
         var previous = _applyingPartTheme;
         _applyingPartTheme = part;
         try { foreach (var setter in setters.Values) setter.Apply(this); }
@@ -679,7 +720,8 @@ public abstract partial class Element : UiObject
     public bool IsFocusWithin => _isFocusWithin;
     public bool IsFocusVisible => _isFocusVisible;
     public virtual bool IsTextInputClient => false;
-    public static readonly StyledProperty<FocusVisualMode> FocusVisualModeProperty = StyledProperty<FocusVisualMode>.Register<Element>("FocusVisualMode", FocusVisualMode.Auto, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<FocusVisualMode> FocusVisualModeProperty = UiProperty<FocusVisualMode>.Register<Element>("FocusVisualMode", FocusVisualMode.Auto, new() { Invalidate = InvalidateKind.Render });
     public FocusVisualMode FocusVisualMode { get => GetValue(FocusVisualModeProperty); set => SetValue(FocusVisualModeProperty, value); }
     protected virtual FocusVisualMode DefaultFocusVisualMode => FocusVisualMode.Outline;
     public FocusVisualMode EffectiveFocusVisualMode => FocusVisualMode == FocusVisualMode.Auto ? DefaultFocusVisualMode : FocusVisualMode;
@@ -845,7 +887,7 @@ public abstract partial class Element : UiObject
         OnStylesChanged();
     }
 
-    protected virtual void OnStylesChanged() => RefreshTemplate(force: true);
+    protected virtual void OnStylesChanged() => RequestPropertyUpdate();
     internal void ReloadStyles()
     {
         Styling.Provider?.ApplyRules(this);
@@ -855,15 +897,21 @@ public abstract partial class Element : UiObject
     }
     protected virtual void PrepareLayout() => Styling.Provider?.ApplyRules(this);
 
-    private void NotifyInheritedChange(StyledProperty property)
+    private void NotifyInheritedChange(UiProperty property)
     {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
         foreach (var descendant in Descendants())
         {
-            descendant.PropertyChanged?.Invoke(descendant, property);
-            descendant.InvalidateRender();
-            if (property.Invalidate == InvalidateKind.Measure)
-                descendant.InvalidateMeasure();
+            var snapshot = descendant.Snapshot(property);
+            if (!snapshot.Pending || !snapshot.Commit(descendant)) continue;
+            descendant.RequestPropertyUpdate();
+            if ((property.Effects & PropertyEffects.Paint) != 0) descendant.InvalidateRender();
+            if ((property.Effects & PropertyEffects.Measure) == PropertyEffects.Measure) descendant.InvalidateMeasure();
+            else if ((property.Effects & PropertyEffects.Arrange) == PropertyEffects.Arrange) descendant.InvalidateArrange();
+            try { descendant.PublishPropertyChange(property, snapshot, PropertyChangeOrigin.Inheritance); }
+            catch (Exception error) { failure ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error); }
         }
+        failure?.Throw();
     }
 
     public IEnumerable<Element> Descendants()
@@ -918,7 +966,6 @@ public abstract partial class Element : UiObject
     public void InvalidateRender()
     {
         _renderVersion++;
-        if (_templateInstance is not null) RefreshTemplate(force: true);
     }
 
     /// <summary>
@@ -932,7 +979,6 @@ public abstract partial class Element : UiObject
             throw new ArgumentOutOfRangeException(nameof(available), "Measure constraints must be non-negative or positive infinity.");
         EnsureInitialized();
         PrepareLayout();
-        RefreshTemplate();
         if (!IsVisible || this is Elements.Popup { IsOpen: false })
         {
             _desired = _coreDesired = Size.Empty;
@@ -1049,44 +1095,57 @@ public abstract partial class Element : UiObject
 
     /// <summary>均匀外边距（四边同值，与 Padding 同款标量口径）。计入 DesiredSize，
     /// 排列期从槽内扣除。父面板无需感知——DesiredSize 已含。</summary>
-    public static readonly StyledProperty<double> MarginProperty =
-        StyledProperty<double>.Register<Element>("Margin", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> MarginProperty =
+        UiProperty<double>.Register<Element>("Margin", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>显式宽度（NaN = 未设置，取测量期望/拉伸）。</summary>
-    public static readonly StyledProperty<double> WidthProperty =
-        StyledProperty<double>.Register<Element>("Width", double.NaN,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> WidthProperty =
+        UiProperty<double>.Register<Element>("Width", double.NaN,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>显式高度（NaN = 未设置）。</summary>
-    public static readonly StyledProperty<double> HeightProperty =
-        StyledProperty<double>.Register<Element>("Height", double.NaN,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeightProperty =
+        UiProperty<double>.Register<Element>("Height", double.NaN,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> MinWidthProperty =
-        StyledProperty<double>.Register<Element>("MinWidth", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> MinWidthProperty =
+        UiProperty<double>.Register<Element>("MinWidth", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> MaxWidthProperty =
-        StyledProperty<double>.Register<Element>("MaxWidth", double.PositiveInfinity,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> MaxWidthProperty =
+        UiProperty<double>.Register<Element>("MaxWidth", double.PositiveInfinity,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> MinHeightProperty =
-        StyledProperty<double>.Register<Element>("MinHeight", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> MinHeightProperty =
+        UiProperty<double>.Register<Element>("MinHeight", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> MaxHeightProperty =
-        StyledProperty<double>.Register<Element>("MaxHeight", double.PositiveInfinity,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> MaxHeightProperty =
+        UiProperty<double>.Register<Element>("MaxHeight", double.PositiveInfinity,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>水平对齐（默认 Stretch，填满槽后统一应用尺寸约束）。</summary>
-    public static readonly StyledProperty<HorizontalAlignment> HorizontalAlignmentProperty =
-        StyledProperty<HorizontalAlignment>.Register<Element>("HorizontalAlignment", HorizontalAlignment.Stretch,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<HorizontalAlignment> HorizontalAlignmentProperty =
+        UiProperty<HorizontalAlignment>.Register<Element>("HorizontalAlignment", HorizontalAlignment.Stretch,
             new PropertyOptions { Invalidate = InvalidateKind.Arrange });
 
     /// <summary>垂直对齐（默认 Stretch）。</summary>
-    public static readonly StyledProperty<VerticalAlignment> VerticalAlignmentProperty =
-        StyledProperty<VerticalAlignment>.Register<Element>("VerticalAlignment", VerticalAlignment.Stretch,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<VerticalAlignment> VerticalAlignmentProperty =
+        UiProperty<VerticalAlignment>.Register<Element>("VerticalAlignment", VerticalAlignment.Stretch,
             new PropertyOptions { Invalidate = InvalidateKind.Arrange });
 
     public double Margin
@@ -1227,13 +1286,17 @@ public abstract partial class Element : UiObject
 
     // ---- 命中测试 ----
 
-    public static readonly StyledProperty<PointerCursor> CursorProperty =
-        StyledProperty<PointerCursor>.Register<Element>(nameof(Cursor), PointerCursor.Arrow);
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<PointerCursor> CursorProperty =
+        UiProperty<PointerCursor>.Register<Element>(nameof(Cursor), PointerCursor.Arrow, options: new PropertyOptions());
 
     public PointerCursor Cursor { get => GetValue(CursorProperty); set => SetValue(CursorProperty, value); }
 
-    public static readonly StyledProperty<bool> IsHitTestVisibleProperty =
-        StyledProperty<bool>.Register<Element>("IsHitTestVisible", true);
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<bool> IsHitTestVisibleProperty =
+        UiProperty<bool>.Register<Element>("IsHitTestVisible", true, options: new PropertyOptions());
 
     public bool IsHitTestVisible
     {
@@ -1242,7 +1305,8 @@ public abstract partial class Element : UiObject
     }
 
     /// <summary>控件是否可聚焦（Tab 遍历与键盘路由的依据）。</summary>
-    public static readonly StyledProperty<bool> IsTabStopProperty = StyledProperty<bool>.Register<Element>("IsTabStop", true, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsTabStopProperty = UiProperty<bool>.Register<Element>("IsTabStop", true, new() { Invalidate = InvalidateKind.Render });
     public bool IsTabStop { get => GetValue(IsTabStopProperty); set => SetValue(IsTabStopProperty, value); }
     public virtual bool IsFocusable => false;
 
@@ -1294,7 +1358,6 @@ public abstract partial class Element : UiObject
         Styling.PendingClasses.RemoveAll(p => ReferenceEquals(p.Element, this));
         _styleScopes?.Clear();
         _handlers?.Clear();
-        PropertyChanged = null;
         base.OnDispose();
     }
 

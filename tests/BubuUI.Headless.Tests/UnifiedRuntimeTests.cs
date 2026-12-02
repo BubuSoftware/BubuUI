@@ -60,8 +60,8 @@ public class UnifiedRuntimeTests
 
     private sealed class NormalizingControl : StackPanel
     {
-        public static readonly StyledProperty<double> AmountProperty =
-            StyledProperty<double>.Register<NormalizingControl>("Amount", 0);
+        public static readonly UiProperty<double> AmountProperty =
+            UiProperty<double>.Register<NormalizingControl>("Amount", 0, options: new PropertyOptions());
 
         public double Amount
         {

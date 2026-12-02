@@ -46,6 +46,25 @@ public class WorkspaceRenameTests
         return new Fixture { Service = service, Path = path, Uri = uri, Doc = doc, Offset = offset };
     }
 
+    [Fact]
+    public async Task GeneratedPropertyRenameOnlyEditsAuthoredDeclarationAndReferences()
+    {
+        var fixture = Create("@namespace Gallery\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel><TextBlock>{Inp|ut}</TextBlock></StackPanel>\n@code { [UiProperty(DefaultValue = \"\")] public partial string Input { get; set; } void Clear() => ClearLocalValue(InputProperty); }");
+        var result = await fixture.Service.RenameAsync(fixture.Uri, fixture.Offset, "Caption");
+        Assert.NotNull(result);
+        var file = Assert.Single(result.Files);
+        Assert.Null(file.Path);
+        var changed = fixture.Doc;
+        foreach (var edit in file.Edits.OrderByDescending(e => e.Span.Start))
+            changed = changed.Remove(edit.Span.Start, edit.Span.Length).Insert(edit.Span.Start, edit.NewText);
+        Assert.Contains("partial string Caption", changed);
+        Assert.Contains("{Caption}", changed);
+        Assert.Contains("ClearLocalValue(CaptionProperty)", changed);
+        fixture.Service.ApplyBuffer(fixture.Uri, changed);
+        fixture.Service.Documents.Open(fixture.Uri, changed, 2);
+        Assert.DoesNotContain(fixture.Service.GetDiagnostics(fixture.Uri), d => d.Severity == DiagnosticSeverity.Error);
+    }
+
     private const string CounterDoc = """
         @namespace Gallery
         @using BubuUI.Elements

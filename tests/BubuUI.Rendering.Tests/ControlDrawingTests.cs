@@ -7,7 +7,7 @@ public class ControlDrawingTests
 {
     private sealed class CustomElement : Element
     {
-        public static readonly StyledProperty<UiColor> FillProperty = StyledProperty<UiColor>.Register<CustomElement>("Fill", new(200, 40, 30), new() { Invalidate = InvalidateKind.Render });
+        public static readonly UiProperty<UiColor> FillProperty = UiProperty<UiColor>.Register<CustomElement>("Fill", new(200, 40, 30), new() { Invalidate = InvalidateKind.Render });
         public UiColor Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
         protected override Size MeasureCore(Size available) => new(30, 20);
         protected override void ArrangeCore(Rect final) { }

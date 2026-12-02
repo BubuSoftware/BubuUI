@@ -273,7 +273,7 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
                 continue;
             }
             if (node.Value is null) { Error(node, "Expected a property declaration."); continue; }
-            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite) { Error(node, $"'{node.Header}' is not a styled property on {target.Tag}."); continue; }
+            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite || !property.Styleable) { Error(node, $"'{node.Header}' is not a styled property on {target.Tag}."); continue; }
             var value = Expand(node.Value, node);
             var dynamic = false;
             string? expression;
@@ -338,7 +338,7 @@ internal sealed class ControlThemeEmitter(UiCatalog catalog, IReadOnlyList<UiTem
             { Error(node, "Transition block accepts Duration and Easing declarations."); return null; }
             fields = node.Children.Select(n => (n.Header, n.Value!));
         }
-        if (!target.Properties.TryGetValue(name, out var property))
+        if (!target.Properties.TryGetValue(name, out var property) || !property.Styleable)
         { Error(node, $"'{name}' is not a styled property on {target.Tag}."); return null; }
         var typeName = property.DeclaringTypeName;
         var type = compilation.GetTypeByMetadataName(typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName.Substring(8) : typeName);

@@ -46,6 +46,8 @@ public static class WorkspaceRenameProvider
         var editor = EditorDocumentWorkspace.For(project);
         var solution = resolved.Document.Project.Solution;
 
+        var frameworkProperty = resolved.Symbol is IPropertySymbol property
+            && (property.PartialDefinitionPart ?? property).GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "BubuUI.UiPropertyAttribute");
         Solution newSolution;
         try
         {
@@ -54,6 +56,14 @@ public static class WorkspaceRenameProvider
             newSolution = await Renamer.RenameSymbolAsync(
                 solution, resolved.Symbol, new SymbolRenameOptions(), newName, cancellationToken)
                 .ConfigureAwait(false);
+            if (frameworkProperty)
+            {
+                var renamedCompilation = await newSolution.GetProject(resolved.Document.Project.Id)!.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
+                var ownerName = MetadataName(resolved.Symbol.ContainingType);
+                var field = renamedCompilation?.GetTypeByMetadataName(ownerName)?.GetMembers(resolved.Symbol.Name + "Property").OfType<IFieldSymbol>().SingleOrDefault();
+                if (field is not null)
+                    newSolution = await Renamer.RenameSymbolAsync(newSolution, field, new SymbolRenameOptions(), newName + "Property", cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (ArgumentException)
         {
@@ -124,9 +134,9 @@ public static class WorkspaceRenameProvider
                         .ToList();
                     if (edits.Count > 0) files.Add(new UiRenameFile(sourcePath, oldText.ToString(), edits));
                 }
-                else
+                else if (!(frameworkProperty && oldDocument.FilePath?.EndsWith(".uiprop.g.cs", StringComparison.Ordinal) == true))
                 {
-                    return null; // 既不是生成文档也不是源 .cs：不猜
+                    return null; // Unmapped authored changes are never dropped.
                 }
             }
         }
@@ -184,6 +194,14 @@ public static class WorkspaceRenameProvider
         if (start == end) return null;
 
         return (document, symbol, new TextSpan(start, end - start));
+    }
+
+    private static string MetadataName(INamedTypeSymbol type)
+    {
+        if (type.ContainingType is { } parent) return MetadataName(parent) + "+" + type.MetadataName;
+        return type.ContainingNamespace.IsGlobalNamespace
+            ? type.MetadataName
+            : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
     }
 
     private static bool IsIdentChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';

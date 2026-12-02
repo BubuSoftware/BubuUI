@@ -124,7 +124,9 @@ public sealed class Emitter
         // UiConstructionScope、base.InitializeUi() 与根输入；未注册或未构建应用时
         // ?? throw 抛 InvalidOperationException（fail-fast，不构建内容树）。
         foreach (var inject in injects)
+        {
             Mapped(inject.Span, ResolutionStatement(inject));
+        }
         Line("#if DEBUG");
         Line("__euiValues.Clear();");
         Line("#endif");
@@ -188,8 +190,9 @@ public sealed class Emitter
         foreach (var inject in injects)
         {
             _indent = 1;
+            Line($"private {inject.TypeName} __euiInject_{inject.PropertyName} = default!;");
             Mapped(inject.TypeNameSpan,
-                $"public {inject.TypeName} {inject.PropertyName} {{ get; private set; }} = null!;",
+                $"public {inject.TypeName} {inject.PropertyName} {{ get => __euiInject_{inject.PropertyName}; private set => SetInjectedInput(ref __euiInject_{inject.PropertyName}, value, \"@inject:{inject.PropertyName}\"); }}",
                 userOffset: "public ".Length, userLength: inject.TypeName.Length);
             _indent = 0;
         }
@@ -808,23 +811,6 @@ public sealed class Emitter
             var invocation = $"{handler}({parameters})";
             var lambda = p.DelegateArity == 0 ? "()" : $"({parameters})";
             Line($"{target}.{p.Name} = {lambda} => {{ {invocation}; Invalidate(); }};");
-        }
-        else if (attr.IsBind && p.ChangedCallbackName is not null)
-        {
-            var expression = attr.Value.Trim();
-            Mapped(span, $"{target}.{p.ChangedCallbackName} = value =>");
-            Line("{");
-            _indent++;
-            Line($"if (!global::System.Collections.Generic.EqualityComparer<{p.ClrTypeDisplayName}>.Default.Equals({expression}, value))");
-            Line("{");
-            _indent++;
-            MappedToken(span, $"{expression} = value;", expression);
-            Line("Invalidate();");
-            _indent--;
-            Line("}");
-            _indent--;
-            Line("};");
-            EmitParamPush(p, target, attr.Value, span, ctx);
         }
         else if (attr.Kind == AttrValueKind.Literal)
         {

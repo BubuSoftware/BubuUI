@@ -215,7 +215,7 @@ public class InjectDirectiveTests
         var code = Generated(result);
 
         // 属性形态：get-only 对外、private set 供类内解析赋值
-        Assert.Contains("public System.IServiceProvider Cache { get; private set; } = null!;", code);
+        Assert.Contains("public System.IServiceProvider Cache { get => __euiInject_Cache; private set => SetInjectedInput(ref __euiInject_Cache, value, \"@inject:Cache\"); }", code);
         // 解析形态：Application.Current?.Services.GetService(typeof(T)) ?? throw fail-fast
         Assert.Contains("Cache = (System.IServiceProvider)(global::BubuUI.Application.Current?.Services", code);
         Assert.Contains("GetService(typeof(System.IServiceProvider))", code);
@@ -231,7 +231,7 @@ public class InjectDirectiveTests
         // 两处 #line 映射：属性声明行指向类型名、解析语句行指向 @inject 声明
         var lines = code.Split('\n');
         var propertyLine = Array.FindIndex(lines,
-            l => l.Contains("public System.IServiceProvider Cache { get; private set; } = null!;"));
+            l => l.Contains("public System.IServiceProvider Cache { get => __euiInject_Cache; private set => SetInjectedInput(ref __euiInject_Cache, value, \"@inject:Cache\"); }"));
         Assert.True(propertyLine > 0 && lines[propertyLine - 1].StartsWith("#line (", StringComparison.Ordinal),
             "the property declaration must carry a span #line pointing at the type name");
         var resolutionLine = Array.FindIndex(lines,
@@ -250,8 +250,8 @@ public class InjectDirectiveTests
         Assert.Empty(result.Diagnostics);
         var code = Generated(result);
 
-        Assert.Contains("public System.IServiceProvider Cache { get; private set; } = null!;", code);
-        Assert.Contains("public System.IServiceProvider Second { get; private set; } = null!;", code);
+        Assert.Contains("public System.IServiceProvider Cache { get => __euiInject_Cache; private set => SetInjectedInput(ref __euiInject_Cache, value, \"@inject:Cache\"); }", code);
+        Assert.Contains("public System.IServiceProvider Second { get => __euiInject_Second; private set => SetInjectedInput(ref __euiInject_Second, value, \"@inject:Second\"); }", code);
         var first = code.IndexOf("Cache = (System.IServiceProvider)", StringComparison.Ordinal);
         var second = code.IndexOf("Second = (System.IServiceProvider)", StringComparison.Ordinal);
         Assert.True(0 <= first && first < second, "resolution statements must follow declaration order");
@@ -268,7 +268,7 @@ public class InjectDirectiveTests
         var code = Generated(result);
 
         Assert.Contains("__TemplateView", code);
-        Assert.Contains("public System.IServiceProvider Cache { get; private set; } = null!;", code);
+        Assert.Contains("public System.IServiceProvider Cache { get => __euiInject_Cache; private set => SetInjectedInput(ref __euiInject_Cache, value, \"@inject:Cache\"); }", code);
         Assert.Contains("Cache = (System.IServiceProvider)", code);
     }
 

@@ -159,8 +159,7 @@ public static class DefinitionProvider
         {
             // SimpleNameSyntax 涵盖 IdentifierNameSyntax 与 GenericNameSyntax：点 List<TaskItem>
             // 的 List 时 token.Parent 是 GenericNameSyntax（不是 IdentifierNameSyntax），符号挂在它上。
-            SimpleNameSyntax name => model.GetSymbolInfo(name).Symbol
-                ?? model.GetDeclaredSymbol(name),
+            SimpleNameSyntax name => model.GetSymbolInfo(name).Symbol,
             // 预定义类型关键字（int/bool/string…）：GetSymbolInfo 给底层 BCL 类型（Int32/Boolean/String），
             // 走统一三路反编译。不接这支它们会落 _ => null（用户实测「找不到实现」）。
             PredefinedTypeSyntax predefined => model.GetSymbolInfo(predefined).Symbol,
@@ -457,7 +456,7 @@ public static class DefinitionProvider
         return null;
     }
 
-    /// <summary>目录记录 → 候选 CLR 成员名，按"属性本身优先、StyledProperty 字段次选"排序。</summary>
+    /// <summary>目录记录 → 候选 CLR 成员名，按"属性本身优先、UiProperty 字段次选"排序。</summary>
     private static IReadOnlyList<string> MemberNames(CandidateAttribute candidate) =>
         candidate.Context switch
         {

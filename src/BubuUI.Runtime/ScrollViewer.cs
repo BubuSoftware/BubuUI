@@ -44,38 +44,51 @@ public class ScrollViewer : Panel, IFrameAnimation
     /// <summary>每 1/120 齿轮刻度对应的滚动像素（一格滚轮 = 48 逻辑像素，WPF 惯例近似）。</summary>
     public const double WheelScrollPixels = 48d / 120d;
 
-    public static readonly StyledProperty<double> VerticalOffsetProperty =
-        StyledProperty<double>.Register<ScrollViewer>("VerticalOffset", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> VerticalOffsetProperty =
+        UiProperty<double>.Register<ScrollViewer>("VerticalOffset", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Arrange });
 
-    public static readonly StyledProperty<double> HorizontalOffsetProperty =
-        StyledProperty<double>.Register<ScrollViewer>("HorizontalOffset", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> HorizontalOffsetProperty =
+        UiProperty<double>.Register<ScrollViewer>("HorizontalOffset", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Arrange });
 
     /// <summary>横向滚动开关（默认 Disabled：内容按视口宽排列、溢出裁剪、不出条——Avalonia 对齐）。</summary>
-    public static readonly StyledProperty<ScrollBarVisibility> HorizontalScrollBarVisibilityProperty =
-        StyledProperty<ScrollBarVisibility>.Register<ScrollViewer>("HorizontalScrollBarVisibility",
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<ScrollBarVisibility> HorizontalScrollBarVisibilityProperty =
+        UiProperty<ScrollBarVisibility>.Register<ScrollViewer>("HorizontalScrollBarVisibility",
             ScrollBarVisibility.Disabled,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>纵向滚动开关（默认 Auto：按需出条）。</summary>
-    public static readonly StyledProperty<ScrollBarVisibility> VerticalScrollBarVisibilityProperty =
-        StyledProperty<ScrollBarVisibility>.Register<ScrollViewer>("VerticalScrollBarVisibility",
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<ScrollBarVisibility> VerticalScrollBarVisibilityProperty =
+        UiProperty<ScrollBarVisibility>.Register<ScrollViewer>("VerticalScrollBarVisibility",
             ScrollBarVisibility.Auto,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> ScrollBarInsetProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarInset), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<double> ScrollBarThicknessProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarThickness), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<double> ScrollBarHitThicknessProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarHitThickness), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<double> ScrollBarMinimumThumbLengthProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarMinimumThumbLength), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<double> ScrollBarButtonLengthProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarButtonLength), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<double> ScrollBarThumbPaddingProperty = StyledProperty<double>.Register<ScrollViewer>(nameof(ScrollBarThumbPadding), 0, new() { Invalidate = InvalidateKind.Arrange });
-    public double ScrollBarInset { get => GetValue(ScrollBarInsetProperty); set => SetValue(ScrollBarInsetProperty, Math.Max(0, value)); }
-    public double ScrollBarThickness { get => GetValue(ScrollBarThicknessProperty); set => SetValue(ScrollBarThicknessProperty, Math.Max(0, value)); }
-    public double ScrollBarHitThickness { get => GetValue(ScrollBarHitThicknessProperty); set => SetValue(ScrollBarHitThicknessProperty, Math.Max(0, value)); }
-    public double ScrollBarMinimumThumbLength { get => GetValue(ScrollBarMinimumThumbLengthProperty); set => SetValue(ScrollBarMinimumThumbLengthProperty, Math.Max(0, value)); }
-    public double ScrollBarButtonLength { get => GetValue(ScrollBarButtonLengthProperty); set => SetValue(ScrollBarButtonLengthProperty, Math.Max(0, value)); }
-    public double ScrollBarThumbPadding { get => GetValue(ScrollBarThumbPaddingProperty); set => SetValue(ScrollBarThumbPaddingProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> ScrollBarInsetProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarInset), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ScrollBarThicknessProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarThickness), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ScrollBarHitThicknessProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarHitThickness), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ScrollBarMinimumThumbLengthProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarMinimumThumbLength), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ScrollBarButtonLengthProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarButtonLength), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ScrollBarThumbPaddingProperty = UiProperty<double>.Register<ScrollViewer>(nameof(ScrollBarThumbPadding), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Arrange });
+    public double ScrollBarInset { get => GetValue(ScrollBarInsetProperty); set => SetValue(ScrollBarInsetProperty, value); }
+    public double ScrollBarThickness { get => GetValue(ScrollBarThicknessProperty); set => SetValue(ScrollBarThicknessProperty, value); }
+    public double ScrollBarHitThickness { get => GetValue(ScrollBarHitThicknessProperty); set => SetValue(ScrollBarHitThicknessProperty, value); }
+    public double ScrollBarMinimumThumbLength { get => GetValue(ScrollBarMinimumThumbLengthProperty); set => SetValue(ScrollBarMinimumThumbLengthProperty, value); }
+    public double ScrollBarButtonLength { get => GetValue(ScrollBarButtonLengthProperty); set => SetValue(ScrollBarButtonLengthProperty, value); }
+    public double ScrollBarThumbPadding { get => GetValue(ScrollBarThumbPaddingProperty); set => SetValue(ScrollBarThumbPaddingProperty, value); }
     public bool IsPointerWithinScrollArea { get; private set; }
     public long ScrollActivityVersion { get; private set; }
     private Point _scrollPointer;

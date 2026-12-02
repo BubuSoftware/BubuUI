@@ -271,7 +271,7 @@ public static class CompletionProvider
                 property.Name,
                 UiCompletionKind.Property,
                 TypeNames.Short(property.ClrTypeDisplayName),
-                property.CanWrite ? null : "read-only (setter is not public) — EUI019",
+                property.CanWrite ? "UiProperty · automatic updates · @bind" + (property.Styleable ? " · styleable" : "") : "read-only (setter is not public) — EUI019",
                 SortText: "1" + property.Name));
         }
 
@@ -337,7 +337,7 @@ public static class CompletionProvider
         var items = new List<UiCompletionItem>();
         if (element is null) return new UiCompletionList(replacement, items);
 
-        // 组件的双向通道只有参数（{P}Changed 回调，spec/02 §4.4.3）：它身上就算有 StyledProperty
+        // 组件的双向通道只有参数（{P}Changed 回调，spec/02 §4.4.3）：它身上就算有 UiProperty
         // 属性也不是绑定目标（分析器报「not a component parameter」），所以不列。
 
         {
@@ -351,18 +351,6 @@ public static class CompletionProvider
                     "source must be a writable field/property (EUI037)",
                     SortText: "0" + property.Name));
             }
-        }
-
-        foreach (var parameter in element.Parameters.Values.OrderBy(static p => p.Name, StringComparer.Ordinal))
-        {
-            if (!parameter.CanWrite || parameter.IsContent || parameter.IsDelegate) continue;
-            if (parameter.ChangedCallbackName is null) continue;   // 没有 {P}Changed → 双向不成立（EUI040）
-            items.Add(new UiCompletionItem(
-                "@bind-" + parameter.Name,
-                UiCompletionKind.Parameter,
-                "two-way · " + TypeNames.Short(parameter.ClrTypeDisplayName),
-                $"writes back through `{parameter.ChangedCallbackName}`",
-                SortText: "1" + parameter.Name));
         }
 
         return new UiCompletionList(replacement, items);

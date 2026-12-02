@@ -33,7 +33,8 @@ public class ComponentSurfaceMatrixTests
             {
                 public string Title { get; set; } = "";
                 public int Count { get; set; }
-                public string? Hue { get; set; }
+                public static readonly UiProperty<string?> HueProperty = UiProperty<string?>.Register<ProbeCard>("Hue");
+                public string? Hue { get => GetValue(HueProperty); set => SetValue(HueProperty, value); }
                 public Action<string?>? HueChanged { get; set; }
                 public Action? Clicked { get; set; }
                 public Action<int>? Picked { get; set; }
@@ -116,7 +117,7 @@ public class ComponentSurfaceMatrixTests
         var code = Assert.Single(result.GeneratedSources).SourceText.ToString();
         // ProbeCard 就在 @namespace Matrix 里：K33 起不需要 `@using Matrix`（模板刻意不写）
         Assert.Contains("new global::Matrix.ProbeCard()", code);
-        Assert.Contains(".HueChanged = ", code);             // @bind 的回调（build-once）
+        Assert.Contains("UiBinding.TwoWay(", code);             // @bind 的回调（build-once）
         Assert.Contains(".ApplyClasses(", code);              // Class 直接作用于控件实例
         Assert.Contains("Grid.SetRow(", code);                // 附加属性直接作用于控件实例
 

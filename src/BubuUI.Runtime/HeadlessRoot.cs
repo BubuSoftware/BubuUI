@@ -122,9 +122,15 @@ public sealed class HeadlessRoot : IDisposable
         // 卸载/摘除后焦点元素可能已离树：布局前修剪，避免 Tab 从游离元素起算。
         Focus.ClearFocusIfDetached();
         _uiRoot.ProcessInvalidations();
-        var content = SyncContent();
-        content.Measure(AvailableSize);
-        content.Arrange(new Rect(Point.Zero, content.DesiredSize));
+        for (var round = 0; round < 100; round++)
+        {
+            var content = SyncContent();
+            content.Measure(AvailableSize);
+            content.Arrange(new Rect(Point.Zero, content.DesiredSize));
+            // Virtualized rows can be attached during layout and inherit their first theme.
+            if (!_uiRoot.ProcessInvalidations()) return;
+        }
+        throw new InvalidOperationException("UI layout/update stabilization exceeded 100 rounds.");
     }
 
     /// <summary>Advances the shared animation clock without implicitly running layout or posted work.</summary>

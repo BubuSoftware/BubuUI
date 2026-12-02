@@ -67,7 +67,8 @@ public class FluentRadioButtonGlyph : FluentVisual<RadioButton>
 public class FluentToggleSwitchGlyph : FluentVisual<ToggleSwitch>
 {
     [UiAnimatable]
-    public static readonly StyledProperty<double> ProgressProperty = StyledProperty<double>.Register<FluentToggleSwitchGlyph>(
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> ProgressProperty = UiProperty<double>.Register<FluentToggleSwitchGlyph>(
         nameof(Progress), 0, new PropertyOptions { Invalidate = InvalidateKind.Render, Animatable = true });
 
     private ToggleSwitch? _subscribedOwner;
@@ -94,7 +95,7 @@ public class FluentToggleSwitchGlyph : FluentVisual<ToggleSwitch>
         base.OnDetached();
     }
 
-    private void OnOwnerPropertyChanged(Element owner, StyledProperty property)
+    private void OnOwnerPropertyChanged(UiObject owner, UiProperty property)
     {
         if ((property == CheckBox.CheckedProperty || property == CheckBox.IsIndeterminateProperty) && owner is ToggleSwitch toggle)
             SetValue(ProgressProperty, toggle.IsIndeterminate ? .5 : toggle.Checked ? 1d : 0d);

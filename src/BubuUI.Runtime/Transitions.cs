@@ -15,12 +15,12 @@ public sealed record TransitionSpec(TimeSpan Duration, Func<double, double> Easi
 
 public static class Transitions
 {
-    public static void Set<T>(Element element, StyledProperty<T> property, TransitionSpec spec)
+    public static void Set<T>(Element element, UiProperty<T> property, TransitionSpec spec)
     {
         ArgumentNullException.ThrowIfNull(element);
         element.SetLocalTransition(property, spec);
     }
-    public static void Remove<T>(Element element, StyledProperty<T> property)
+    public static void Remove<T>(Element element, UiProperty<T> property)
     {
         ArgumentNullException.ThrowIfNull(element);
         element.RemoveLocalTransition(property);
@@ -59,7 +59,7 @@ internal interface ITransitionState
     bool IsConfigured { get; }
 }
 
-internal sealed class TransitionState<T>(StyledProperty<T> property) : ITransitionState
+internal sealed class TransitionState<T>(UiProperty<T> property) : ITransitionState
 {
     private TransitionSpec? _local, _rule, _partTheme, _theme, _running;
     private T _oldBase = default!, _oldDisplay = default!, _from = default!, _target = default!, _current = default!;

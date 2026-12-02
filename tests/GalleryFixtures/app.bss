@@ -3,7 +3,7 @@
 @using Gallery
 // Typed rules generate FixtureStyles. theme(dark, light) resolves the same
 // property for the active appearance. Properties come from the selector target's
-// StyledProperty fields and CLR surface; names are exact and case-sensitive.
+// UiProperty fields and CLR surface; names are exact and case-sensitive.
 // @states declares custom states toggled through SetRegisteredState.
 
 // Primary action green — both theme shades.

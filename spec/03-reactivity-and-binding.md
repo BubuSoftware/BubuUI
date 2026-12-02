@@ -7,7 +7,7 @@
 
 状态是普通 CLR 字段/属性、集合和对象；框架不订阅 INPC/INCC、不进行依赖追踪或表达式改写。UiObject 提供初始化、更新和资源管理；Element 和 Window 都复用这套机制。
 
-`Invalidate()` 使当前对象下一轮执行 Render；父对象更新普通子属性时，生成代码在相等保护后写 setter 并使目标失效。StyledProperty 写入由属性元数据标记布局/绘制脏状态。动态表达式不得依赖求值次数或包含修改树的副作用。
+`Invalidate()` 使当前对象下一轮执行 Render；父对象更新普通子属性时，生成代码在相等保护后写 setter 并使目标失效。UiProperty 有效基础值变化自动调度组件及模板更新，并按 Effects 标记布局/绘制脏状态。动态表达式不得依赖求值次数或包含修改树的副作用。
 
 ### 1.1 显式状态修改入口
 
@@ -99,11 +99,11 @@ foreach刷新构建失败时清理本轮全部新增条目，不提前释放旧�
 
 ## 7. 属性层与类集
 
-StyledProperty 优先级为 local > template > typed rule > control theme > skin > inherited > host theme default > property default。SetTemplateValue/BeginTemplateValues 提供模板默认值，公开 setter 的校验仍执行；使用点赋值和普通 C# setter 写 local。
+UiProperty 优先级为 local > template > typed rule > part theme > skin > control theme > inherited > host theme default > property default。SetTemplateValue/BeginTemplateValues 提供模板默认值，公开 setter 的校验仍执行；使用点赋值和普通 C# setter 写 local。
 
 主题默认值由实际内容树上的 SetThemeDefaults(IElementThemeDefaults?) 设置，未设置的后代沿 Parent 查找。它只提供缺省值，不写入 local/template/rule，也不覆盖继承值；动态新增内容立即使用当前树的主题默认值。切换默认值提供者使该子树的布局和绘制失效。桌面宿主在布局前安装解析后的主题；离屏调用方先调用 ElementPainter.Prepare(root)，再布局。主题默认值不产生属性写入通知。
 
-模板类集与使用点类集分开记录并按“内部在前、外部在后”合并；动态更新不累积旧类。普通 CLR 属性没有 StyledProperty 值层，其通知/回调能力按类型声明决定。
+模板类集与使用点类集分开记录并按“内部在前、外部在后”合并；动态更新不累积旧类。普通 CLR 属性没有 UiProperty 值层，其通知/回调能力按类型声明决定。
 
 ## 8. 双向绑定
 
@@ -111,13 +111,13 @@ StyledProperty 优先级为 local > template > typed rule > control theme > skin
 
 源必须是可写左值，支持字段、属性和引用 item 成员。拒绝方法调用、索引器、条件访问、只读/静态成员、值 item 写入和属性返回 struct 的中间段；类型必须与目标一致（忽略可空标注）。自绑定拒绝。可判定错误为 EUI037，否则交 C# 映射错误。
 
-### 8.2 StyledProperty 目标
+### 8.2 UiProperty 目标
 
 UiBinding.TwoWay 首次源 → 目标，订阅 PropertyChanged；Refresh 更新目标，目标变化回写源并使所属对象失效。相等保护和同步守卫防回环。Dispose 解除订阅。
 
 ### 8.3 普通属性目标
 
-目标 P 必须有可写 setter 和形状匹配的 PChanged：返回 void、恰一个参数、参数与 P 同一类型。先安装回写回调，再相等保护推送。控件动作改变 P 后调用回调并 Invalidate 自己；Render 不应无条件触发回写。
+普通属性只支持单向输入，@bind-P 报 EUI040。PChanged 可显式连接交互回调，不再按名称自动配对。将目标迁移为 [UiProperty] 可使用框架双向绑定。源表达式仍可使用普通可写字段或属性。
 
 这两条路径按成员能力选择，与文件来源无关。内容参数、槽、事件、保留属性和附加属性不作为绑定目标。未知名字 EUI002，已知但能力不足 EUI040。
 
@@ -144,3 +144,8 @@ P:bind/P:value 已移除并报 EUI046；模板不引入 Signal 自动解包、�
 ## 13. 实施状态
 
 统一机制和兼容层删除的命令、验证结果与已知渲染基线差异见 [design/21](../design/21-root-type-unification.md)。旧版运行时契约保存于 [历史快照](../design/history/2026-11-13-before-legacy-removal/README.md)，不作为当前 API。
+
+
+## 9. 可观察复杂输入
+
+当前 UiProperty 有效引用值、@inject 服务自动订阅其实际实现的 INotifyPropertyChanged / INotifyCollectionChanged。通知调度组件与模板更新，替换时换订阅，释放时解绑，不触发 UiProperty 替换事件或双向回写。默认浅订阅；普通字段及深层成员须显式通知或由模型转发。完整生命周期、线程与迁移契约见 [07](./07-properties.md)。

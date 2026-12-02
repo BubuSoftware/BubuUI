@@ -79,7 +79,7 @@ public class InvalidationTests
         component.EnsureInitialized();
         component.Invalidate();
 
-        Assert.False(component.ProcessInvalidations());
+        Assert.True(component.ProcessInvalidations()); // Visual/template work is still processed.
         Assert.Equal(1, component.ShouldRenderCount);
         Assert.Equal(0, component.RenderCount);
 

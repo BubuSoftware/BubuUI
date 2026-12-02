@@ -6,15 +6,22 @@ namespace BubuUI.Elements;
 [UiContent(UiContentKind.Text, Target = nameof(Text))]
 public class TextBox : Element, IFrameAnimation
 {
-    public static readonly StyledProperty<double> HorizontalPaddingProperty = StyledProperty<double>.Register<TextBox>("HorizontalPadding", 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> VerticalPaddingProperty = StyledProperty<double>.Register<TextBox>("VerticalPadding", 0, new() { Invalidate = InvalidateKind.Measure });
-    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, Math.Max(0, value)); }
-    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, Math.Max(0, value)); }
-    public static readonly StyledProperty<string> TextProperty = StyledProperty<string>.Register<TextBox>("Text", "", new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<string> PlaceholderProperty = StyledProperty<string>.Register<TextBox>("Placeholder", "", new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<bool> IsReadOnlyProperty = StyledProperty<bool>.Register<TextBox>("IsReadOnly", false, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> AcceptsReturnProperty = StyledProperty<bool>.Register<TextBox>("AcceptsReturn", false, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<int> MaxLengthProperty = StyledProperty<int>.Register<TextBox>("MaxLength", 0, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HorizontalPaddingProperty = UiProperty<double>.Register<TextBox>("HorizontalPadding", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> VerticalPaddingProperty = UiProperty<double>.Register<TextBox>("VerticalPadding", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, value); }
+    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, value); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> TextProperty = UiProperty<string>.Register<TextBox>("Text", "", new UiPropertyOptions<string> { Styleable = true, Coerce = static (_, value) => value ?? "", Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> PlaceholderProperty = UiProperty<string>.Register<TextBox>("Placeholder", "", new UiPropertyOptions<string> { Styleable = true, Coerce = static (_, value) => value ?? "", Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsReadOnlyProperty = UiProperty<bool>.Register<TextBox>("IsReadOnly", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> AcceptsReturnProperty = UiProperty<bool>.Register<TextBox>("AcceptsReturn", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> MaxLengthProperty = UiProperty<int>.Register<TextBox>("MaxLength", 0, new UiPropertyOptions<int> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Paint });
     public static readonly RoutedEvent TextChangedEvent = new("TextChanged");
     public static readonly RoutedEvent SelectionChangedEvent = new("SelectionChanged");
     private readonly Stack<Edit> _undo = new(), _redo = new();
@@ -27,11 +34,11 @@ public class TextBox : Element, IFrameAnimation
     private bool _caretVisible = true;
     private TextPresenter? _textPresenter;
     private Rect? _presentationBounds;
-    public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value ?? ""); }
-    public string Placeholder { get => GetValue(PlaceholderProperty); set => SetValue(PlaceholderProperty, value ?? ""); }
+    public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
+    public string Placeholder { get => GetValue(PlaceholderProperty); set => SetValue(PlaceholderProperty, value); }
     public bool IsReadOnly { get => GetValue(IsReadOnlyProperty); set => SetValue(IsReadOnlyProperty, value); }
     public bool AcceptsReturn { get => GetValue(AcceptsReturnProperty); set => SetValue(AcceptsReturnProperty, value); }
-    public int MaxLength { get => GetValue(MaxLengthProperty); set => SetValue(MaxLengthProperty, Math.Max(0, value)); }
+    public int MaxLength { get => GetValue(MaxLengthProperty); set => SetValue(MaxLengthProperty, value); }
     public int CaretIndex { get => _caret; set => Select(value, 0); }
     public int SelectionStart { get => Math.Min(_anchor, _caret); set => Select(value, SelectionLength); }
     public int SelectionLength { get => Math.Abs(_anchor - _caret); set => Select(SelectionStart, value); }
@@ -342,7 +349,8 @@ public class TextBox : Element, IFrameAnimation
 
 public class PasswordBox : TextBox
 {
-    public static readonly StyledProperty<char> PasswordCharProperty = StyledProperty<char>.Register<PasswordBox>("PasswordChar", '●', new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<char> PasswordCharProperty = UiProperty<char>.Register<PasswordBox>("PasswordChar", '●', new() { Invalidate = InvalidateKind.Measure });
     public char PasswordChar { get => GetValue(PasswordCharProperty); set => SetValue(PasswordCharProperty, value); }
     protected override bool CanCopy => false;
     protected override string DisplayComposition => new(PasswordChar, CompositionText.Length);

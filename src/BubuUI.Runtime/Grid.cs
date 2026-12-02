@@ -25,17 +25,21 @@ internal readonly record struct TrackDef(double Value, GridUnitType Type);
 /// </summary>
 public class Grid : Panel
 {
-    public static readonly StyledProperty<string> RowDefinitionsProperty =
-        StyledProperty<string>.Register<Grid>("RowDefinitions", string.Empty,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> RowDefinitionsProperty =
+        UiProperty<string>.Register<Grid>("RowDefinitions", string.Empty,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<string> ColumnDefinitionsProperty =
-        StyledProperty<string>.Register<Grid>("ColumnDefinitions", string.Empty,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<string> ColumnDefinitionsProperty =
+        UiProperty<string>.Register<Grid>("ColumnDefinitions", string.Empty,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>轨道间距（行间与列间共用一个值；不计入首尾轨道与 Padding 之间）。</summary>
-    public static readonly StyledProperty<double> GapProperty =
-        StyledProperty<double>.Register<Grid>("Gap", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> GapProperty =
+        UiProperty<double>.Register<Grid>("Gap", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     // ---- 附加属性（G4 首批切片的静态载体保留；模板 Grid.Row="1" 生成直调）----

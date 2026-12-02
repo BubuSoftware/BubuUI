@@ -13,13 +13,15 @@ public abstract class Panel : Element
     public ElementCollection Children => _children;
 
     /// <summary>内边距（四边等宽）。子元素布局区域收缩该值。</summary>
-    public static readonly StyledProperty<double> PaddingProperty =
-        StyledProperty<double>.Register<Panel>("Padding", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> PaddingProperty =
+        UiProperty<double>.Register<Panel>("Padding", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>是否把子内容裁剪到本元素边界（绘制侧生效，默认关）。裁剪影响像素，变更必须重绘。</summary>
-    public static readonly StyledProperty<bool> ClipToBoundsProperty =
-        StyledProperty<bool>.Register<Panel>("ClipToBounds", false,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> ClipToBoundsProperty =
+        UiProperty<bool>.Register<Panel>("ClipToBounds", false,
             new PropertyOptions { Invalidate = InvalidateKind.Render });
 
     public double Padding
@@ -54,7 +56,8 @@ public abstract class Panel : Element
 /// <summary>垂直堆叠布局（StackPanel 与块协调器共用）。</summary>
 public abstract class StackPanelBase : Panel
 {
-    public static readonly StyledProperty<Orientation> OrientationProperty = StyledProperty<Orientation>.Register<StackPanelBase>("Orientation", Orientation.Vertical, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<Orientation> OrientationProperty = UiProperty<Orientation>.Register<StackPanelBase>("Orientation", Orientation.Vertical, new() { Invalidate = InvalidateKind.Measure });
     public Orientation Orientation { get => GetValue(OrientationProperty); set => SetValue(OrientationProperty, value); }
     private bool Horizontal
     {
@@ -66,8 +69,9 @@ public abstract class StackPanelBase : Panel
             return false;
         }
     }
-    public static readonly StyledProperty<double> GapProperty =
-        StyledProperty<double>.Register<StackPanelBase>("Gap", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> GapProperty =
+        UiProperty<double>.Register<StackPanelBase>("Gap", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     public double Gap
@@ -151,7 +155,8 @@ public class StackPanel : StackPanelBase { }
 public class ListBoxItem : StackPanelBase
 {
     public override Rect? GetContentClip() => new Rect(Padding, Padding, Math.Max(0, FinalRect.Width - Padding * 2), Math.Max(0, FinalRect.Height - Padding * 2));
-    public static readonly StyledProperty<bool> IsSelectedProperty = StyledProperty<bool>.Register<ListBoxItem>("IsSelected", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsSelectedProperty = UiProperty<bool>.Register<ListBoxItem>("IsSelected", false, new() { Invalidate = InvalidateKind.Render });
     public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
     public override bool IsFocusable => true;
     public object? Item { get; internal set; }
@@ -173,13 +178,15 @@ public enum Orientation
 /// </summary>
 public class WrapPanel : Panel
 {
-    public static readonly StyledProperty<Orientation> OrientationProperty =
-        StyledProperty<Orientation>.Register<WrapPanel>("Orientation", Orientation.Horizontal,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<Orientation> OrientationProperty =
+        UiProperty<Orientation>.Register<WrapPanel>("Orientation", Orientation.Horizontal,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     /// <summary>与 StackPanel.Gap 同义的条目间距（主轴/换行方向共用一个值）。</summary>
-    public static readonly StyledProperty<double> GapProperty =
-        StyledProperty<double>.Register<WrapPanel>("Gap", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> GapProperty =
+        UiProperty<double>.Register<WrapPanel>("Gap", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     public Orientation Orientation

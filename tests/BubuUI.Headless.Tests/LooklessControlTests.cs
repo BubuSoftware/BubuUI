@@ -23,7 +23,7 @@ public class LooklessControlTests
         using var button = new Button { Theme = ControlThemeStyles.TestButton };
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot;
-        Assert.Throws<InvalidOperationException>(() => button.Template = new FuncControlTemplate<Button>(owner => new TemplateInstance(owner)));
+        Assert.Throws<InvalidOperationException>(() => { button.Template = new FuncControlTemplate<Button>(owner => new TemplateInstance(owner)); button.ApplyTemplate(); });
         Assert.False(button.IsDisposed);
         Assert.Same(old, button.TemplateRoot);
         button.ClearLocalValue(TemplatedControl.TemplateProperty);
@@ -38,7 +38,7 @@ public class LooklessControlTests
         var invalidRoot = new StackPanel();
         invalidRoot.Children.Add(new Border { Part = "Duplicate" });
         invalidRoot.Children.Add(new Border { Part = "Duplicate" });
-        Assert.Throws<InvalidOperationException>(() => button.Template = new FuncControlTemplate<Button>(_ => new TemplateInstance(invalidRoot)));
+        Assert.Throws<InvalidOperationException>(() => { button.Template = new FuncControlTemplate<Button>(_ => new TemplateInstance(invalidRoot)); button.ApplyTemplate(); });
         Assert.Same(old, button.TemplateRoot);
         Assert.True(invalidRoot.IsDisposed);
         button.ClearLocalValue(TemplatedControl.TemplateProperty);
@@ -51,7 +51,7 @@ public class LooklessControlTests
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var old = button.TemplateRoot!;
         var invalid = new FuncControlTemplate<Button>(_ => throw new InvalidOperationException("construction failed"));
-        Assert.Throws<InvalidOperationException>(() => button.Template = invalid);
+        Assert.Throws<InvalidOperationException>(() => { button.Template = invalid; button.ApplyTemplate(); });
         Assert.Same(old, button.TemplateRoot);
         Assert.False(old.IsDisposed);
         Assert.Same(button.Content, button.Descendants().OfType<ContentPresenter>().Single().Content);
@@ -99,6 +99,7 @@ public class LooklessControlTests
         var presenter = first.Descendants().OfType<ContentPresenter>().Single();
         Assert.Equal("First", presenter.Label);
         first.Label = "Changed";
+        host.UpdateLayout();
         Assert.Equal("Changed", presenter.Label);
         Assert.Equal("Second", second.Descendants().OfType<ContentPresenter>().Single().Label);
     }
@@ -131,12 +132,12 @@ public class LooklessControlTests
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         var border = Assert.IsAssignableFrom<Border>(button.TemplateRoot);
         Assert.Equal(UiColor.Parse("#112233"), border.Background);
-        button.IsEnabled = false;
+        button.IsEnabled = false; host.UpdateLayout();
         Assert.Equal(UiColor.Parse("#999999"), border.Background);
-        button.IsEnabled = true;
+        button.IsEnabled = true; host.UpdateLayout();
         Assert.Equal(UiColor.Parse("#112233"), border.Background);
         border.Background = UiColor.Parse("#00ff00");
-        button.IsEnabled = false;
+        button.IsEnabled = false; host.UpdateLayout();
         Assert.Equal(UiColor.Parse("#00ff00"), border.Background);
         border.ClearLocalValue(Border.BackgroundProperty);
         Assert.Equal(UiColor.Parse("#999999"), border.Background);

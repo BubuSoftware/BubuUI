@@ -112,7 +112,7 @@ public sealed class CatalogProvider
             }
         }
 
-        // 共享框架：目录扫描要通过 Roslyn 解析 UiObject/StyledProperty 等元数据。
+        // 共享框架：目录扫描要通过 Roslyn 解析 UiObject/UiProperty 等元数据。
         foreach (var path in TrustedPlatformAssemblies()) Add(path);
 
         if (RuntimePath is null)

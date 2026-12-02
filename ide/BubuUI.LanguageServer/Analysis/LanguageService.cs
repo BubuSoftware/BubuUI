@@ -1,4 +1,6 @@
 using BubuUI.Compiler;
+using BubuUI.Compiler.Metadata;
+using Microsoft.CodeAnalysis.CSharp;
 using BubuUI.LanguageServer.Workspace;
 using Microsoft.CodeAnalysis;
 
@@ -16,9 +18,10 @@ namespace BubuUI.LanguageServer.Analysis;
 public sealed class LanguageService
 {
     private readonly CatalogProvider _legacy;
+    private readonly Dictionary<string, (Compilation Base, string Stamp, UiCatalog Catalog, Compilation View)> _standalone = new(StringComparer.OrdinalIgnoreCase);
     private readonly ProjectWorkspace? _projects;
     private readonly DocumentStore _documents;
-    private readonly Dictionary<string, (int Version, string CodeBehind, ProjectSnapshot? Snapshot, DocumentAnalysis Analysis)> _cache =
+    private readonly Dictionary<string, (int Version, string CodeBehind, ProjectSnapshot? Snapshot, UiCatalog Catalog, DocumentAnalysis Analysis)> _cache =
         new(StringComparer.Ordinal);
 
     public LanguageService(CatalogProvider catalogs, DocumentStore documents, ProjectWorkspace? projects = null)
@@ -85,6 +88,7 @@ public sealed class LanguageService
         var (codeBehind, codeBehindPath) = ReadCodeBehind(DocumentStore.UriToPath(uri));
         if (_cache.TryGetValue(uri, out var cached)
             && cached.Version == document.Version
+            && cached.Catalog.Equals(catalog)
             && ReferenceEquals(cached.Snapshot, project)
             && string.Equals(cached.CodeBehind, codeBehind ?? "", StringComparison.Ordinal)
             && string.Equals(cached.Analysis.Text, document.Text, StringComparison.Ordinal))
@@ -92,7 +96,7 @@ public sealed class LanguageService
 
         var analysis = DocumentAnalysis.Create(document.Text, document.FileName, catalog,
             compilation, codeBehind, codeBehindPath, project, _projects, DocumentStore.UriToPath(uri));
-        _cache[uri] = (document.Version, codeBehind ?? "", project, analysis);
+        _cache[uri] = (document.Version, codeBehind ?? "", project, catalog, analysis);
         return analysis;
     }
 
@@ -110,7 +114,35 @@ public sealed class LanguageService
         var path = DocumentStore.UriToPath(uri);
         if (_projects is not null && _projects.IsUnowned(path))
             return (CatalogProvider.EmptyCatalog(), null, true);
-        return (_legacy.Catalog, _legacy.Compilation, false);
+        var legacyCatalog = _legacy.Catalog; // Initialize the lazy compilation before reading it.
+        if (_legacy.Compilation is not { } compilation) return (legacyCatalog, null, false);
+        var directory = Path.GetDirectoryName(path) ?? "";
+        var inputs = _documents.All
+            .Where(d => string.Equals(Path.GetDirectoryName(DocumentStore.UriToPath(d.Uri)), directory, StringComparison.OrdinalIgnoreCase) && d.FileName.EndsWith(".bui", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(d => d.Uri, StringComparer.Ordinal)
+            .Select(d => (Document: d, Path: DocumentStore.UriToPath(d.Uri), Behind: ReadCodeBehind(DocumentStore.UriToPath(d.Uri))))
+            .ToArray();
+        if (inputs.Length == 0) return (_legacy.Catalog, compilation, false);
+        var stamp = string.Join("\0", inputs.Select(i => i.Path + "\0" + i.Document.Text + "\0" + i.Behind.Text));
+        if (_standalone.TryGetValue(directory, out var cached) && ReferenceEquals(cached.Base, compilation) && cached.Stamp == stamp)
+            return (cached.Catalog, cached.View, false);
+        var original = compilation;
+        var declarations = new List<UiTemplateDeclaration>();
+        foreach (var input in inputs)
+        {
+            var declaration = UiTemplateScanner.FromFile(input.Path, input.Document.Text);
+            if (declaration is not null) declarations.Add(declaration);
+            var (source, sourcePath) = input.Behind;
+            if (source is not null && sourcePath is not null)
+            {
+                compilation = compilation.RemoveSyntaxTrees(compilation.SyntaxTrees.Where(t => SamePath(t.FilePath, sourcePath)));
+                compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(source, path: sourcePath));
+            }
+        }
+        var view = UiCatalogFactory.WithTemplateTypes(compilation, declarations);
+        var catalog = UiCatalogFactory.Build(view, declarations);
+        _standalone[directory] = (original, stamp, catalog, view);
+        return (catalog, view, false);
     }
 
     /// <summary>

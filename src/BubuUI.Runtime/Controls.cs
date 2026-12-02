@@ -13,21 +13,27 @@ public class Button : TemplatedControl
     public double EffectiveVerticalPadding => Padding + VerticalPadding;
     public static readonly RoutedEvent ClickEvent = new RoutedEvent("Click", RoutingStrategy.Bubble);
 
-    public static readonly StyledProperty<string> LabelProperty =
-        StyledProperty<string>.Register<Button>("Label", "",
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<string> LabelProperty =
+        UiProperty<string>.Register<Button>("Label", "",
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<double> HorizontalPaddingProperty = StyledProperty<double>.Register<Button>("HorizontalPadding", 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<HorizontalAlignment> LabelAlignmentProperty = StyledProperty<HorizontalAlignment>.Register<Button>("LabelAlignment", HorizontalAlignment.Center, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<double> HorizontalPaddingProperty = UiProperty<double>.Register<Button>("HorizontalPadding", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<HorizontalAlignment> LabelAlignmentProperty = UiProperty<HorizontalAlignment>.Register<Button>("LabelAlignment", HorizontalAlignment.Center, new() { Invalidate = InvalidateKind.Render });
     public HorizontalAlignment LabelAlignment { get => GetValue(LabelAlignmentProperty); set => SetValue(LabelAlignmentProperty, value); }
     public Point GetLabelOrigin(Size size)
     {
         var bounds = GetLabelBounds();
         return new(bounds.X + (LabelAlignment is HorizontalAlignment.Left or HorizontalAlignment.Stretch ? 0 : LabelAlignment == HorizontalAlignment.Right ? bounds.Width - size.Width : (bounds.Width - size.Width) / 2), bounds.Y + (bounds.Height - size.Height) / 2);
     }
-    public static readonly StyledProperty<double> VerticalPaddingProperty = StyledProperty<double>.Register<Button>("VerticalPadding", 0, new() { Invalidate = InvalidateKind.Measure });
-    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, Math.Max(0, value)); }
-    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> VerticalPaddingProperty = UiProperty<double>.Register<Button>("VerticalPadding", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, value); }
+    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, value); }
     private double HPad => EffectiveHorizontalPadding;
     private double VPad => EffectiveVerticalPadding;
 
@@ -113,21 +119,29 @@ public class Button : TemplatedControl
 public class CheckBox : Element
 {
     /// <summary>Space reserved for the selection indicator; the control theme supplies its size.</summary>
-    public static readonly StyledProperty<double> GlyphSizeProperty = StyledProperty<double>.Register<CheckBox>("GlyphSize", 0, new() { Invalidate = InvalidateKind.Measure });
-    public double GlyphSize { get => GetValue(GlyphSizeProperty); set => SetValue(GlyphSizeProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> GlyphSizeProperty = UiProperty<double>.Register<CheckBox>("GlyphSize", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double GlyphSize { get => GetValue(GlyphSizeProperty); set => SetValue(GlyphSizeProperty, value); }
     public double EffectiveGlyphSize => GlyphSize;
     public static readonly RoutedEvent CheckedChangedEvent = new RoutedEvent("CheckedChanged", RoutingStrategy.Bubble);
 
-    public static readonly StyledProperty<bool> CheckedProperty =
-        StyledProperty<bool>.Register<CheckBox>("Checked", false,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<bool> CheckedProperty =
+        UiProperty<bool>.Register<CheckBox>("Checked", false,
             new PropertyOptions { Invalidate = InvalidateKind.Render });
 
-    public static readonly StyledProperty<string> LabelProperty =
-        StyledProperty<string>.Register<CheckBox>("Label", "",
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<string> LabelProperty =
+        UiProperty<string>.Register<CheckBox>("Label", "",
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<bool> IsThreeStateProperty = StyledProperty<bool>.Register<CheckBox>("IsThreeState", false, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> IsIndeterminateProperty = StyledProperty<bool>.Register<CheckBox>("IsIndeterminate", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<bool> IsThreeStateProperty = UiProperty<bool>.Register<CheckBox>("IsThreeState", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsIndeterminateProperty = UiProperty<bool>.Register<CheckBox>("IsIndeterminate", false, new() { Invalidate = InvalidateKind.Render });
     public bool IsThreeState { get => GetValue(IsThreeStateProperty); set => SetValue(IsThreeStateProperty, value); }
     public bool IsIndeterminate { get => GetValue(IsIndeterminateProperty); set => SetValue(IsIndeterminateProperty, value); }
     public CheckBox()

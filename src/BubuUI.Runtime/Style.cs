@@ -5,7 +5,7 @@ namespace BubuUI;
 
 /// <summary>
 /// Applies typed application rules and explicit template rules through a host-installed provider.
-/// Values share StyledProperty identity with local/template/skin values; precedence is defined by Element.
+/// Values share UiProperty identity with local/template/skin values; precedence is defined by Element.
 /// </summary>
 public interface IStyleProvider
 {

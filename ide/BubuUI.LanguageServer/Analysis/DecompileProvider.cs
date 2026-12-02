@@ -49,13 +49,13 @@ public static class DecompileProvider
             : displayName;
         if (fullTypeName.Length == 0) return null;
 
-        var probe = analysis.Probe;
-        if (probe is null) return null;
+        var compilation = analysis.Compilation ?? analysis.Probe?.Compilation;
+        if (compilation is null) return null;
 
-        var symbol = probe.Compilation.GetTypeByMetadataName(fullTypeName);
+        var symbol = compilation.GetTypeByMetadataName(fullTypeName);
         if (symbol is null || symbol.ContainingAssembly is null) return null;
 
-        var assemblyPath = FindAssemblyPath(probe.Compilation, symbol.ContainingAssembly);
+        var assemblyPath = FindAssemblyPath(compilation, symbol.ContainingAssembly);
         if (assemblyPath is null) return null;
 
         var name = symbol.Name;

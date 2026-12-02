@@ -331,7 +331,7 @@ public class FluentCompositeTemplateTests
         using var host = new HeadlessRoot(combo); host.UpdateLayout();
         var oldRoot = combo.TemplateRoot;
         var oldList = Assert.Single(combo.Descendants().OfType<ListBox>());
-        Assert.Throws<InvalidOperationException>(() => combo.Template = new FuncControlTemplate<ComboBox>(_ => new TemplateInstance(new Grid())));
+        Assert.Throws<InvalidOperationException>(() => { combo.Template = new FuncControlTemplate<ComboBox>(_ => new TemplateInstance(new Grid())); combo.ApplyTemplate(); });
         Assert.Same(oldRoot, combo.TemplateRoot);
         Assert.False(oldList.IsDisposed);
         combo.ClearLocalValue(Element.TemplateProperty);

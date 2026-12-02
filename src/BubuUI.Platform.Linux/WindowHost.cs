@@ -307,9 +307,18 @@ public sealed class WindowHost : IDisposable, IWindowHost
             FrameAnimations.Advance(root, TimeSpan.FromSeconds((animationNow - _animationTime) / (double)Stopwatch.Frequency), !_animationPaused);
             _animationPaused = false;
             _animationTime = animationNow;
+            _uiRoot.ProcessInvalidations();
+            if (_disposed || _uiRoot.IsDisposed) return null;
+            root = SyncRoot();
             _popups?.PrepareLayout(root, Input);
-            root.Measure(size);
-            root.Arrange(new Rect(Point.Zero, size));
+            for (var layoutRound = 0; ; layoutRound++)
+            {
+                root.Measure(size);
+                root.Arrange(new Rect(Point.Zero, size));
+                if (!_uiRoot.ProcessInvalidations()) break;
+                if (layoutRound >= 99) throw new InvalidOperationException("UI layout/update stabilization exceeded 100 rounds.");
+                root = SyncRoot();
+            }
 
             _popups?.Render(root, Input, _painter.Theme, _options.AlwaysRender);
             UpdateTextInput();

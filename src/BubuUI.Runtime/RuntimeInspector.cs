@@ -223,9 +223,9 @@ public sealed class RuntimeInspector : IDisposable
     }
 
     private static PropertyGridEntry ReadOnly(string name, string value) => new() { Name = name, Read = () => value };
-    private PropertyGridEntry EnumEntry<T>(Element element, StyledProperty<T> property) where T : struct, Enum =>
+    private PropertyGridEntry EnumEntry<T>(Element element, UiProperty<T> property) where T : struct, Enum =>
         Entry(element, property, v => v.ToString(), text => Enum.Parse<T>(text), Enum.GetNames<T>());
-    private PropertyGridEntry NumberEntry(Element element, StyledProperty<double> property, bool auto = false) =>
+    private PropertyGridEntry NumberEntry(Element element, UiProperty<double> property, bool auto = false) =>
         Entry(element, property, v => double.IsNaN(v) ? "auto" : v.ToString(CultureInfo.InvariantCulture), text =>
         {
             if (auto && text.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)) return double.NaN;
@@ -234,7 +234,7 @@ public sealed class RuntimeInspector : IDisposable
             return value;
         });
 
-    private PropertyGridEntry Entry<T>(Element element, StyledProperty<T> property, Func<T, string> format,
+    private PropertyGridEntry Entry<T>(Element element, UiProperty<T> property, Func<T, string> format,
         Func<string, T> parse, IReadOnlyList<string>? choices = null) => new()
     {
         Name = property.Name,

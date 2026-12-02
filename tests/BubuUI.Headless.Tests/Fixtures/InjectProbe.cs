@@ -15,4 +15,5 @@ public sealed class StaticGreeter : IInjectGreeter
 /// <summary>InjectProbe.bui 的 code-behind（无成员——注入属性由生成器产出）。</summary>
 public partial class InjectProbe
 {
+    public void ReplaceGreeter(IInjectGreeter value) => Greeter = value;
 }

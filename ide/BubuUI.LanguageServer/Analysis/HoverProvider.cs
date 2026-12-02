@@ -219,6 +219,10 @@ public static class HoverProvider
         };
 
         if (!candidate.CanWrite) lines.Add("read-only — a literal/expression cannot be assigned here (EUI019)");
+        if (candidate.Context is UiPropDef property)
+            lines.Add("UiProperty — automatic component updates; supports @bind; " + (property.Styleable ? "styleable" : "not styleable") + "; observable reference values notify component updates");
+        else if (candidate.Context is UiParameterDef { IsContent: false, IsDelegate: false })
+            lines.Add("ordinary property — single-direction input; @bind requires UiProperty");
         if (candidate.Context is UiParameterDef { IsContent: true }) lines.Add("content parameter — build-once, cannot be bound");
 
         if (candidate.Shape is { Kind: UiTypeShapeKind.Enum } shape)
@@ -263,7 +267,7 @@ public static class HoverProvider
         "foreach" => "**@foreach** — repeated block\n\n`@foreach (var item in items) { … }`; `Key={expr}` on the item root drives reuse.",
         "switch" => "**@switch** — multi-branch block\n\n`@switch (value) { case CONST: … break; default: … break; }`",
         "using" => "**@using** — namespace import (or `@using Alias = Ns.Type`)\n\nTags resolve only inside imported namespaces (K22).",
-        "inject" => "**@inject TypeName Name** — service injection (K37)\n\nGenerates `public TypeName Name { get; private set; }`, resolved from `Application.Current.Services` at the top of `InitializeUi`; unregistered services fail fast.",
+        "inject" => "**@inject TypeName Name** — service injection (K37)\n\nGenerates `public TypeName Name { get; private set; }`, resolved from `Application.Current.Services` at the top of `InitializeUi`; unregistered services fail fast. INotifyPropertyChanged and INotifyCollectionChanged services automatically schedule component updates; subscriptions are released on disposal.",
         "code" => "**@code** — class member block\n\nMembers merge into the partial class, exactly like the code-behind file.",
         "style" => "**@style** — component style block\n\nBss rules scoped to this component (`{Component}__{class}`).",
         "template" => "**@template ControlType** — reusable control template. `Owner` has the target control type; each application builds a fresh visual tree.",

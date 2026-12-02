@@ -47,7 +47,7 @@ public class BoxModelView : Element
         }
     }
     public BoxModelMetrics? Metrics => Target is { IsDisposed: false } target ? BoxModelMetrics.From(target) : null;
-    private void TargetChanged(Element element, StyledProperty property) => InvalidateRender();
+    private void TargetChanged(UiObject element, UiProperty property) => InvalidateRender();
     protected internal override Size MeasureCore(Size available) => new(Math.Min(available.Width, 600), 264);
     public override void Render(IElementDrawingContext context)
     {

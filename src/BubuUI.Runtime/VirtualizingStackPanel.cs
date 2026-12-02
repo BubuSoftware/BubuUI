@@ -21,12 +21,15 @@ namespace BubuUI.Elements;
 /// </summary>
 public class VirtualizingStackPanel : Panel
 {
-    public static readonly StyledProperty<double> GapProperty =
-        StyledProperty<double>.Register<VirtualizingStackPanel>("Gap", 0d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> GapProperty =
+        UiProperty<double>.Register<VirtualizingStackPanel>("Gap", 0d,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
-    public static readonly StyledProperty<int> ItemCountProperty =
-        StyledProperty<int>.Register<VirtualizingStackPanel>("ItemCount", 0,
+    [UiPropertyMetadata(Styleable = true)]
+
+    public static readonly UiProperty<int> ItemCountProperty =
+        UiProperty<int>.Register<VirtualizingStackPanel>("ItemCount", 0,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     public double Gap
@@ -47,7 +50,8 @@ public class VirtualizingStackPanel : Panel
     public Action<Element, int>? ItemUpdater { get; set; }
     internal Action<Element>? ItemRetired { get; set; }
     public Func<int, double>? ItemHeightProvider { get; set; }
-    public static readonly StyledProperty<bool> IsVariableHeightProperty = StyledProperty<bool>.Register<VirtualizingStackPanel>("IsVariableHeight", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsVariableHeightProperty = UiProperty<bool>.Register<VirtualizingStackPanel>("IsVariableHeight", false, new() { Invalidate = InvalidateKind.Measure });
     public bool IsVariableHeight { get => GetValue(IsVariableHeightProperty); set => SetValue(IsVariableHeightProperty, value); }
     public Element? GetRealizedItem(int index) => _realized.GetValueOrDefault(index);
     /// <summary>Returns the current measured or estimated item bounds in panel coordinates.</summary>
@@ -343,6 +347,7 @@ public class VirtualizingStackPanel : Panel
         }
         _probe.EnsureInitialized();
         _probe.SetThemeDefaults(ThemeDefaults);
+        if (_probe.Parent is null) _probe.ProcessInvalidations();
         _probe.Measure(new Size(availW, double.PositiveInfinity));
         _probedForCount = count;
         _itemHeight = _probe.DesiredSize.Height;

@@ -164,3 +164,8 @@ dotnet test tests/BubuUI.Ide.Tests -c Release -- xUnit.ParallelizeTestCollection
 接口依据：微软的 [LSP 扩展指南](https://learn.microsoft.com/en-us/visualstudio/extensibility/adding-an-lsp-extension?view=vs-2022)、
 [Language Configuration](https://learn.microsoft.com/en-us/visualstudio/extensibility/language-configuration)、
 [VS 扩展兼容性说明](https://learn.microsoft.com/en-us/visualstudio/extensibility/migration/extension-compatibility?view=visualstudio)。
+
+
+属性声明与更新使用统一的 `UiProperty` 契约，见 [属性与可观察输入](../../spec/07-properties.md)。`[UiProperty]` 可用于 C# partial 控件和 `.bui @code`，生成注册字段及访问器。`@bind` 目标必须是 UiProperty，样式目标还须 Styleable=true。复杂属性和注入服务实现 `INotifyPropertyChanged` / `INotifyCollectionChanged` 时会自动调度组件更新；这是浅订阅，不递归监听对象图。
+
+工具链：仓库 SDK 11.0.100；生成器与语言服务统一使用 Roslyn 4.14.0。partial 属性要求 C# 13 或更新版本；生成器宿主须支持 Roslyn 4.14.0。三个 IDE 共用诊断、能力目录和 C# 语义服务。

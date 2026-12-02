@@ -19,7 +19,7 @@ public class ElementTheme : IHostTheme, IElementThemeDefaults
     /// 自定义 token 表按视觉明暗覆盖此属性。</summary>
     public virtual bool IsLight => false;
 
-    public virtual T GetDefault<T>(Element element, StyledProperty<T> property)
+    public virtual T GetDefault<T>(Element element, UiProperty<T> property)
     {
         object? value = ReferenceEquals(property, Element.ForegroundProperty) ? new UiColor(Foreground.R, Foreground.G, Foreground.B, Foreground.A) :
             ReferenceEquals(property, Element.FocusRingColorProperty) ? new UiColor(FocusRing.R, FocusRing.G, FocusRing.B, FocusRing.A) :

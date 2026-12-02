@@ -17,7 +17,7 @@ public class UnifiedStyleRuntimeTests
     private sealed class Palette(bool light) : IElementThemeDefaults
     {
         public bool IsLight => light;
-        public T GetDefault<T>(Element e, StyledProperty<T> p) => p.DefaultValue;
+        public T GetDefault<T>(Element e, UiProperty<T> p) => p.DefaultValue;
     }
 
     [Fact]

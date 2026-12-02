@@ -22,11 +22,11 @@ UiObject 统一初始化、更新和资源管理。Element 派生类型可占据
 
 公开实例 getter + public 非 init setter 的属性可用于模板。排除静态、索引器、UiIgnore、只读和不能合法参与生成的类型。普通属性自动暴露。
 
-StyledProperty<T> 字段给属性额外提供值层、继承、变更通知与几何失效能力；普通 CLR 属性依靠公开 setter 和相等保护推送。两者在目录里按成员能力分别记录，不能按 ui/C# 来源分流。
+UiProperty<T> 字段给属性额外提供值层、继承、变更通知与几何失效能力；普通 CLR 属性依靠公开 setter 和相等保护推送。两者在目录里按成员能力分别记录，不能按 ui/C# 来源分流。
 
 UiParameter 特性及 Required 必填约束已移除；未传入的属性保留控件默认值。回调与内容角色必须在 override 继承中保持，派生 getter/setter 不得因缺少重复标记丢掉角色。
 
-名字不存在报 EUI002 并给拼写建议；名字存在但只读等原因不可写时说明原因。缺少 StyledProperty 不能作为普通赋值失败的理由。
+名字不存在报 EUI002 并给拼写建议；名字存在但只读等原因不可写时说明原因。缺少 UiProperty 不能作为普通赋值失败的理由。
 
 ## 4. 事件与绑定能力
 
@@ -34,7 +34,7 @@ UiParameter 特性及 Required 必填约束已移除；未传入的属性保留�
 
 公开 void 委托属性按真实签名进入回调事件通道；有返回值的委托是普通值属性。事件和属性命名冲突有确定优先级并报告元数据声明问题。
 
-StyledProperty 可写属性支持 UiBinding；普通属性仅在存在可写 PChanged 委托（返回 void、一个与 P 同类型参数）时支持双向回写。普通赋值与可绑定性不能混为一谈。参数 payload 形状按符号身份比较，忽略可空标注；不使用隐式转换猜测兼容。
+UiProperty 可写属性支持 UiBinding；普通属性不能作为 @bind 目标，即使存在 PChanged 委托。普通赋值与可绑定性不能混为一谈。参数 payload 形状按符号身份比较，忽略可空标注；不使用隐式转换猜测兼容。
 
 ## 5. 内容成员
 
@@ -61,7 +61,7 @@ StyledProperty 可写属性支持 UiBinding；普通属性仅在存在可写 PCh
 
 内置 primitive/enum/几何值按固定转换规则处理。第三方值通过 UiLiteralParser 声明 static Parse(string)、可选 Pattern/Candidates；编译时不执行 Parse，运行时发直接调用。无转换器 EUI023，格式错误 EUI003。
 
-样式与模板共用目标类型的 UiPropDef 目录，只接受可写 StyledProperty。属性名、声明类型、字段身份及值类型从同一 Roslyn 符号取得；不存在单独的 StyleBuilder 或 UiStyleProperty 全局属性目录。FocusVisualMode、FocusRingWidth、FocusRingOffset、FocusRingColor 均为 Element 的真实属性。focus / focus-visible / focus-within 为只读平台状态。
+样式与模板共用目标类型的 UiPropDef 目录，只接受 Styleable=true 的可写 UiProperty。属性名、声明类型、字段身份及值类型从同一 Roslyn 符号取得；不存在单独的 StyleBuilder 或 UiStyleProperty 全局属性目录。FocusVisualMode、FocusRingWidth、FocusRingOffset、FocusRingColor 均为 Element 的真实属性。focus / focus-visible / focus-within 为只读平台状态。
 
 ## 8. 增量与诊断
 

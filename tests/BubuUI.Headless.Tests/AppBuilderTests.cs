@@ -23,6 +23,7 @@ public class AppBuilderTests
     [Fact]
     public void GalleryApp_ActivityLifetime_CreatesFreshViewsWithoutDesktopOptions()
     {
+        var previous = Application.Current;
         var lifetime = new ActivityLifetime();
         var app = AppBuilder.Configure<GalleryApp>()
             .ConfigureServices(s => s.AddSingleton<IActivityApplicationLifetime>(lifetime))
@@ -40,7 +41,7 @@ public class AppBuilderTests
             Assert.IsType<FluentGalleryPage>(second).ApplyTheme!(ElementTheme.Light);
             Assert.Same(ElementTheme.Light, app.DefaultTheme);
         }
-        finally { (app.Services as IDisposable)?.Dispose(); }
+        finally { Application.Current = previous; (app.Services as IDisposable)?.Dispose(); }
     }
 
     private sealed class TestApp : Application

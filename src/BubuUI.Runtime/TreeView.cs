@@ -6,9 +6,12 @@ public class TreeViewItem : StackPanel
 {
     public override Rect? GetContentClip() => new Rect(Point.Zero, FinalRect.Size);
     public override FocusVisualGeometry GetFocusVisualGeometry() => new(this, new(Padding, Padding, Math.Max(0, FinalRect.Width - Padding * 2), HeaderHeight), CornerRadius);
-    public static readonly StyledProperty<string> HeaderProperty = StyledProperty<string>.Register<TreeViewItem>("Header", "", new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<bool> IsExpandedProperty = StyledProperty<bool>.Register<TreeViewItem>("IsExpanded", false, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<bool> IsSelectedProperty = StyledProperty<bool>.Register<TreeViewItem>("IsSelected", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> HeaderProperty = UiProperty<string>.Register<TreeViewItem>("Header", "", new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsExpandedProperty = UiProperty<bool>.Register<TreeViewItem>("IsExpanded", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsSelectedProperty = UiProperty<bool>.Register<TreeViewItem>("IsSelected", false, new() { Invalidate = InvalidateKind.Render });
     public static readonly RoutedEvent ExpandedChangedEvent = new("ExpandedChanged");
     public string Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
     public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
@@ -30,12 +33,15 @@ public class TreeViewItem : StackPanel
         foreach (var child in children) Children.Add(child);
     }
     public override bool IsFocusable => true;
-    public static readonly StyledProperty<double> HeaderHeightProperty = StyledProperty<double>.Register<TreeViewItem>(nameof(HeaderHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> IndentProperty = StyledProperty<double>.Register<TreeViewItem>(nameof(Indent), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> HeaderPaddingProperty = StyledProperty<double>.Register<TreeViewItem>(nameof(HeaderPadding), 0, new() { Invalidate = InvalidateKind.Measure });
-    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, Math.Max(0, value)); }
-    public double Indent { get => GetValue(IndentProperty); set => SetValue(IndentProperty, Math.Max(0, value)); }
-    public double HeaderPadding { get => GetValue(HeaderPaddingProperty); set => SetValue(HeaderPaddingProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeaderHeightProperty = UiProperty<double>.Register<TreeViewItem>(nameof(HeaderHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> IndentProperty = UiProperty<double>.Register<TreeViewItem>(nameof(Indent), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeaderPaddingProperty = UiProperty<double>.Register<TreeViewItem>(nameof(HeaderPadding), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, value); }
+    public double Indent { get => GetValue(IndentProperty); set => SetValue(IndentProperty, value); }
+    public double HeaderPadding { get => GetValue(HeaderPaddingProperty); set => SetValue(HeaderPaddingProperty, value); }
     public TreeViewItem()
     {
         PropertyChanged += (_, p) => { if (p == IsExpandedProperty) { if (IsExpanded) EnsureChildren(); UpdateChildren(); InvalidateRender(); RaiseEvent(new(ExpandedChangedEvent)); } };

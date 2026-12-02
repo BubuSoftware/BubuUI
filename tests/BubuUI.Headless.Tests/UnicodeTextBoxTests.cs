@@ -84,6 +84,7 @@ public class UnicodeTextBoxTests
     {
         if (!OperatingSystem.IsWindows()) return;
         var previous = TextMeasurer.Current;
+        var previousApp = Application.Current;
         var app = AppBuilder.Configure<TextApp>().UseHarfBuzzText().Build();
         try
         {
@@ -93,6 +94,6 @@ public class UnicodeTextBoxTests
             Assert.All(list.Commands.OfType<DrawGlyphs>().SelectMany(r => r.Glyphs.Glyphs), g => Assert.NotEqual(0, g.GlyphId));
             Assert.Equal(new[] { "msyh.ttc", "seguiemj.ttf" }, list.Commands.OfType<DrawGlyphs>().Select(r => r.Font.Name));
         }
-        finally { (app.Services as IDisposable)?.Dispose(); TextMeasurer.Current = previous; }
+        finally { Application.Current = previousApp; (app.Services as IDisposable)?.Dispose(); TextMeasurer.Current = previous; }
     }
 }

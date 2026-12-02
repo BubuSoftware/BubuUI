@@ -238,9 +238,12 @@ public class ItemsControl : StackPanel
 
 public class ListBox : ItemsControl
 {
-    public static readonly StyledProperty<int> SelectedIndexProperty = StyledProperty<int>.Register<ListBox>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<SelectionMode> SelectionModeProperty = StyledProperty<SelectionMode>.Register<ListBox>("SelectionMode", SelectionMode.Single, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> IsVirtualizationEnabledProperty = StyledProperty<bool>.Register<ListBox>(nameof(IsVirtualizationEnabled), true, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> SelectedIndexProperty = UiProperty<int>.Register<ListBox>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<SelectionMode> SelectionModeProperty = UiProperty<SelectionMode>.Register<ListBox>("SelectionMode", SelectionMode.Single, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsVirtualizationEnabledProperty = UiProperty<bool>.Register<ListBox>(nameof(IsVirtualizationEnabled), true, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent SelectionChangedEvent = new("SelectionChanged");
     public SelectionModel Selection { get; } = new();
     private bool _sync;

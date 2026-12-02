@@ -92,7 +92,7 @@ public sealed class LiveResizeTests : IDisposable
     [WindowsFact]
     public void NativePointerLeaveClearsHoverWithoutCancellingCapture()
     {
-        using var window = new Win32Window("BubuUI pointer leave test", 240, 180);
+        using var window = new Win32Window("BubuUI pointer leave test", 240, 180, quitOnDestroy: false);
         using var presenter = new Presenter();
         using var root = new ScrollViewer { ScrollBarThickness = 6, ScrollBarHitThickness = 16, ScrollBarInset = 4 };
         root.Children.Add(new Border { Height = 1000 });
@@ -122,7 +122,7 @@ public sealed class LiveResizeTests : IDisposable
     [WindowsFact]
     public void ResizeReflowsAndPresentsBeforeNativeSizeMessageReturns()
     {
-        using var window = new Win32Window("BubuUI live resize test", 600, 320);
+        using var window = new Win32Window("BubuUI live resize test", 600, 320, quitOnDestroy: false);
         using var presenter = new Presenter();
         using var root = new StackPanel { Padding = 12 };
         var text = Text(string.Join(" ", Enumerable.Repeat("responsive content", 24)));
@@ -159,7 +159,7 @@ public sealed class LiveResizeTests : IDisposable
     [WindowsFact]
     public void ModalTimerDrainsUiWorkAndAnimationsWithoutAdvancingOuterLoop()
     {
-        using var window = new Win32Window("BubuUI modal frame test", 300, 260);
+        using var window = new Win32Window("BubuUI modal frame test", 300, 260, quitOnDestroy: false);
         using var presenter = new Presenter(); using var root = new AnimationProbe();
         var text = Text("short"); root.Children.Add(text);
         using var host = new WindowHost(window, presenter, root);
@@ -193,7 +193,7 @@ public sealed class LiveResizeTests : IDisposable
     [WindowsFact]
     public void ResizeDuringPresentationIsDeferredUntilTheFrameReleasesResources()
     {
-        using var window = new Win32Window("BubuUI resize reentrancy test", 420, 260);
+        using var window = new Win32Window("BubuUI resize reentrancy test", 420, 260, quitOnDestroy: false);
         using var presenter = new Presenter(); using var root = new StackPanel();
         root.Children.Add(Text("resize during render"));
         using var host = new WindowHost(window, presenter, root);
@@ -214,7 +214,7 @@ public sealed class LiveResizeTests : IDisposable
     public void NativeFrameFailureReturnsToManagedLoopAndRestoresUiContext()
     {
         var previous = SynchronizationContext.Current;
-        using var window = new Win32Window("BubuUI resize failure test", 420, 260);
+        using var window = new Win32Window("BubuUI resize failure test", 420, 260, quitOnDestroy: false);
         using var presenter = new Presenter(); using var root = new StackPanel();
         using var host = new WindowHost(window, presenter, root);
         host.FrameTicked += (_, e) =>

@@ -71,7 +71,7 @@ public class LooklessTextControlTests
         foreach (var editor in new TextBox[] { new(), new PasswordBox(), new NumericUpDown() })
         {
             editor.Text = "keep"; editor.SetThemeDefaults(FluentTheme.Light);
-            using var host = new HeadlessRoot(editor); host.UpdateLayout(); host.Focus.Focus(editor);
+            using var host = new HeadlessRoot(editor); host.UpdateLayout(); host.Focus.Focus(editor); host.UpdateLayout();
             editor.Select(1, 2);
             var template = editor.TemplateRoot;
             Assert.NotNull(template);

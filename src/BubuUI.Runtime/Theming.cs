@@ -18,5 +18,5 @@ public interface IHostThemeSource : IHostTheme
 public interface IElementThemeDefaults
 {
     bool IsLight => true;
-    T GetDefault<T>(Element element, StyledProperty<T> property);
+    T GetDefault<T>(Element element, UiProperty<T> property);
 }

@@ -248,7 +248,7 @@ internal sealed partial class StyleLanguageProvider
             if (inBody)
             {
                 var target = node?.Block == true ? Target(node) : Target(node?.Parent);
-                foreach (var property in (target?.Properties.Values ?? Enumerable.Empty<UiPropDef>()).Where(p => p.CanWrite))
+                foreach (var property in (target?.Properties.Values ?? Enumerable.Empty<UiPropDef>()).Where(p => p.CanWrite && p.Styleable))
                     Add(property.Name, UiCompletionKind.StyleProperty, TypeNames.Short(property.ClrTypeDisplayName), insertion: property.Name + (_document.Text[end..].TrimStart().StartsWith(":", StringComparison.Ordinal) ? "" : ": "));
                 if (!_document.Inline) Add("&:hover", UiCompletionKind.Keyword, "Nested state rule");
                 if (AllowsTransitions(node)) Add("@transition", UiCompletionKind.Directive, "Configure a typed property's animation", insertion: "@transition ");

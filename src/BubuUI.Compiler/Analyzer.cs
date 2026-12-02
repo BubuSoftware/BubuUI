@@ -605,7 +605,7 @@ public static class TemplateAnalyzer
         foreach (var node in ControlThemeSyntax.Declarations(attr.Value, diags, attr.ValueSpan.Start))
         {
             if (node.Header.StartsWith("@transition ", StringComparison.Ordinal) || node.Header == "transition") continue;
-            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite)
+            if (!target.Properties.TryGetValue(node.Header, out var property) || !property.CanWrite || !property.Styleable)
             {
                 diags.Add(UiDiagnostics.Error(UiDiagnostics.StyleSyntax, $"'{node.Header}' is not a styled property on {target.Tag}.", node.Span));
                 continue;
@@ -927,31 +927,8 @@ public static class TemplateAnalyzer
 
             if (attr.IsBind && paramDef is not null)
             {
-                // 组件 @bind 目标（design/14 §14.6.1 / spec/02 §4.4.3）：public getter/setter
-                // + {P}Changed 委托参数；内容/槽/委托/保留参数与无回调参数 → EUI040。
-                if (paramDef is null)
-                {
-                    diags.Add(UiDiagnostics.Error(UiDiagnostics.BindTargetInvalid,
-                        $"'{attr.Name}' of '{element.Tag}' is not a writable property; @bind-{attr.Name} requires a matching property",
-                        attr.NameSpan));
-                }
-                else if (!paramDef.CanWrite || paramDef.IsDelegate || paramDef.IsContent || paramDef.ChangedCallbackName is null)
-                {
-                    // 形状问题的原因来自目录（扫描期按符号判过 arity 与类型身份，D110）：
-                    // 只说「缺少回调」会把人引去加一个已经存在的成员。
-                    var why = !paramDef.CanWrite
-                        ? "; the parameter must be a public property with a public setter, otherwise the write-back cannot compile"
-                        : paramDef.IsContent
-                            ? "; the content parameter is build-once and cannot be bound"
-                            : paramDef.IsDelegate
-                                ? "; delegate parameters are events, not two-way sources"
-                                : paramDef.ChangedShapeProblem is { } shapeProblem
-                                    ? "; " + shapeProblem
-                                    : $"; declare 'public Action<{paramDef.ClrTypeDisplayName}>? {paramDef.Name}Changed' for write-back";
-                    diags.Add(UiDiagnostics.Error(UiDiagnostics.BindTargetInvalid,
-                        $"@bind-{attr.Name} on '{element.Tag}' needs a writable property and a '{paramDef.Name}Changed' callback{why}",
-                        attr.NameSpan));
-                }
+                diags.Add(UiDiagnostics.Error(UiDiagnostics.BindTargetInvalid,
+                    $"@bind-{attr.Name} requires a writable UiProperty target; ordinary properties and PChanged callbacks do not provide framework binding. Declare [UiProperty] or connect an explicit callback.", attr.NameSpan));
             }
             else if (attr.IsBind && (eventDef is not null || propDef is not { CanWrite: true }))
             {

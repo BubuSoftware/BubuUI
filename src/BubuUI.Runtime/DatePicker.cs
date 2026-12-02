@@ -4,22 +4,30 @@ namespace BubuUI.Elements;
 
 public class Calendar : Element
 {
-    public static readonly StyledProperty<double> HeaderHeightProperty = StyledProperty<double>.Register<Calendar>(nameof(HeaderHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> WeekHeaderHeightProperty = StyledProperty<double>.Register<Calendar>(nameof(WeekHeaderHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> DayHeightProperty = StyledProperty<double>.Register<Calendar>(nameof(DayHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> PreferredWidthProperty = StyledProperty<double>.Register<Calendar>(nameof(PreferredWidth), 0, new() { Invalidate = InvalidateKind.Measure });
-    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, Math.Max(0, value)); }
-    public double WeekHeaderHeight { get => GetValue(WeekHeaderHeightProperty); set => SetValue(WeekHeaderHeightProperty, Math.Max(0, value)); }
-    public double DayHeight { get => GetValue(DayHeightProperty); set => SetValue(DayHeightProperty, Math.Max(0, value)); }
-    public double PreferredWidth { get => GetValue(PreferredWidthProperty); set => SetValue(PreferredWidthProperty, Math.Max(0, value)); }
-    public static readonly StyledProperty<DateTime?> SelectedDateProperty = StyledProperty<DateTime?>.Register<Calendar>("SelectedDate", null, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<DateTime> DisplayMonthProperty = StyledProperty<DateTime>.Register<Calendar>("DisplayMonth", DateTime.Today, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeaderHeightProperty = UiProperty<double>.Register<Calendar>(nameof(HeaderHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> WeekHeaderHeightProperty = UiProperty<double>.Register<Calendar>(nameof(WeekHeaderHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> DayHeightProperty = UiProperty<double>.Register<Calendar>(nameof(DayHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> PreferredWidthProperty = UiProperty<double>.Register<Calendar>(nameof(PreferredWidth), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, value); }
+    public double WeekHeaderHeight { get => GetValue(WeekHeaderHeightProperty); set => SetValue(WeekHeaderHeightProperty, value); }
+    public double DayHeight { get => GetValue(DayHeightProperty); set => SetValue(DayHeightProperty, value); }
+    public double PreferredWidth { get => GetValue(PreferredWidthProperty); set => SetValue(PreferredWidthProperty, value); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<DateTime?> SelectedDateProperty = UiProperty<DateTime?>.Register<Calendar>("SelectedDate", null, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<DateTime> DisplayMonthProperty = UiProperty<DateTime>.Register<Calendar>("DisplayMonth", DateTime.Today, new() { Invalidate = InvalidateKind.Render });
     public static readonly RoutedEvent DateChosenEvent = new("DateChosen");
     public static readonly RoutedEvent SelectedDateChangedEvent = new("SelectedDateChanged");
     public DateTime? SelectedDate { get => GetValue(SelectedDateProperty); set => SetValue(SelectedDateProperty, value?.Date); }
     public DateTime DisplayMonth { get => new(GetValue(DisplayMonthProperty).Year, GetValue(DisplayMonthProperty).Month, 1); set => SetValue(DisplayMonthProperty, new(value.Year, value.Month, 1)); }
-    public static readonly StyledProperty<DateTime> MinimumDateProperty = StyledProperty<DateTime>.Register<Calendar>(nameof(MinimumDate), DateTime.MinValue, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<DateTime> MaximumDateProperty = StyledProperty<DateTime>.Register<Calendar>(nameof(MaximumDate), DateTime.MaxValue, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<DateTime> MinimumDateProperty = UiProperty<DateTime>.Register<Calendar>(nameof(MinimumDate), DateTime.MinValue, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<DateTime> MaximumDateProperty = UiProperty<DateTime>.Register<Calendar>(nameof(MaximumDate), DateTime.MaxValue, new() { Invalidate = InvalidateKind.Render });
     public DateTime MinimumDate { get => GetValue(MinimumDateProperty); set => SetValue(MinimumDateProperty, value.Date); }
     public DateTime MaximumDate { get => GetValue(MaximumDateProperty); set => SetValue(MaximumDateProperty, value.Date); }
     public override bool IsFocusable => true;
@@ -80,8 +88,10 @@ public class DatePicker : Panel
 {
     public override Rect? GetContentClip() => new Rect(Point.Zero, FinalRect.Size);
     public const string EditorPart = "PART_Editor", ButtonPart = "PART_Button", CalendarPart = "PART_Calendar", PopupPart = "PART_Popup";
-    public static readonly StyledProperty<DateTime?> SelectedDateProperty = StyledProperty<DateTime?>.Register<DatePicker>("SelectedDate", null, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> IsDropDownOpenProperty = StyledProperty<bool>.Register<DatePicker>("IsDropDownOpen", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<DateTime?> SelectedDateProperty = UiProperty<DateTime?>.Register<DatePicker>("SelectedDate", null, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsDropDownOpenProperty = UiProperty<bool>.Register<DatePicker>("IsDropDownOpen", false, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent SelectedDateChangedEvent = new("SelectedDateChanged");
     private TextBox? _editor;
     private Button? _button;

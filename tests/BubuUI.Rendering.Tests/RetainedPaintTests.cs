@@ -152,7 +152,7 @@ public class RetainedPaintTests
         _ = painter.Build(root, Surface);
         Assert.Equal((0, FluentTest.VisualCount(root)), painter.LastBuildStats); // Includes the viewer template and projected content.
 
-        viewer.ScrollToEnd(); // offsets 走 StyledProperty → Arrange 失效（RenderVersion 不 bump）
+        viewer.ScrollToEnd(); // offsets 走 UiProperty → Arrange 失效（RenderVersion 不 bump）
         Layout(root);         // arrange 重跑 → content FinalRect 平移
 
         _ = painter.Build(root, Surface);

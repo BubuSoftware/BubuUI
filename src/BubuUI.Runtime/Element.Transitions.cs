@@ -2,17 +2,16 @@ namespace BubuUI;
 
 public abstract partial class Element
 {
-    private Dictionary<StyledProperty, ITransitionState>? _transitions;
+    private Dictionary<UiProperty, ITransitionState>? _transitions;
     private HashSet<Element>? _activeAnimationElements;
     private Element? _animationRegistryOwner;
-    private bool _animationNotification;
-    private StyledProperty? _baseReadProperty;
+    private UiProperty? _baseReadProperty;
     private bool _animationsEnabled = true, _animationPaused, _suppressTransitions;
-    internal bool IsAnimationNotification => _animationNotification;
+    internal bool IsAnimationNotification => false;
 
     // Preserve a binding's CLR getter, including its conversions, while making reads
     // of the bound property observe the base target instead of an animation overlay.
-    internal T ReadBindingTarget<T>(StyledProperty<T> property, Func<T> readTarget)
+    internal T ReadBindingTarget<T>(UiProperty<T> property, Func<T> readTarget)
     {
         var previous = _baseReadProperty;
         _baseReadProperty = property;
@@ -38,31 +37,31 @@ public abstract partial class Element
     internal bool CanAnimate => IsAttached && IsEffectivelyVisible && _animationsEnabled && !_animationPaused && !_suppressTransitions && (Parent?.CanAnimate ?? true);
     internal void SetAnimationPaused(bool paused) => _animationPaused = paused;
 
-    private static void ValidateTransition<T>(StyledProperty<T> property, TransitionSpec spec)
+    private static void ValidateTransition<T>(UiProperty<T> property, TransitionSpec spec)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(spec.Easing);
         if (spec.Duration < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(spec), "Duration cannot be negative.");
-        if (!property.Animatable || property.Inherits || property.Invalidate != InvalidateKind.Render ||
+        if (!property.Styleable || !property.Animatable || property.Inherits || property.Effects != PropertyEffects.Paint ||
             !TransitionInterpolators.IsSupported<T>())
             throw new NotSupportedException($"Property '{property}' does not support transitions.");
     }
-    private TransitionState<T> TransitionFor<T>(StyledProperty<T> property)
+    private TransitionState<T> TransitionFor<T>(UiProperty<T> property)
     {
         _transitions ??= new();
         if (!_transitions.TryGetValue(property, out var state))
             _transitions[property] = state = new TransitionState<T>(property);
         return (TransitionState<T>)state;
     }
-    internal void SetLocalTransition<T>(StyledProperty<T> property, TransitionSpec spec)
+    internal void SetLocalTransition<T>(UiProperty<T> property, TransitionSpec spec)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         UiThreadGuard.AssertUiThread(this, nameof(SetLocalTransition));
         ValidateTransition(property, spec);
         TransitionFor(property).SetLocal(spec);
     }
-    internal void RemoveLocalTransition<T>(StyledProperty<T> property)
+    internal void RemoveLocalTransition<T>(UiProperty<T> property)
     {
         UiThreadGuard.AssertUiThread(this, nameof(RemoveLocalTransition));
         if (_transitions is null || !_transitions.TryGetValue(property, out var state)) return;
@@ -70,7 +69,7 @@ public abstract partial class Element
         state.Cancel(this);
         ReconcileAnimationRegistration();
     }
-    public void SetControlThemeTransition<T>(StyledProperty<T> property, TransitionSpec spec)
+    public void SetControlThemeTransition<T>(UiProperty<T> property, TransitionSpec spec)
     {
         ValidateTransition(property, spec);
         if (_applyingPartTheme) TransitionFor(property).SetPartTheme(spec);
@@ -85,7 +84,7 @@ public abstract partial class Element
             if (part) state.SetPartTheme(null); else state.SetTheme(null);
         if (_valueBatchDepth == 0) CommitTransitions();
     }
-    public void SetRuleTransition<T>(StyledProperty<T> property, TransitionSpec spec)
+    public void SetRuleTransition<T>(UiProperty<T> property, TransitionSpec spec)
     {
         ValidateTransition(property, spec);
         TransitionFor(property).SetRule(spec);
@@ -96,16 +95,16 @@ public abstract partial class Element
         foreach (var state in _transitions.Values.ToArray()) state.SetRule(null);
         if (_valueBatchDepth == 0) CommitTransitions();
     }
-    public void ReplaceRuleTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
+    public void ReplaceRuleTransitions(IReadOnlyDictionary<UiProperty, ThemeSetter> setters)
     {
         if (setters.Count == 0 && _transitions is null) return;
         using var batch = BeginValueBatch();
         ClearRuleTransitions();
         foreach (var setter in setters.Values) setter.ApplyStyle(this);
     }
-    public void ReplaceControlThemeTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters)
+    public void ReplaceControlThemeTransitions(IReadOnlyDictionary<UiProperty, ThemeSetter> setters)
         => ReplaceControlThemeTransitions(setters, part: false);
-    internal void ReplaceControlThemeTransitions(IReadOnlyDictionary<StyledProperty, ThemeSetter> setters, bool part)
+    internal void ReplaceControlThemeTransitions(IReadOnlyDictionary<UiProperty, ThemeSetter> setters, bool part)
     {
         using var batch = BeginValueBatch();
         ClearControlThemeTransitions(part);
@@ -114,8 +113,10 @@ public abstract partial class Element
         try { foreach (var setter in setters.Values) setter.Apply(this); }
         finally { _applyingPartTheme = previous; }
     }
-    private void BeforeBaseChange(StyledProperty property)
+    private void BeforeBaseChange(UiProperty property, PropertyChangeOrigin origin = PropertyChangeOrigin.Local)
     {
+        CapturePropertyChange(property);
+        Snapshot(property).Origin = origin;
         if (_transitions?.TryGetValue(property, out var state) == true)
         {
             state.Capture(this);
@@ -130,7 +131,7 @@ public abstract partial class Element
             state.Capture(this);
         }
     }
-    private void AfterBaseChange(StyledProperty property)
+    private void AfterBaseChange(UiProperty property)
     {
         if (_valueBatchDepth == 0 && _transitions?.TryGetValue(property, out var state) == true)
         {
@@ -193,7 +194,7 @@ public abstract partial class Element
         foreach (var state in _transitions.Values.ToArray()) state.Cancel(this);
         ReconcileAnimationRegistration();
     }
-    internal void PublishAnimationChange(StyledProperty property)
+    internal void PublishAnimationChange(UiProperty property)
     {
         ApplyValueChange(property, animationChange: true);
     }

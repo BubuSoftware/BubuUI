@@ -14,9 +14,9 @@ namespace BubuUI.Headless.Tests;
 /// </summary>
 public class RuntimeHardeningTests
 {
-    // StyledPropertyRegistry 以 (OwnerType, Name) 去重。用专用宿主类型 + 唯一属性名，
+    // UiPropertyRegistry 以 (OwnerType, Name) 去重。用专用宿主类型 + 唯一属性名，
     // 避免与生产属性或其它测试类的注册冲突。
-    private sealed class ProbeOwner { }
+    private sealed class ProbeOwner : Element { }
 
     private const int WarmupIterations = 64;
     private const int SmallIterations = 1_000;
@@ -30,17 +30,17 @@ public class RuntimeHardeningTests
     public void RepeatedSetValue_DoesNotBoxPerAssignment_ForValueTypes()
     {
         AssertNoPerAssignmentBoxing(
-            StyledProperty<double>.Register<ProbeOwner>("Hardening.Boxing.Double", 0d),
+            UiProperty<double>.Register<ProbeOwner>("Hardening.Boxing.Double", 0d, options: new PropertyOptions()),
             i => i * 0.5);
         AssertNoPerAssignmentBoxing(
-            StyledProperty<int>.Register<ProbeOwner>("Hardening.Boxing.Int", 0),
+            UiProperty<int>.Register<ProbeOwner>("Hardening.Boxing.Int", 0, options: new PropertyOptions()),
             i => i);
         AssertNoPerAssignmentBoxing(
-            StyledProperty<bool>.Register<ProbeOwner>("Hardening.Boxing.Bool", false),
+            UiProperty<bool>.Register<ProbeOwner>("Hardening.Boxing.Bool", false, options: new PropertyOptions()),
             i => (i & 1) == 0);
     }
 
-    private static void AssertNoPerAssignmentBoxing<T>(StyledProperty<T> property, Func<int, T> makeValue)
+    private static void AssertNoPerAssignmentBoxing<T>(UiProperty<T> property, Func<int, T> makeValue)
     {
         var element = new StackPanel();
 
@@ -50,7 +50,7 @@ public class RuntimeHardeningTests
             element.SetValue(property, makeValue(i));
 
         // 测量窗口内每次写入「不同」的值，强制命中「已有 ValueBox<T>、改写 .Value」这条路径——
-        // 旧实现正是在这里把 value 重新装箱进 Dictionary<StyledProperty, object?>。
+        // 旧实现正是在这里把 value 重新装箱进 Dictionary<UiProperty, object?>。
         // 两段窗口用不相交的值域，保证窗口切换处也不会因相等而短路。
         var small = MeasureAssignments(element, property, makeValue, SmallIterations, WarmupIterations);
         var large = MeasureAssignments(element, property, makeValue, LargeIterations, WarmupIterations + SmallIterations);
@@ -65,7 +65,7 @@ public class RuntimeHardeningTests
     }
 
     private static long MeasureAssignments<T>(
-        StackPanel element, StyledProperty<T> property, Func<int, T> makeValue, int iterations, int offset)
+        StackPanel element, UiProperty<T> property, Func<int, T> makeValue, int iterations, int offset)
     {
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < iterations; i++)
@@ -78,13 +78,13 @@ public class RuntimeHardeningTests
     [Fact]
     public void SetValue_ReusesValueBox_AndPreservesChangeSemantics()
     {
-        var property = StyledProperty<double>.Register<ProbeOwner>("Hardening.Semantics", 0d);
+        var property = UiProperty<double>.Register<ProbeOwner>("Hardening.Semantics", 0d, options: new PropertyOptions());
         var element = new StackPanel();
 
         var changeCount = 0;
         element.PropertyChanged += (_, changed) =>
         {
-            // 绑定依赖 StyledProperty 对象身份：事件里必须是同一个实例。
+            // 绑定依赖 UiProperty 对象身份：事件里必须是同一个实例。
             if (ReferenceEquals(changed, property)) changeCount++;
         };
 
@@ -112,7 +112,7 @@ public class RuntimeHardeningTests
     [Fact]
     public void TwoWayBinding_ValueType_StillSyncsAfterStorageChange()
     {
-        var property = StyledProperty<double>.Register<ProbeOwner>("Hardening.Binding", 0d);
+        var property = UiProperty<double>.Register<ProbeOwner>("Hardening.Binding", 0d, options: new PropertyOptions());
         var element = new StackPanel();
         var source = 7d;
         var invalidations = 0;

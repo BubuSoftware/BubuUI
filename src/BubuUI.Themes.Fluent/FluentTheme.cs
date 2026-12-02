@@ -10,7 +10,7 @@ public sealed class FluentTheme : ElementTheme, IElementThemeDefaults
     public new static FluentTheme Dark { get; } = new(false);
     public static IHostTheme System { get; } = new SystemSource();
     public override bool IsLight { get; }
-    private readonly Dictionary<StyledProperty, object> _defaults;
+    private readonly Dictionary<UiProperty, object> _defaults;
 
     public IFluentInteractionPreferences InteractionPreferences { get; }
 
@@ -116,7 +116,7 @@ public sealed class FluentTheme : ElementTheme, IElementThemeDefaults
         [typeof(Popup)] = FluentContainerStyles.FluentPopup,
     };
 
-    public override T GetDefault<T>(Element element, StyledProperty<T> property)
+    public override T GetDefault<T>(Element element, UiProperty<T> property)
     {
         if (ReferenceEquals(property, Element.ThemeProperty))
             for (var type = element.GetType(); type is not null; type = type.BaseType)

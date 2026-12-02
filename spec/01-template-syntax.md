@@ -14,7 +14,7 @@
 | 属性值形态、求值时机（初始化/更新/块刷新）、诊断触发点 | 组件失效、渲染队列、块刷新、双向绑定的运行时语义（spec/03） |
 | 表达式作用域、`@if`/`@foreach`/`Key` 的可见语义 | 布局、渲染、hit test（design/05） |
 | 字面量到 C# 的编译期转换 | 生成代码的精确文本与作用域（spec/02） |
-| 语法项实现状态与阶段 | `StyledProperty`/`RoutedEvent` 的运行时实现（design/04） |
+| 语法项实现状态与阶段 | `UiProperty`/`RoutedEvent` 的运行时实现（design/04） |
 
 ### 0.2 权威关系
 
@@ -49,7 +49,7 @@
 显式声明 `@template T` 的文件采用控件模板工厂模式，T 必须为导入的 Element 类型。
 文件名标识 `ControlTemplate<T>`，根元素标识每个实例的视觉根；强类型 `Owner` 指向宿主。
 普通 `.bui` 不受此扩展影响。`Part="名称"` 提供实例内部件身份，`Ref` 保持代码字段语义。
-控件模板中的 StyledProperty 赋值进入可覆盖的 skin 层；完整实现范围及样式语法见
+控件模板中可样式化 UiProperty 的赋值进入可覆盖的 skin 层，非样式属性使用 template 层；完整实现范围及样式语法见
 [design/28](../design/28-lookless-controls.md)。
 
 ### 1.1 一个文件 = 一个类 = 一个根类型
@@ -368,7 +368,8 @@ string        ::= '"' raw-char* '"'
 | `Key` 只能出现在 `@foreach` item 模板的第一个元素根上 | `EUI010` | ✅ |
 | `@foreach` 必须写 `var 名字 in ...` | `EUI100` | ✅ |
 | `@bind-P` 的值不是 `{expr}` | `EUI037` | ✅ S3 |
-| `@bind-P` 目标非法（不可写/无属性字段/事件/保留/内容/组件缺 `PChanged`） | `EUI040` | ✅ S3+C4（控件 ✅ S3；组件 ✅ C4）；名字**存在**但不可绑时消息附原因（§4.5） |
+| `@bind-P` 目标非法（不可写/非 UiProperty/事件/保留/内容） | `EUI040` | ✅；名字存在但不可绑定时说明原因（§4.5） |
+| UiProperty 声明、默认值、回调、所有者选项或静态能力非法 | `EUI080` | ✅，见 [07](./07-properties.md) |
 | `@bind-P` 源非法（非可写左值/类型不符） | `EUI037` | ✅ S3 |
 | `@bind-P` 与同名属性/`:bind`/`:value` 重复 | `EUI033` | ✅ S2（完全重复属性仍 `EUI025`，C3） |
 | `Key={}` 空表达式 | `EUI010` | ✅ S2 |
@@ -409,13 +410,13 @@ string        ::= '"' raw-char* '"'
 
 ### 4.2 标签与属性解析
 
-所有 ui/C# 类型通过同一符号目录解析，按成员能力处理：保留属性 → 路由事件 → StyledProperty/普通可写 CLR 属性 → 声明的附加属性 → 未知。
+所有 ui/C# 类型通过同一符号目录解析，按成员能力处理：保留属性 → 路由事件 → UiProperty/普通可写 CLR 属性 → 声明的附加属性 → 未知。
 
 - 名字大小写敏感。标签遵循命名空间和 alias 查找；未知 EUI001、冲突 EUI016、不可用类型报告确定原因。
 - 普通 public getter/setter 属性可赋值，不需要特性标记；内容和具名槽由 UiContent/UiSlot 描述。
-- StyledProperty 赋值由属性引擎相等短路；plain CLR 属性相等保护下写 setter 并使目标失效。
+- UiProperty 赋值由属性引擎相等短路；plain CLR 属性相等保护下写 setter 并使目标失效。
 - 路由事件按 OnEvent 解析；void 委托属性按真实签名包装；非 void 委托为普通值属性。
-- 绑定按 StyledProperty 或匹配 PChanged 能力选择，不按控件来源分类。只读、内容、槽、事件及保留属性不可绑定。
+- 绑定目标必须为 UiProperty，不根据 PChanged 名称推断能力，也不按控件来源分类。只读、内容、槽、事件及保留属性不可绑定。
 - Class/Style/附加属性要求 Element 目标；Ref 赋实际实例；非 Element 内容宿主仍可用普通属性和内容成员。
 - 默认内容/槽是初始化快照，先赋值再初始化目标。目录和诊断的完整规则见 spec/04。
 
@@ -435,7 +436,7 @@ string        ::= '"' raw-char* '"'
 
 ### 4.4 单向赋值 `P={expr}`
 
-初始化首次求值，之后在所属对象 Render 重算。StyledProperty 写公开 setter 并由属性系统短路；普通属性转换至目标类型、相等保护后写入并使目标 Invalidate。静态字面量只初始化一次。
+初始化首次求值，之后在所属对象 Render 重算。UiProperty 写公开 setter 并由属性系统短路；普通属性转换至目标类型、相等保护后写入并使目标 Invalidate。静态字面量只初始化一次。
 
 参数与回调在目标 EnsureInitialized 前就位；根输入参数在 base.InitializeUi 前就位。Render 不重建静态对象。void 委托是事件式输入，只在初始化安装；表达式不进行依赖追踪，也不要求可观察路径。
 
@@ -443,11 +444,11 @@ string        ::= '"' raw-char* '"'
 
 ### 4.5 双向绑定 `@bind-P={expr}`
 
-目标按成员能力选择：可写StyledProperty生成UiBinding；普通可写属性要求PChanged回调（返回void、一个与P同类型参数）。内容、槽、事件、保留属性、附加属性不能绑定。未知名字EUI002，存在但能力不够EUI040。
+目标按成员能力选择：可写 UiProperty 生成 UiBinding；普通属性即使有 PChanged 回调也不能作为双向绑定目标。内容、槽、事件、保留属性、附加属性不能绑定。未知名字EUI002，存在但能力不够EUI040。
 
 源必须为类型匹配的可写左值：字段、可写属性、引用item的成员。方法调用、索引器、条件访问、只读/静态成员、值item成员以及属性返回struct的中间写入报EUI037；自绑定同样拒绝。不可静态判定的问题交C#经源映射报告。
 
-首次方向源到目标；StyledProperty绑定订阅变更并用同步守卫防回环，普通属性绑定先安装回调再相等保护推送。目标动作改变值后回写源并失效声明绑定的对象。重复目标写入报EUI033。
+首次方向源到目标；UiProperty 绑定订阅基础值变更并用同步守卫防回环。目标动作改变值后回写源并失效声明绑定的对象。重复目标写入报EUI033。
 
 初始化快照内容内部不建立双向绑定（EUI040），需要动态状态的内容应自身实现为独立ui/C#控件。完整运行时规则见spec/03 §8。
 
@@ -607,7 +608,7 @@ string        ::= '"' raw-char* '"'
 |---|---|---|---|
 | 元素结构 | 不重建 | **重建** | 重建 |
 | 根层文本/`P={item.X}`（渲染动作） | 重跑渲染动作 | 重建时求值 | 新建时求值 |
-| 根层 `@bind`（`UiBinding`/`PChanged`） | 保持原绑定，`Refresh()` 源 → 目标 | 重建并绑定新 item | 新建 |
+| 根层 `@bind`（`UiBinding`） | 保持原绑定，`Refresh()` 源 → 目标 | 重建并绑定新 item | 新建 |
 | 事件处理器 | 捕获当前 item（同引用） | 重建并绑定新 item | 重建 |
 | `@if (item.X)` | 每次刷新重算 | 重建 | 重建 |
 | 嵌套 `@foreach` | 每次刷新重新枚举 | 重建 | 新建 |
@@ -659,7 +660,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 
 子标签构造顺序：new → 构建临时登记 → 属性/回调/Ref → 默认内容与具名槽 → EnsureInitialized → 加入声明的内容成员。
 
-根标签初始化当前实例：普通输入/内容参数/槽先就位 → 基类初始化 → 本层模板默认属性与结构。StyledProperty 根默认值写 template 层，调用方 local 覆盖；类集内部在前、外部在后。
+根标签初始化当前实例：普通输入/内容参数/槽先就位 → 基类初始化 → 本层模板默认属性与结构。UiProperty 根默认值写 template 层，调用方 local 覆盖；类集内部在前、外部在后。
 
 公开可写属性可直接使用，未传值时保留默认值。UiParameter 特性和必填检查已移除（EUI027 停用）；UiContent/UiSlot 声明单/多项内容。绑定回调、插槽和资源规则对 ui 与 C# 完全相同，见 spec/03、spec/04。
 
@@ -851,7 +852,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 | 代码 | 触发 | 位置 | 级别 | 阶段 |
 |---|---|---|---|---|
 | `EUI001` | 未知标签 | 标签 | Error | ✅ |
-| `EUI002` | 未知属性/事件/参数；若同名 CLR 属性存在但未注册 `StyledProperty`，提示补注册 | 属性名 | Error | ✅ |
+| `EUI002` | 未知属性/事件/参数；普通公开可写 CLR 属性可作为单向输入 | 属性名 | Error | ✅ |
 | `EUI003` | 字面量格式错/范围错/枚举成员不存在 | 属性值 | Error | ✅（§5.2 全表，C3） |
 | `EUI004` | 事件缺 `{expression}` / 事件用 `:bind` 或 `@bind-` | 属性 | Error | ✅ |
 | `EUI005` | **停用**：第二组件来源后，「缺少 code-behind」不再是错误（spec/02 §2.7）；编号不复用 | — | — | — |
@@ -889,7 +890,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 | `EUI037` | `@bind` 源非法（非可写左值/静态/const/readonly/init/方法/索引器/`?.`/struct 属性中间段/值类型 item 成员/类型不符/自绑） | 表达式 | Error | ✅ S3（控件源；自绑静态不可判定，按 §4.5 不报） |
 | `EUI038` | **停用**：v3 "不可分析结构 → 一次性"；v4 任意表达式合法 | — | — | — |
 | `EUI039` | **停用**：v3 `Key` 不得依赖可观察状态；v4 Key 可引用任意可读表达式 | — | — | — |
-| `EUI040` | `@bind` 目标非法（控件不可写/无 `{Name}Property`；组件参数无 public setter/委托/内容/保留；组件缺少 `{P}Changed` 或形状不符；组件内容体内出现 `@bind`） | 属性名/内容 | Error | ✅ S3+C4（控件 ✅ S3；组件 ✅ C4；`{P}Changed` 的 arity/类型在扫描期按符号校验，D110 关闭 D73） |
+| `EUI040` | `@bind` 目标不可写或不是 UiProperty；内容、槽、事件、附加或保留属性不可绑定 | 属性名/内容 | Error | ✅ |
 | `EUI041` | **停用**：v3 集合未实现 INCC；v4 每次刷新重新枚举 | — | — | — |
 | `EUI042` | **停用**：v3 item `@bind` 禁止组件级源；v4 允许 | — | — | — |
 | `EUI043` | **停用**：旧语法 `:bind`/`:value` 弃用告警；K27 起旧语法移除，改由 `EUI046` 报错 | — | — | — |
@@ -903,6 +904,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 | `EUI061`–`EUI063` | 旧窗口专用码，停用且不复用 | — | — | 停用 |
 | `EUI064` | 根类型不可继承或根继承环 | 根标签/声明 | Error | 已实现 |
 | `EUI065` | `@inject` 属性名重复声明（同一模板多条 `@inject` 用同一属性名） | `@inject` 属性名 | Error | ✅ K37（2026-11-26） |
+| `EUI080` | UiProperty 声明、默认值、回调、所有者选项或静态能力非法，见 [07](./07-properties.md) | 作者声明 | Error | ✅ |
 | `EUI100` | 纯语法错误（标签不匹配、属性缺值、未闭合注释、未闭合 `@code`、`@{}`、（`@switch`）空 section / 缺 `break;`、非法 `@bind-` 形态等） | 语法位置 | Error | ✅ |
 
 停用码的纪律：
@@ -921,7 +923,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
   候选超过 3 个时只列前 3。
 - 候选集包括可用与不可用标签（不可用标签给出原因，避免把拼错的名字指向不可用类型）。
 - 跨类别也提示（"did you mean event 'OnClick'?"）。
-- 名字命中公开 CLR 属性但没有 `{Name}Property` 时，提示"未注册 StyledProperty，不参与模板"
+- 名字命中普通公开可写 CLR 属性时允许单向输入；@bind 需要 UiProperty，否则报 EUI040
   （`EUI002`），而不是建议改写拼写。
 - 建议只做提示，不改变解析结果。
 
@@ -945,7 +947,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 | ✅ 当前可用 | 元素/自闭合；属性字面量（string/bool/double/int 及 C3 扩展类型）；控件 `On*` 事件；`Text`/`TextRuns`/`Children` 文本与内容；`@if`/`else if`/`@switch`/`@foreach` 与 `Key`，`@for`/`@while`/`@do`；`@using`、`@using Alias = Ns.Type`、`@code`、`@inject`（K37）、`@* *@` 与 `<!-- -->`；控件与组件 `@bind-P`（含 item 源）；组件标签（参数/委托事件/必填/默认内容）、`Ref={field}`、具名插槽 `<Slot>`/`<ContentSlot>`；空白规范化；code-behind 诊断 |
 | **S1** ✅ | `UiObject.Invalidate/ProcessInvalidations/Render/ShouldRender`；失效队列与合并；生成字段与 `U{N}`；根级 `P=`/文本重算；控件事件自动失效（2026-10-30 通过） |
 | **S2** ✅ | 块 v4：`BlockScope.RenderActions`；`@if` 分支刷新；`@foreach` 任意 `IEnumerable<T>`、null=空、Keyed 复用；嵌套块；`EUI007`/`EUI010`/`EUI033`（文本 + 显式目标）（2026-10-30 通过） |
-| **S3** ✅ | `UiBinding` v4；控件 `@bind`；item 绑定；`EUI033`（`P=` 与绑定冲突）/`EUI037`/`EUI040` —— 控件侧已落地（2026-11-02）；组件 `PChanged` 与组件绑定目标/回调随 C4 落地（2026-11-05，D54/D56 关闭）；旧语法 `EUI043` 随 K27 停用、改报 `EUI046` |
+| **S3** ✅ | `UiBinding` v4；控件 `@bind`；item 绑定；`EUI033`（`P=` 与绑定冲突）/`EUI037`/`EUI040`。历史 PChanged 自动配对于 2026-12-02 被统一 UiProperty 目标契约取代；旧语法 `EUI043` 随 K27 停用、改报 `EUI046` |
 | **S4** | 组件所有权/深度排序；参数推送与相等保护；异步/后台失效；`ShouldRender` |
 | **S5** | 基准/预算；AOT/裁剪；死循环上限；诊断清理与最终审计（旧语法清理已由 K27 提前完成） |
 | **C1–C6** ✅ | 符号派生目录、控件事件迁移、字面量扩展、组件标签、`Ref`、具名插槽（附加属性实拆留 G4；泛型标签暂缓 K19、不排期） |
@@ -1103,7 +1105,7 @@ public partial class TodoList
 | item 属性变化自动刷新 | 修改后 `Invalidate()` | 写契约 |
 | `P={method()}` 一次性 / `EUI038` | 每次渲染求值 | 无依赖分析 |
 | `@bind` 源必须是可观察路径 | 任意可写左值 | `EUI037` 收窄 |
-| 组件可观察 partial 参数 | 普通参数 + `{P}Changed` 回调 | `EUI040` |
+| 可观察 partial 属性 | `[UiProperty] public partial T P { get; set; }`，见 [07](./07-properties.md) | `EUI080` |
 | `UiBinding` v3 订阅签名 | v4 `UiBinding.TwoWay(..., invalidate)` | spec/03 §8.2 |
 | `EUI036`/`EUI038`/`EUI041`/`EUI044` Warning | 无 | 停用 |
 | `EUI014`/`EUI039`/`EUI042` Error | 无 | 停用 |

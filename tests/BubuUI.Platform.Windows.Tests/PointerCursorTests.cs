@@ -15,7 +15,7 @@ public sealed class PointerCursorTests
         var previous = GetCursor();
         try
         {
-            using var window = new Win32Window("Cursor test", 320, 180);
+            using var window = new Win32Window("Cursor test", 320, 180, quitOnDestroy: false);
             using var root = new Grid();
             var grip = new Border { Width = 8, HorizontalAlignment = HorizontalAlignment.Left, Cursor = PointerCursor.ResizeHorizontal };
             root.Children.Add(grip);

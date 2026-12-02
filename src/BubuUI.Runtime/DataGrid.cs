@@ -67,10 +67,13 @@ public class DataGrid : Panel
     private INotifyCollectionChanged? _observable;
     private int _sortColumn = -1;
     private bool _ascending = true;
-    public static readonly StyledProperty<double> RowHeightProperty = StyledProperty<double>.Register<DataGrid>(nameof(RowHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public double RowHeight { get => GetValue(RowHeightProperty); set => SetValue(RowHeightProperty, Math.Max(0, value)); }
-    public static readonly StyledProperty<int> SelectedIndexProperty = StyledProperty<int>.Register<DataGrid>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> IsReadOnlyProperty = StyledProperty<bool>.Register<DataGrid>("IsReadOnly", true, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> RowHeightProperty = UiProperty<double>.Register<DataGrid>(nameof(RowHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double RowHeight { get => GetValue(RowHeightProperty); set => SetValue(RowHeightProperty, value); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> SelectedIndexProperty = UiProperty<int>.Register<DataGrid>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsReadOnlyProperty = UiProperty<bool>.Register<DataGrid>("IsReadOnly", true, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent SelectionChangedEvent = new("SelectionChanged");
     public static readonly RoutedEvent CellEditCommittedEvent = new("CellEditCommitted");
     public static readonly RoutedEvent CellEditRejectedEvent = new("CellEditRejected");
@@ -234,6 +237,7 @@ public class DataGrid : Panel
 /// <summary>A sortable column header; its appearance is supplied by its control theme.</summary>
 public class DataGridColumnHeader : Button
 {
-    public static readonly StyledProperty<int> SortDirectionProperty = StyledProperty<int>.Register<DataGridColumnHeader>(nameof(SortDirection), 0, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> SortDirectionProperty = UiProperty<int>.Register<DataGridColumnHeader>(nameof(SortDirection), 0, new() { Invalidate = InvalidateKind.Measure });
     public int SortDirection { get => GetValue(SortDirectionProperty); set => SetValue(SortDirectionProperty, value); }
 }

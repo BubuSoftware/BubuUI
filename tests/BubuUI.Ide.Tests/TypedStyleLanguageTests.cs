@@ -61,7 +61,7 @@ public sealed class TypedStyleLanguageTests
     }
 
     [Fact]
-    public void TransitionFieldsDoNotOfferStyledPropertySpellingFixes()
+    public void TransitionFieldsDoNotOfferUiPropertySpellingFixes()
     {
         var (service, uri, offset) = Open("@using BubuUI.Elements\nButton { @transition Background { Duration: 140ms; Easing: CubicOut; } }|");
         Assert.DoesNotContain(service.CodeActions(uri), a => a.Title.Contains("Replace"));

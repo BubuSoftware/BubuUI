@@ -15,13 +15,13 @@ public class TemplateProjectionTests
         host.UpdateLayout();
         var original = Assert.IsType<ContentPresenter>(owner.TemplateRoot);
         host.Focus.Focus(content);
-        Assert.Throws<InvalidOperationException>(() => owner.Template = new FuncControlTemplate<Button>(button =>
+        Assert.Throws<InvalidOperationException>(() => { owner.Template = new FuncControlTemplate<Button>(button =>
         {
             var root = new Grid();
             root.Children.Add(new ContentPresenter { Part = "duplicate", Content = button.Content });
             root.Children.Add(new Border { Part = "duplicate" });
             return new TemplateInstance(root);
-        }));
+        }); owner.ApplyTemplate(); });
         Assert.Same(original, owner.TemplateRoot);
         Assert.Same(content, Assert.Single(original.Children));
         Assert.Same(original, content.Parent);
@@ -38,7 +38,7 @@ public class TemplateProjectionTests
         host.UpdateLayout();
         var original = owner.TemplateRoot;
         owner.FailRemoving = true;
-        var error = Assert.Throws<InvalidOperationException>(() => owner.Template = new FuncControlTemplate<RemovingProbe>(_ => new TemplateInstance(new Grid())));
+        var error = Assert.Throws<InvalidOperationException>(() => { owner.Template = new FuncControlTemplate<RemovingProbe>(_ => new TemplateInstance(new Grid())); owner.ApplyTemplate(); });
         Assert.Equal("removal failed", error.Message);
         Assert.Same(original, owner.TemplateRoot);
         Assert.Same(owner, original!.Parent);
@@ -127,13 +127,13 @@ public class TemplateProjectionTests
         using var host = new HeadlessRoot(owner);
         host.UpdateLayout();
         var old = owner.TemplateRoot;
-        var error = Assert.Throws<AggregateException>(() => owner.Template = new FuncControlTemplate<StackPanel>(panel =>
+        var error = Assert.Throws<AggregateException>(() => { owner.Template = new FuncControlTemplate<StackPanel>(panel =>
         {
             var root = new Grid();
             root.Children.Add(new ItemsPresenter { Owner = panel });
             root.Children.Add(new ItemsPresenter { Owner = panel });
             return new TemplateInstance(root);
-        }));
+        }); owner.ApplyTemplate(); });
         Assert.IsType<InvalidOperationException>(Assert.Single(error.Flatten().InnerExceptions));
         Assert.Same(old, owner.TemplateRoot);
         Assert.False(content.IsDisposed);

@@ -74,7 +74,7 @@ panel.Children.Add(new Counter());
 
 生成 `MainWindow : Window`，应用设置 `MainWindow = new MainWindow()`。Window 非 Element，不能放入控件内容；这由普通内容类型检查决定，不依赖窗口专用模板分支。
 
-宿主和内容集合自动 EnsureInitialized；如需提前读取 Ref，可显式调用它。初始化晚于对象初始化器。StyledProperty 的调用方 local 值优先于根模板默认值。
+宿主和内容集合自动 EnsureInitialized；如需提前读取 Ref，可显式调用它。初始化晚于对象初始化器。UiProperty 的调用方 local 值优先于根模板默认值。
 
 ## 应用窗口生命周期
 
@@ -205,8 +205,8 @@ dotnet run -r iossimulator-arm64 --device YOUR_SIMULATOR_UDID
 ## 当前能力
 
 - 保留静态树、编译期动态槽和 if/foreach/switch 块；普通 CLR 状态＋显式失效，无依赖追踪或运行时通用树 diff。
-- 单一符号目录；公开可写 CLR 属性、StyledProperty、路由事件、委托、附加属性、默认内容及具名槽。
-- 双向绑定按 StyledProperty 或匹配的 PChanged 回调能力选择，与 ui/C# 来源无关。
+- 单一符号目录；公开可写 CLR 属性、UiProperty、路由事件、委托、附加属性、默认内容及具名槽。
+- 双向绑定目标必须为可写 UiProperty；源可为普通字段或属性，与 ui/C# 来源无关。
 - Class/Style、Element 控件模板与命名主题、类型化共享资源；模板默认值与 local 覆盖；声明式自定义样式属性和字面量转换器。
 - Measure/Arrange、输入/焦点/路由、HarfBuzz 文本与逐字素字体回退（中文/彩色 emoji）、Vello CPU/GPU、保留显示列表及 damage/跳帧。
 - UI 同步上下文与后台安全失效；构建失败临时作用域清理，真实内容树资源释放。
@@ -263,3 +263,8 @@ dotnet run --project sandbox/FluentCheck -- out/fluent
 | [ide](./ide/README.md) | Visual Studio / VS Code / Rider 与 LSP 工具链 |
 
 旧版状态日志与原始决策在 [历史快照](./design/history/2026-11-13-before-legacy-removal/README.md)，不作为当前 API 或兼容承诺。
+
+
+属性声明与更新使用统一的 `UiProperty` 契约，见 [属性与可观察输入](spec/07-properties.md)。`[UiProperty]` 可用于 C# partial 控件和 `.bui @code`，生成注册字段及访问器。`@bind` 目标必须是 UiProperty，样式目标还须 Styleable=true。复杂属性和注入服务实现 `INotifyPropertyChanged` / `INotifyCollectionChanged` 时会自动调度组件更新；这是浅订阅，不递归监听对象图。
+
+工具链：仓库 SDK 11.0.100；生成器与语言服务统一使用 Roslyn 4.14.0。partial 属性要求 C# 13 或更新版本；生成器宿主须支持 Roslyn 4.14.0。三个 IDE 共用诊断、能力目录和 C# 语义服务。

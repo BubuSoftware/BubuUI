@@ -7,7 +7,7 @@ public class TransitionTests
 {
     private sealed class Probe : Border
     {
-        public static readonly StyledProperty<double> AmountProperty = StyledProperty<double>.Register<Probe>(
+        public static readonly UiProperty<double> AmountProperty = UiProperty<double>.Register<Probe>(
             nameof(Amount), 0, new() { Animatable = true, Invalidate = InvalidateKind.Render });
         public double Amount { get => GetValue(AmountProperty); set => SetValue(AmountProperty, value); }
     }
@@ -16,7 +16,7 @@ public class TransitionTests
 
     private sealed class Defaults(double amount) : IElementThemeDefaults
     {
-        public T GetDefault<T>(Element element, StyledProperty<T> property) =>
+        public T GetDefault<T>(Element element, UiProperty<T> property) =>
             ReferenceEquals(property, Probe.AmountProperty) ? (T)(object)amount : property.DefaultValue;
     }
 
@@ -95,7 +95,7 @@ public class TransitionTests
         using (probe.BeginValueBatch())
         {
             probe.ClearRuleTransitions();
-            probe.ReplaceRuleValues(new Dictionary<StyledProperty, ThemeSetter>());
+            probe.ReplaceRuleValues(new Dictionary<UiProperty, ThemeSetter>());
             probe.SetRuleTransition(Probe.AmountProperty, Linear);
             probe.SetRuleValue(Probe.AmountProperty, 20);
         }
@@ -200,6 +200,7 @@ public class TransitionTests
         host.UpdateLayout();
         Assert.Equal(10, probe.Amount);
         probe.Theme = Theme(20);
+        host.UpdateLayout();
         Assert.Equal(10, probe.Amount);
         FrameAnimations.Advance(probe, TimeSpan.FromMilliseconds(500));
         Assert.Equal(15, probe.Amount, 8);

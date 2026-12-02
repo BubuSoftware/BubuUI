@@ -58,12 +58,12 @@ public class C5UseSiteTests
 
     private static readonly UiMetadataProblem gapProblem = new(
         UiDiagnostics.PropertyNotBindable,
-        "'GapProperty' must be a public static readonly StyledProperty field",
+        "'GapProperty' must be a public static readonly UiProperty field",
         "global::Probe.Broken", "Gap");
 
     private static readonly UiMetadataProblem clickProblem = new(
         UiDiagnostics.EventFieldMissing,
-        "'ClickEvent' ends with 'Event' but its type is BubuUI.StyledProperty<BubuUI.System.Int32>, not BubuUI.RoutedEvent",
+        "'ClickEvent' ends with 'Event' but its type is BubuUI.UiProperty<BubuUI.System.Int32>, not BubuUI.RoutedEvent",
         "global::Probe.Broken", "ClickEvent");
 
     private static readonly UiMetadataProblem contentProblem = new(

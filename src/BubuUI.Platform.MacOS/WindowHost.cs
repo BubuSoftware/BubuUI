@@ -349,14 +349,22 @@ public sealed class WindowHost : IDisposable, IWindowHost
                     _animationPaused = size.IsEmpty;
                     _animationTime = now;
                 }
+                _uiRoot.ProcessInvalidations();
+                root = SyncRoot();
                 var width = _window.ClientWidth;
                 var height = _window.ClientHeight;
                 var scale = _window.ScaleFactor;
                 if (size.IsEmpty || !CanRender) return result;
                 var start = Stopwatch.GetTimestamp();
                 _popups?.PrepareLayout(root, Input);
-                root.Measure(size);
-                root.Arrange(new Rect(Point.Zero, size));
+                for (var layoutRound = 0; ; layoutRound++)
+                {
+                    root.Measure(size);
+                    root.Arrange(new Rect(Point.Zero, size));
+                    if (!_uiRoot.ProcessInvalidations()) break;
+                    if (layoutRound >= 99) throw new InvalidOperationException("UI layout/update stabilization exceeded 100 rounds.");
+                    root = SyncRoot();
+                }
                 if (!CanRender) return result;
                 if (width != _window.ClientWidth || height != _window.ClientHeight || scale != _window.ScaleFactor) continue;
                 _pendingResize = false; // Layout already used the latest native size.

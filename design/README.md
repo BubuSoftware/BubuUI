@@ -8,6 +8,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [30 · 统一属性与更新](./30-unified-properties-and-updates.md) | 已实施：C# / @code 的 [UiProperty] 自动生成、绑定边界、可观察输入、统一更新队列；附[验证报告](./reports/unified-properties-2026-12-02.md) |
 | [29 · 动画系统](./29-animation-system.md) | 已实施：属性过渡、样式语法、时钟和生命周期；附使用说明与边界 |
 | [27 · macOS 平台](./27-macos-platform.md) | SDL3 Cocoa 窗口、Metal、Retina、Command 输入与原生验证 |
 | [27 · Fluent 默认皮肤](./27-fluent-theme.md) | 独立主题包、系统/浅/深模式、控件状态、默认值及验证 |

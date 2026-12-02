@@ -118,6 +118,7 @@ public class LooklessTemplateTests
         host.UpdateLayout();
         Assert.Equal(new UiColor(0, 0, 0), button.Background);
         host.PointerMove(new Point(10, 10));
+        host.UpdateLayout();
         host.AdvanceAnimations(TimeSpan.FromMilliseconds(50));
         Assert.Equal(new UiColor(50, 0, 0), button.Background);
     }

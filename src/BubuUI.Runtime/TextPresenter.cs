@@ -22,16 +22,21 @@ public class TextPresenter : Element
             InvalidateMeasure(); InvalidateRender();
         }
     }
-    public static readonly StyledProperty<UiColor> PlaceholderForegroundProperty = StyledProperty<UiColor>.Register<TextPresenter>(nameof(PlaceholderForeground), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> SelectionBackgroundProperty = StyledProperty<UiColor>.Register<TextPresenter>(nameof(SelectionBackground), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> CaretBrushProperty = StyledProperty<UiColor>.Register<TextPresenter>(nameof(CaretBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> CompositionUnderlineBrushProperty = StyledProperty<UiColor>.Register<TextPresenter>(nameof(CompositionUnderlineBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<int> MinimumLinesProperty = StyledProperty<int>.Register<TextPresenter>(nameof(MinimumLines), 1, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> PlaceholderForegroundProperty = UiProperty<UiColor>.Register<TextPresenter>(nameof(PlaceholderForeground), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> SelectionBackgroundProperty = UiProperty<UiColor>.Register<TextPresenter>(nameof(SelectionBackground), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> CaretBrushProperty = UiProperty<UiColor>.Register<TextPresenter>(nameof(CaretBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> CompositionUnderlineBrushProperty = UiProperty<UiColor>.Register<TextPresenter>(nameof(CompositionUnderlineBrush), UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> MinimumLinesProperty = UiProperty<int>.Register<TextPresenter>(nameof(MinimumLines), 1, new UiPropertyOptions<int> { Styleable = true, Coerce = static (_, value) => Math.Max(1, value), Effects = PropertyEffects.Measure });
     public UiColor PlaceholderForeground { get => GetValue(PlaceholderForegroundProperty); set => SetValue(PlaceholderForegroundProperty, value); }
     public UiColor SelectionBackground { get => GetValue(SelectionBackgroundProperty); set => SetValue(SelectionBackgroundProperty, value); }
     public UiColor CaretBrush { get => GetValue(CaretBrushProperty); set => SetValue(CaretBrushProperty, value); }
     public UiColor CompositionUnderlineBrush { get => GetValue(CompositionUnderlineBrushProperty); set => SetValue(CompositionUnderlineBrushProperty, value); }
-    public int MinimumLines { get => GetValue(MinimumLinesProperty); set => SetValue(MinimumLinesProperty, Math.Max(1, value)); }
+    public int MinimumLines { get => GetValue(MinimumLinesProperty); set => SetValue(MinimumLinesProperty, value); }
     public TextPresenter() => IsHitTestVisible = false;
     private void OnPresentationChanged() { InvalidateMeasure(); InvalidateRender(); }
     protected internal override Size MeasureCore(Size available) => Editor?.MeasureTextContent(MinimumLines) ?? Size.Empty;

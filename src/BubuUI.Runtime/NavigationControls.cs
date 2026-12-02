@@ -11,9 +11,12 @@ public class ComboBox : Panel
     private System.Collections.Specialized.INotifyCollectionChanged? _observable;
     private Func<object?, Element>? _itemTemplate;
     private bool _sync;
-    public static readonly StyledProperty<int> SelectedIndexProperty = StyledProperty<int>.Register<ComboBox>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<string> PlaceholderProperty = StyledProperty<string>.Register<ComboBox>("Placeholder", "Select…", new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> IsDropDownOpenProperty = StyledProperty<bool>.Register<ComboBox>("IsDropDownOpen", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> SelectedIndexProperty = UiProperty<int>.Register<ComboBox>("SelectedIndex", -1, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> PlaceholderProperty = UiProperty<string>.Register<ComboBox>("Placeholder", "Select…", new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsDropDownOpenProperty = UiProperty<bool>.Register<ComboBox>("IsDropDownOpen", false, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent SelectionChangedEvent = new("SelectionChanged");
     public System.Collections.ObjectModel.ObservableCollection<object?> Items { get; } = [];
     public System.Collections.IEnumerable? ItemsSource
@@ -178,12 +181,15 @@ public class ContextMenu : Popup
 
 public class MenuItem : Button
 {
-    public static readonly StyledProperty<double> SubmenuIndicatorWidthProperty = StyledProperty<double>.Register<MenuItem>(nameof(SubmenuIndicatorWidth), 0, new() { Invalidate = InvalidateKind.Measure });
-    public double SubmenuIndicatorWidth { get => GetValue(SubmenuIndicatorWidthProperty); set => SetValue(SubmenuIndicatorWidthProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> SubmenuIndicatorWidthProperty = UiProperty<double>.Register<MenuItem>(nameof(SubmenuIndicatorWidth), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double SubmenuIndicatorWidth { get => GetValue(SubmenuIndicatorWidthProperty); set => SetValue(SubmenuIndicatorWidthProperty, value); }
     public override Rect GetLabelBounds() => new(EffectiveHorizontalPadding, EffectiveVerticalPadding, Math.Max(0, FinalRect.Width - EffectiveHorizontalPadding * 2 - (Submenu is null ? 0 : SubmenuIndicatorWidth)), Math.Max(0, FinalRect.Height - EffectiveVerticalPadding * 2));
     public override FocusVisualGeometry GetFocusVisualGeometry() => new(this, new(Point.Zero, FinalRect.Size), CornerRadius);
-    public static readonly StyledProperty<bool> IsCheckableProperty = StyledProperty<bool>.Register<MenuItem>("IsCheckable", false, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> CheckedProperty = StyledProperty<bool>.Register<MenuItem>("Checked", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsCheckableProperty = UiProperty<bool>.Register<MenuItem>("IsCheckable", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> CheckedProperty = UiProperty<bool>.Register<MenuItem>("Checked", false, new() { Invalidate = InvalidateKind.Render });
     public bool IsCheckable { get => GetValue(IsCheckableProperty); set => SetValue(IsCheckableProperty, value); }
     public bool Checked { get => GetValue(CheckedProperty); set => SetValue(CheckedProperty, value); }
     [UiSlot("Submenu")]
@@ -209,22 +215,26 @@ public class MenuItem : Button
 
 public class TabItem : ContentControl
 {
-    public static readonly StyledProperty<string> HeaderProperty = StyledProperty<string>.Register<TabItem>("Header", "Tab", new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> HeaderProperty = UiProperty<string>.Register<TabItem>("Header", "Tab", new() { Invalidate = InvalidateKind.Measure });
     public string Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
 }
 
 public class TabControl : Panel
 {
     public override Rect? GetContentClip() => new Rect(Point.Zero, FinalRect.Size);
-    public static readonly StyledProperty<int> SelectedIndexProperty = StyledProperty<int>.Register<TabControl>("SelectedIndex", 0, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<int> SelectedIndexProperty = UiProperty<int>.Register<TabControl>("SelectedIndex", 0, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent SelectionChangedEvent = new("SelectionChanged");
     public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
     public TabItem? SelectedItem => SelectedIndex < 0 || SelectedIndex >= Children.Count ? null : Children[SelectedIndex] as TabItem;
     public override bool IsFocusable => true;
-    public static readonly StyledProperty<double> HeaderHeightProperty = StyledProperty<double>.Register<TabControl>(nameof(HeaderHeight), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> HeaderPaddingProperty = StyledProperty<double>.Register<TabControl>(nameof(HeaderPadding), 0, new() { Invalidate = InvalidateKind.Measure });
-    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, Math.Max(0, value)); }
-    public double HeaderPadding { get => GetValue(HeaderPaddingProperty); set => SetValue(HeaderPaddingProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeaderHeightProperty = UiProperty<double>.Register<TabControl>(nameof(HeaderHeight), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HeaderPaddingProperty = UiProperty<double>.Register<TabControl>(nameof(HeaderPadding), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    public double HeaderHeight { get => GetValue(HeaderHeightProperty); set => SetValue(HeaderHeightProperty, value); }
+    public double HeaderPadding { get => GetValue(HeaderPaddingProperty); set => SetValue(HeaderPaddingProperty, value); }
     public IReadOnlyList<double> HeaderWidths => _headerWidths;
     private double[] _headerWidths = [];
     public override FocusVisualGeometry GetFocusVisualGeometry() => SelectedIndex >= 0 && SelectedIndex < _headerWidths.Length

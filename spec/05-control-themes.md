@@ -31,7 +31,7 @@ public static readonly ThemeResource<UiColor> ControlBackground =
     new(element => element.IsLightTheme ? lightColor : darkColor);
 ```
 
-`.bss` 中的 `Background: resource(FluentResources.ControlBackground)` 可通过 `@namespace` 将当前命名空间及其外层命名空间设为隐式查找范围，也可通过 `@using` 导入字段所在命名空间，或写类型全名。查找顺序为完整类型名、`@namespace` 自身到外层链、显式 `@using` 导入。引用程序集中的公开静态字段使用同一语法。编译器必须验证字段可访问、静态、公开、类型为 `ThemeResource<T>`，且 T 与目标 `StyledProperty<T>` 的值类型一致；名称歧义、字段缺失和类型不匹配均产生样式文件诊断。
+`.bss` 中的 `Background: resource(FluentResources.ControlBackground)` 可通过 `@namespace` 将当前命名空间及其外层命名空间设为隐式查找范围，也可通过 `@using` 导入字段所在命名空间，或写类型全名。查找顺序为完整类型名、`@namespace` 自身到外层链、显式 `@using` 导入。引用程序集中的公开静态字段使用同一语法。编译器必须验证字段可访问、静态、公开、类型为 `ThemeResource<T>`，且 T 与目标 `UiProperty<T>` 的值类型一致；名称歧义、字段缺失和类型不匹配均产生样式文件诊断。
 
 `.bss` 必须使用 `@class` 声明独立样式模块；`@namespace` 同时决定生成类型命名空间和名称查找范围，省略时使用项目 `RootNamespace`。模块注册、隔离及覆盖顺序见 [样式模块规范](06-style-modules.md)。内联 `.bui` 的 `@style` 块不能声明 `@namespace`，并沿用宿主 `.bui` 的命名空间。
 
@@ -49,7 +49,7 @@ public static readonly ThemeResource<UiColor> ControlBackground =
 
 ## 统一样式契约（2026-11-29）
 
-.bss、.bui 的 @style 以及内联 Style 共用目标类型的 StyledProperty 身份和字面量转换规则，不再存在全局样式属性目录、Visual 外观覆盖槽或类名注册 setter 通道。模块是否声明 @using/@namespace 不改变语言模式。纯类选择器以 Element 为目标；派生控件属性必须使用显式类型选择器。内联 Style 以所在元素为目标，普通 CLR 属性不可写入样式。
+.bss、.bui 的 @style 以及内联 Style 共用目标类型的 UiProperty 身份和字面量转换规则，不再存在全局样式属性目录、Visual 外观覆盖槽或类名注册 setter 通道。模块是否声明 @using/@namespace 不改变语言模式。纯类选择器以 Element 为目标；派生控件属性必须使用显式类型选择器。内联 Style 以所在元素为目标，普通 CLR 属性不可写入样式。
 
 @style 继承宿主命名空间和导入；作者类名保持原样，规则按声明方组件作用域隔离；内联 Style 写入与普通属性赋值相同的 local/template/skin 层。theme(dark, light) 和 resource(Type.Field) 保持目标属性身份，在主题改变时重新求值。静态值和动态值允许在同一属性的不同状态之间切换。
 
@@ -57,4 +57,4 @@ public static readonly ThemeResource<UiColor> ControlBackground =
 
 验收必须覆盖三个入口的同属性身份、非法属性/值、类型化资源、模板作用域、动态 Class、主题切换、状态退出和动画，以及 IDE 的属性/值候选与源码诊断。
 
-旧 API 迁移：`StyleRegistry.Define` / `StyleBuilder` 改为 `AddRule` 和 `ThemeSetter.Value/Dynamic/Transition`；`Visual.*` 改为元素真实的 `StyledProperty`。自定义控件用 CLR 属性加 `StyledProperty<T>` 声明样式表面，不再标注 `UiStyleOwner` / `UiStyleProperty`。纯 `.class` 规则只能使用 Element 属性；如 `FontSize` 应写 `TextBlock.class`。Border 的 Background、CornerRadius 直接继承 Element，避免同名双身份。
+旧 API 迁移：`StyleRegistry.Define` / `StyleBuilder` 改为 `AddRule` 和 `ThemeSetter.Value/Dynamic/Transition`；`Visual.*` 改为元素真实的 `UiProperty`。自定义控件用 CLR 属性加 `UiProperty<T>` 声明样式表面，不再标注 `UiStyleOwner` / `UiStyleProperty`。纯 `.class` 规则只能使用 Element 属性；如 `FontSize` 应写 `TextBlock.class`。Border 的 Background、CornerRadius 直接继承 Element，避免同名双身份。

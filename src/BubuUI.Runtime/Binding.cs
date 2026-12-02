@@ -32,8 +32,8 @@ public sealed class UiBinding : IDisposable
     }
 
     public static UiBinding TwoWay<T>(
-        Element element,
-        StyledProperty<T> property,
+        UiObject element,
+        UiProperty<T> property,
         Func<T> readTarget,
         Action<T> writeTarget,
         Func<T> readSource,
@@ -49,13 +49,18 @@ public sealed class UiBinding : IDisposable
         ArgumentNullException.ThrowIfNull(invalidate);
 
         bool syncing = false;
+        bool pushed = false;
+        T lastSource = default!;
 
         void PushSourceToTarget()
         {
             syncing = true;
             try
             {
-                writeTarget(readSource());
+                var source = readSource();
+                writeTarget(source);
+                lastSource = source;
+                pushed = true;
             }
             finally
             {
@@ -63,13 +68,14 @@ public sealed class UiBinding : IDisposable
             }
         }
 
-        void OnPropertyChanged(Element sender, StyledProperty changed)
+        void OnPropertyChanged(UiObject sender, UiProperty changed)
         {
-            if (syncing || element.IsAnimationNotification || !ReferenceEquals(changed, property)) return;
+            if (syncing || (element is Element visual && visual.IsAnimationNotification) || !ReferenceEquals(changed, property)) return;
 
-            var value = element.ReadBindingTarget(property, readTarget);
+            var value = (element is Element visualTarget ? visualTarget.ReadBindingTarget(property, readTarget) : readTarget());
             if (EqualityComparer<T>.Default.Equals(value, readSource())) return;
 
+            pushed = false; // An independent target change may be normalized again by the source setter.
             writeSource(value);
             invalidate();
         }
@@ -80,7 +86,7 @@ public sealed class UiBinding : IDisposable
         return new UiBinding(
             () =>
             {
-                if (!EqualityComparer<T>.Default.Equals(element.ReadBindingTarget(property, readTarget), readSource()))
+                if (!pushed || !EqualityComparer<T>.Default.Equals(lastSource, readSource()))
                     PushSourceToTarget();
             },
             () => element.PropertyChanged -= OnPropertyChanged);

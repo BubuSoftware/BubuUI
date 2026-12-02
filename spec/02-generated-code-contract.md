@@ -13,7 +13,7 @@
 | R4 | 静态结构初始化一次；动态槽只重算值，结构变化交给块协调器 |
 | R5 | 属性、回调和内容输入就位后才初始化子对象；不得提前读取派生类未初始化状态 |
 | R6 | 新生成类型直接继承根 CLR 类型；无来源类别、根包装对象或平行所有权树 |
-| R7 | StyledProperty 根默认值写模板层，使用点写 local 层；保留 CLR setter 校验和归一化 |
+| R7 | UiProperty 根默认值写模板层，使用点写 local 层；保留 CLR setter 校验和归一化 |
 | R8 | 资源有明确作用域；失败时清理尚未挂接对象，成功后归真实内容树管理 |
 | R9 | 同一输入逐字节生成同一输出；标识符和调用顺序稳定 |
 | R10 | 用户表达式和代码块映射回原始文件；生成辅助代码保持 hidden |
@@ -31,7 +31,7 @@
 - 生成 `partial class Name : RootClrType`。可访问性沿用同名源类型，独立模板默认 public。
 - 根类型必须是目录内可继承、可合法构造的 UiObject 派生类型。sealed 和根继承环报 EUI064。
 - code-behind 必须为顶层 partial 类；可省略基类，显式基类必须与解析后的根类型一致。
-- `@inject TypeName Name` 生成注入属性 `public TypeName Name { get; private set; } = null!;`
+- `@inject TypeName Name` 生成注入属性 public getter/private setter 注入属性，setter 维护通知订阅并调度更新
   （§4.7）；属性名进入成员表面，重名报 EUI065，与生成保留名或 `@code`/code-behind 成员冲突报 EUI045。
 - 根标签属性写 `this`，不再创建第二个根对象。根 Ref 同样指向 `this`。
 - `Window` 是普通 UiObject 派生类型；它不继承 Element。内容位置按 Element 类型要求拒绝窗口，生成器无需辨认窗口标签名。
@@ -85,7 +85,7 @@ public partial class Card : global::BubuUI.Elements.StackPanel
 }
 ```
 
-根的普通 CLR 输入参数、默认内容参数和具名插槽在 `base.InitializeUi()` 之前赋值，让 C# 或模板基类消费输入。之后设置当前模板的 StyledProperty 默认值和结构内容。更新 override 先 `base.Render()`，再执行自身动态更新。
+根的普通 CLR 输入参数、默认内容参数和具名插槽在 `base.InitializeUi()` 之前赋值，让 C# 或模板基类消费输入。之后设置当前模板的 UiProperty 默认值和结构内容。更新 override 先 `base.Render()`，再执行自身动态更新。
 
 初始化在 `new` 和对象初始化器之后，由 EnsureInitialized 幂等触发；父集合挂接、宿主连接和测量自动确保初始化。需要在挂接前读取 Ref 的调用方可显式调用 EnsureInitialized。
 
@@ -97,7 +97,7 @@ public partial class Card : global::BubuUI.Elements.StackPanel
 
 | 目标能力 | 字面量 | 表达式 |
 |---|---|---|
-| StyledProperty | 转换后公开 setter；根使用模板值 scope | 每次更新赋值，属性引擎短路相等值 |
+| UiProperty | 转换后公开 setter；根使用模板值 scope | 每次更新赋值，属性引擎短路相等值 |
 | 普通可写 CLR 属性 | 转换后 setter | 转成目标类型，相等保护下 setter + 目标 Invalidate |
 | void 委托 | 拒绝，EUI004 | 初始化时构造处理器并包装所属对象 Invalidate |
 | 非 void 委托 | 按值能力处理 | 普通值表达式，不包装为事件 |
@@ -107,8 +107,8 @@ public partial class Card : global::BubuUI.Elements.StackPanel
 
 ### 4.3 绑定
 
-- StyledProperty 目标生成 `UiBinding.TwoWay`，保存并按作用域登记；每轮调用 Refresh。
-- 普通属性目标要求同类型单载荷 `{P}Changed` 回调；先安装回写回调，再推送当前源值，后续相等保护刷新。
+- UiProperty 目标生成 `UiBinding.TwoWay`，保存并按作用域登记；每轮调用 Refresh。
+- 普通属性不能作为 @bind 目标；即使声明 `{P}Changed`，仍报 EUI040。显式回调继续可用。
 - 同一对象不能同时有多份写入同一目标；`P` 与 `@bind-P`、文本与其目标属性冲突报 EUI033。
 - 默认内容/具名槽的内容是初始化快照；其内不建立更新绑定作用域。
 
@@ -137,7 +137,11 @@ ConditionalBlock、ForEachBlock<T>、SwitchBlock<T> 是唯一结构协调器。�
 `@inject TypeName Name` 在生成类上发两个成员（语法见 spec/01 §4.18）：
 
 ```csharp
-public TypeName Name { get; private set; } = null!;
+private TypeName __euiInject_Name = default!;
+public TypeName Name {
+    get => __euiInject_Name;
+    private set => SetInjectedInput(ref __euiInject_Name, value, "@inject:Name");
+}
 
 protected override void InitializeUi()
 {
@@ -177,7 +181,7 @@ Render 只调用动态槽和 Refresh，不直接构造静态节点、安装绑�
 
 ## 6. 样式、覆盖与继承
 
-StyledProperty 有效值优先级：local > template > typed rule > control theme > skin > inherited > host theme default > property default。普通根属性使用 BeginTemplateValues，控件皮肤内部使用 BeginSkinValues；两者均保留 setter 校验，使调用方赋值和应用样式稳定覆盖皮肤默认值。控件主题和 `/template/` 规则的完整边界见 [05](./05-control-themes.md)。
+UiProperty 有效值优先级：local > template > typed rule > part theme > skin > control theme > inherited > host theme default > property default。普通根属性使用 BeginTemplateValues，控件皮肤内部使用 BeginSkinValues；两者均保留 setter 校验，使调用方赋值和应用样式稳定覆盖皮肤默认值。控件主题和 `/template/` 规则的完整边界见 [05](./05-control-themes.md)。
 
 模板内部 Class 使用 ApplyTemplateClasses，使用点使用 ApplyClasses；类集内部在前、外部在后。Style 内联转换为相同值层的静态 setter。附加属性仍调用声明宿主的 setter，不做根转发。
 

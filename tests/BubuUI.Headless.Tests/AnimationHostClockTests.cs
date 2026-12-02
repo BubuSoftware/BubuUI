@@ -7,7 +7,7 @@ public class AnimationHostClockTests
 {
     private sealed class ClockProbe : Border, IFrameAnimation
     {
-        public static readonly StyledProperty<double> PositionProperty = StyledProperty<double>.Register<ClockProbe>(
+        public static readonly UiProperty<double> PositionProperty = UiProperty<double>.Register<ClockProbe>(
             nameof(Position), 0, new() { Invalidate = InvalidateKind.Render, Animatable = true });
         public double Position { get => GetValue(PositionProperty); set => SetValue(PositionProperty, value); }
         public int Ticks { get; private set; }

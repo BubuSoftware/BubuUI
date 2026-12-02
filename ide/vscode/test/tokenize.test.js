@@ -125,6 +125,15 @@ $accent: theme(#ffffff, #000000);
 `;
 
 (async () => {
+  const properties = await tokenize('source.bubuui', `@code {
+    [UiProperty(DefaultValue = "", Styleable = true)]
+    public partial string Text { get; set; }
+}
+<TextBlock>{Text}</TextBlock>`);
+  expectAt(properties, 1, 'DefaultValue', 0, 'entity.name.variable.property.cs', 'UiProperty named argument');
+  expectAt(properties, 2, 'partial', 0, 'storage.modifier.partial.cs', 'partial property modifier');
+  expectAt(properties, 4, 'TextBlock', 0, 'entity.name.type.class.bubuui', 'leave property declaration');
+
   const loops = await tokenize('source.bubuui', `@for (var i = 0; i < 2; i++) {
 <TextBlock>{i}</TextBlock>
 }

@@ -71,21 +71,26 @@ public sealed class TemplateInstance : IDisposable
 /// <summary>Immutable setters are evaluated per instance; no element is stored in a theme.</summary>
 public sealed class ThemeSetter
 {
-    internal StyledProperty Property { get; }
+    internal UiProperty Property { get; }
     public bool IsTransition { get; }
     private readonly Action<Element, bool> _apply;
     private readonly Action<Element> _local;
-    private ThemeSetter(StyledProperty property, Action<Element, bool> apply, Action<Element> local, bool isTransition = false) { Property = property; _apply = apply; _local = local; IsTransition = isTransition; }
-    public static ThemeSetter Value<T>(StyledProperty<T> property, T value) =>
-        new(property, (e, style) => { if (style) e.SetRuleValue(property, value); else e.SetControlThemeValue(property, value); }, e => e.SetValue(property, value));
-    public static ThemeSetter Dynamic<T>(StyledProperty<T> property, Func<Element, T> value) =>
-        new(property, (e, style) => { if (style) e.SetRuleValue(property, value(e)); else e.SetControlThemeValue(property, value(e)); }, e => e.SetResourceValue(property, value));
-    public static ThemeSetter Transition<T>(StyledProperty<T> property, TransitionSpec spec) =>
+    private ThemeSetter(UiProperty property, Action<Element, bool> apply, Action<Element> local, bool isTransition = false) { Property = property; _apply = apply; _local = local; IsTransition = isTransition; }
+    private static UiProperty<T> RequireStyle<T>(UiProperty<T> property)
+    {
+        if (!property.Styleable) throw new ArgumentException($"'{property}' does not allow style values.", nameof(property));
+        return property;
+    }
+    public static ThemeSetter Value<T>(UiProperty<T> property, T value) =>
+        new(RequireStyle(property), (e, style) => { if (style) e.SetRuleValue(property, value); else e.SetControlThemeValue(property, value); }, e => e.SetValue(property, value));
+    public static ThemeSetter Dynamic<T>(UiProperty<T> property, Func<Element, T> value) =>
+        new(RequireStyle(property), (e, style) => { if (style) e.SetRuleValue(property, value(e)); else e.SetControlThemeValue(property, value(e)); }, e => e.SetResourceValue(property, value));
+    public static ThemeSetter Transition<T>(UiProperty<T> property, TransitionSpec spec) =>
         new(property, (e, style) => { if (style) e.SetRuleTransition(property, spec); else e.SetControlThemeTransition(property, spec); }, e => Transitions.Set(e, property, spec), true);
     public void ApplyLocal(Element element) => _local(element);
     internal void Apply(Element element) => _apply(element, false);
     public void ApplyStyle(Element element) => _apply(element, true);
-    public StyledProperty TargetProperty => Property;
+    public UiProperty TargetProperty => Property;
 }
 
 public sealed record ThemeRule(PseudoStates States, Func<Element, bool>? PartSelector, IReadOnlyList<ThemeSetter> Setters);
@@ -138,8 +143,8 @@ public sealed class ControlTheme
     }
     private void ApplyTo(Element owner, Element target, bool part)
     {
-        var setters = new Dictionary<StyledProperty, ThemeSetter>();
-        var transitions = new Dictionary<StyledProperty, ThemeSetter>();
+        var setters = new Dictionary<UiProperty, ThemeSetter>();
+        var transitions = new Dictionary<UiProperty, ThemeSetter>();
         foreach (var rule in Rules)
             if ((owner.PseudoStates & rule.States) == rule.States &&
                 (part ? rule.PartSelector?.Invoke(target) == true : rule.PartSelector is null))

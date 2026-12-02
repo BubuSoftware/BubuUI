@@ -1,6 +1,6 @@
 # 显式样式模块与组件作用域
 
-本规范取代按项目合并生成 `StyleBootstrap` 的契约。`.bss`、`@style` 和内联 `Style` 仍共用 `StyledProperty<T>` 身份、值转换及检查规则。
+本规范取代按项目合并生成 `StyleBootstrap` 的契约。`.bss`、`@style` 和内联 `Style` 仍共用 `UiProperty<T>` 身份、值转换及检查规则。
 
 ## 模块声明
 

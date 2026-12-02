@@ -63,7 +63,8 @@ public sealed record UiPropDef(
     string DeclaringTypeName,
     string PropertyFieldName,
     bool CanWrite,
-    UiTypeShape TypeShape);
+    UiTypeShape TypeShape,
+    bool Styleable = true);
 
 /// <param name="AttributeName">模板属性名（<c>OnClick</c>）。</param>
 /// <param name="EventName">去掉 <c>Event</c> 后缀的事件名（<c>Click</c>）。</param>

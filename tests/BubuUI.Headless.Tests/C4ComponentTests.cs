@@ -135,7 +135,7 @@ public class C4ComponentTests
         var (_, diags) = ParseAnalyze(catalog, "@using Probe\n" + """<ProbeCard Count="1" @bind-Plain={Name} />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.BindTargetInvalid, diag.Code);
-        Assert.Contains("PlainChanged", diag.Message);
+        Assert.Contains("UiProperty", diag.Message);
     }
 
     [Fact]

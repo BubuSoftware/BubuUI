@@ -26,7 +26,8 @@ public class ContentControl : Panel
 
 public class Border : ContentControl
 {
-    public static readonly StyledProperty<UiLinearGradient?> BorderGradientProperty = StyledProperty<UiLinearGradient?>.Register<Border>(nameof(BorderGradient), null, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiLinearGradient?> BorderGradientProperty = UiProperty<UiLinearGradient?>.Register<Border>(nameof(BorderGradient), null, new() { Invalidate = InvalidateKind.Render });
     public UiLinearGradient? BorderGradient { get => GetValue(BorderGradientProperty); set => SetValue(BorderGradientProperty, value); }
     public override Rect? GetContentClip()
     {
@@ -34,10 +35,12 @@ public class Border : ContentControl
         return new Rect(inset, inset, Math.Max(0, FinalRect.Width - inset * 2), Math.Max(0, FinalRect.Height - inset * 2));
     }
     /// <summary>Compatibility alias for the shared border brush; both names address the same value.</summary>
-    public static readonly StyledProperty<UiColor> BorderColorProperty = BorderBrushProperty;
-    public static readonly StyledProperty<double> BorderThicknessProperty = StyledProperty<double>.Register<Border>("BorderThickness", 1, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> BorderColorProperty = BorderBrushProperty;
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> BorderThicknessProperty = UiProperty<double>.Register<Border>("BorderThickness", 1, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
     public UiColor BorderColor { get => GetValue(BorderColorProperty); set => SetValue(BorderColorProperty, value); }
-    public double BorderThickness { get => GetValue(BorderThicknessProperty); set => SetValue(BorderThicknessProperty, Math.Max(0, value)); }
+    public double BorderThickness { get => GetValue(BorderThicknessProperty); set => SetValue(BorderThicknessProperty, value); }
     protected internal override Size MeasureCore(Size available)
     {
         var t = BorderThickness * 2;
@@ -60,8 +63,10 @@ public class Image : Element
 {
     private IRasterImage? _source;
     public IRasterImage? Source { get => _source; set { if (ReferenceEquals(_source, value)) return; _source = value; InvalidateMeasure(); InvalidateRender(); } }
-    public static readonly StyledProperty<Stretch> StretchProperty = StyledProperty<Stretch>.Register<Image>("Stretch", Stretch.Uniform, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> OpacityProperty = StyledProperty<double>.Register<Image>("Opacity", 1, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<Stretch> StretchProperty = UiProperty<Stretch>.Register<Image>("Stretch", Stretch.Uniform, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> OpacityProperty = UiProperty<double>.Register<Image>("Opacity", 1, new() { Invalidate = InvalidateKind.Render });
     public Stretch Stretch { get => GetValue(StretchProperty); set => SetValue(StretchProperty, value); }
     public double Opacity { get => GetValue(OpacityProperty); set => SetValue(OpacityProperty, Math.Clamp(value, 0, 1)); }
     protected internal override Size MeasureCore(Size available) => Source is null ? Size.Empty : Fit(new(Source.Width, Source.Height), available, Stretch);
@@ -88,19 +93,23 @@ public class Image : Element
 
 public abstract class Shape : Element
 {
-    public static readonly StyledProperty<UiColor> FillProperty = StyledProperty<UiColor>.Register<Shape>("Fill", new(70, 130, 220), new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<UiColor> StrokeProperty = StyledProperty<UiColor>.Register<Shape>("Stroke", UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<double> StrokeThicknessProperty = StyledProperty<double>.Register<Shape>("StrokeThickness", 1, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> FillProperty = UiProperty<UiColor>.Register<Shape>("Fill", new(70, 130, 220), new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<UiColor> StrokeProperty = UiProperty<UiColor>.Register<Shape>("Stroke", UiColor.Transparent, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> StrokeThicknessProperty = UiProperty<double>.Register<Shape>("StrokeThickness", 1, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Paint });
     public UiColor Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
     public UiColor Stroke { get => GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
-    public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, Math.Max(0, value)); }
+    public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
     protected internal override Size MeasureCore(Size available) => new(32, 32);
     protected internal override void ArrangeCore(Rect final) { }
 }
 public class Rectangle : Shape
 {
-    public static readonly StyledProperty<double> RadiusProperty = StyledProperty<double>.Register<Rectangle>("Radius", 0, new() { Invalidate = InvalidateKind.Render });
-    public double Radius { get => GetValue(RadiusProperty); set => SetValue(RadiusProperty, Math.Max(0, value)); }
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> RadiusProperty = UiProperty<double>.Register<Rectangle>("Radius", 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Paint });
+    public double Radius { get => GetValue(RadiusProperty); set => SetValue(RadiusProperty, value); }
     public override void Render(IElementDrawingContext c)
     {
         var t = StrokeThickness;
@@ -115,10 +124,14 @@ public class Ellipse : Shape
 }
 public class Line : Shape
 {
-    public static readonly StyledProperty<double> X1Property = StyledProperty<double>.Register<Line>("X1", 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> Y1Property = StyledProperty<double>.Register<Line>("Y1", 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> X2Property = StyledProperty<double>.Register<Line>("X2", 32, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> Y2Property = StyledProperty<double>.Register<Line>("Y2", 32, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> X1Property = UiProperty<double>.Register<Line>("X1", 0, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> Y1Property = UiProperty<double>.Register<Line>("Y1", 0, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> X2Property = UiProperty<double>.Register<Line>("X2", 32, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> Y2Property = UiProperty<double>.Register<Line>("Y2", 32, new() { Invalidate = InvalidateKind.Measure });
     public double X1 { get => GetValue(X1Property); set => SetValue(X1Property, value); }
     public double Y1 { get => GetValue(Y1Property); set => SetValue(Y1Property, value); }
     public double X2 { get => GetValue(X2Property); set => SetValue(X2Property, value); }
@@ -131,7 +144,8 @@ public class Line : Shape
 }
 public class Path : Shape
 {
-    public static readonly StyledProperty<string> DataProperty = StyledProperty<string>.Register<Path>("Data", "", new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> DataProperty = UiProperty<string>.Register<Path>("Data", "", new() { Invalidate = InvalidateKind.Render });
     public string Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
     public override void Render(IElementDrawingContext c)
     {

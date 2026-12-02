@@ -10,7 +10,7 @@ namespace BubuUI;
 /// Shared initialization, update scheduling and resources for UI-authored and code-authored objects.
 /// Children and update ancestry are supplied by the real content tree; no component ownership tree exists.
 /// </summary>
-public abstract class UiObject : IDisposable
+public abstract partial class UiObject : IDisposable
 {
     private const int MaxUpdateRounds = 100;
     private bool _initializing;
@@ -55,6 +55,7 @@ public abstract class UiObject : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             HotReload.Register(this);
             _initialized = true;
+            if (_propertiesChangedDuringInitialization) { _propertiesChangedDuringInitialization = false; Invalidate(); }
             OnInitialized();
             ObjectDisposedException.ThrowIf(_disposed, this);
         }
@@ -127,6 +128,7 @@ public abstract class UiObject : IDisposable
                     try { child.Dispose(); }
                     catch (Exception error) { (failures ??= new()).Add(error); }
         if (failures is not null) throw new AggregateException("Hot reload cleanup failed.", failures);
+        ClearInjectedObservations();
         if (this is Element element) element.ResetTemplateValues();
         BuildUi();
         InvalidateSubtree();
@@ -144,6 +146,7 @@ public abstract class UiObject : IDisposable
     protected virtual void OnUpdating() { }
     /// <summary>Runs after a successful dynamic update.</summary>
     protected virtual void OnUpdated() { }
+    internal virtual void UpdateVisuals() { }
 
     internal virtual UiObject? UpdateParent => null;
     protected internal virtual IEnumerable<UiObject> UiChildren
@@ -464,7 +467,10 @@ public abstract class UiObject : IDisposable
         while (queue.Drain() is { Count: > 0 } batch)
         {
             if (++rounds > MaxUpdateRounds)
-                throw new InvalidOperationException($"UI update loop exceeded {MaxUpdateRounds} rounds at '{batch[0].GetType().FullName}'.");
+                throw new InvalidOperationException($"UI update loop exceeded {MaxUpdateRounds} rounds at '{batch[0].GetType().FullName}'. " +
+                    (batch[0]._lastChangedProperty is { } property
+                        ? $"Last property change: '{property}', origin: {batch[0]._lastPropertyOrigin}."
+                        : "No property change recorded; check explicit invalidation or observable input notifications."));
             foreach (var node in batch.OrderBy(static node => node.UpdateDepth))
             {
                 if (node._disposed || !node._initialized) continue;
@@ -501,7 +507,7 @@ public abstract class UiObject : IDisposable
                     node.Invalidate();
                     continue;
                 }
-                if (!shouldRender) continue;
+                if (!shouldRender) { node.UpdateVisuals(); didWork = true; continue; }
                 node.OnUpdating();
                 if (node._disposed) continue;
                 if (!ReferenceEquals(node.UpdateRoot, root))
@@ -511,6 +517,7 @@ public abstract class UiObject : IDisposable
                 }
                 node.Render();
                 if (!node._disposed) node.OnUpdated();
+                if (!node._disposed) node.UpdateVisuals();
                 didWork = true;
             }
         }
@@ -578,6 +585,7 @@ public abstract class UiObject : IDisposable
             }
             resources.Clear();
         }
+        ClearPropertySubscriptions();
         try { OnDispose(); }
         catch (Exception error) { (failures ??= new()).Add(error); }
         if (failures is not null) throw new AggregateException("UI resource cleanup failed.", failures);
@@ -605,10 +613,11 @@ public abstract class UiObject : IDisposable
             lock (_gate) { if (_set.Add(node)) _pending.Add(node); }
         }
 
-        public List<UiObject> Drain()
+        public IReadOnlyList<UiObject> Drain()
         {
             lock (_gate)
             {
+                if (_pending.Count == 0) return Array.Empty<UiObject>();
                 var batch = new List<UiObject>(_pending);
                 _pending.Clear();
                 _set.Clear();

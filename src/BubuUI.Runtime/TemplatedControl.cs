@@ -21,15 +21,20 @@ public class TemplatedControl : Panel
 [UiContent(UiContentKind.None)]
 public class ContentPresenter : ContentControl
 {
-    public static readonly StyledProperty<Element?> ContentProperty = StyledProperty<Element?>.Register<ContentPresenter>(nameof(Content), null, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<Element?> ContentProperty = UiProperty<Element?>.Register<ContentPresenter>(nameof(Content), null, new() { Invalidate = InvalidateKind.Measure });
     public ContentPresenter() => PropertyChanged += (_, property) => { if (property == ContentProperty) SyncContent(); };
-    public static readonly StyledProperty<string> LabelProperty = StyledProperty<string>.Register<ContentPresenter>(nameof(Label), "", new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> HorizontalPaddingProperty = StyledProperty<double>.Register<ContentPresenter>(nameof(HorizontalPadding), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<double> VerticalPaddingProperty = StyledProperty<double>.Register<ContentPresenter>(nameof(VerticalPadding), 0, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<HorizontalAlignment> TextAlignmentProperty = StyledProperty<HorizontalAlignment>.Register<ContentPresenter>(nameof(TextAlignment), HorizontalAlignment.Center, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> LabelProperty = UiProperty<string>.Register<ContentPresenter>(nameof(Label), "", new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> HorizontalPaddingProperty = UiProperty<double>.Register<ContentPresenter>(nameof(HorizontalPadding), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> VerticalPaddingProperty = UiProperty<double>.Register<ContentPresenter>(nameof(VerticalPadding), 0, new UiPropertyOptions<double> { Styleable = true, Coerce = static (_, value) => Math.Max(0, value), Effects = PropertyEffects.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<HorizontalAlignment> TextAlignmentProperty = UiProperty<HorizontalAlignment>.Register<ContentPresenter>(nameof(TextAlignment), HorizontalAlignment.Center, new() { Invalidate = InvalidateKind.Render });
     public string Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
-    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, Math.Max(0, value)); }
-    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, Math.Max(0, value)); }
+    public double HorizontalPadding { get => GetValue(HorizontalPaddingProperty); set => SetValue(HorizontalPaddingProperty, value); }
+    public double VerticalPadding { get => GetValue(VerticalPaddingProperty); set => SetValue(VerticalPaddingProperty, value); }
     public HorizontalAlignment TextAlignment { get => GetValue(TextAlignmentProperty); set => SetValue(TextAlignmentProperty, value); }
     private Element? _presented;
     public new Element? Content

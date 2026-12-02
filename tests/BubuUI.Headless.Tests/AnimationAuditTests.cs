@@ -152,7 +152,7 @@ public class AnimationAuditTests
 
     private sealed class RadiusTheme(double value) : IElementThemeDefaults
     {
-        public T GetDefault<T>(Element element, StyledProperty<T> property) =>
+        public T GetDefault<T>(Element element, UiProperty<T> property) =>
             ReferenceEquals(property, Element.CornerRadiusProperty) ? (T)(object)value : property.DefaultValue;
     }
 }

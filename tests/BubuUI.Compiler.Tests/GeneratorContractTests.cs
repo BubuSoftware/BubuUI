@@ -901,7 +901,8 @@ public class GeneratorContractTests
                 public string? Title { get; set; }
                 public Action? Closed { get; set; }
                 public Action<int>? Picked { get; set; }
-                public string? Color { get; set; }
+                public static readonly UiProperty<string?> ColorProperty = UiProperty<string?>.Register<ProbeCard>("Color");
+                public string? Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
                 public Action<string?>? ColorChanged { get; set; }
                 [UiContent]
                 public Element? Body { get; set; }
@@ -959,21 +960,16 @@ public class GeneratorContractTests
     }
 
     [Fact]
-    public void ComponentRoot_BindParameter_EmitsChangedCallbackThenPush()
+    public void ComponentRoot_BindProperty_UsesUnifiedBinding()
     {
         const string ui = "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} @bind-Color={color} /></StackPanel>";
 
         var code = Generated(RunWithReferences("/templates/Probe.bui", ui, ComponentFixtures));
 
-        Assert.Contains("__el1.ColorChanged = value =>", code);
-        Assert.Contains("if (!global::System.Collections.Generic.EqualityComparer<global::System.String>.Default.Equals(color, value))", code);
-        Assert.Contains("color = value;", code);
-        Assert.Contains("Invalidate();", code);
-        Assert.Contains("U1();", code);
-        // 推送复用 §4.3.3 形态
-        Assert.Contains("var v = (global::System.String)(color);", code);
-        Assert.Contains("global::System.Collections.Generic.EqualityComparer<global::System.String>.Default.Equals(__el1.Color, v)", code);
-        Assert.Contains("__el1.Color = v;", code);
+        Assert.Contains("global::BubuUI.UiBinding.TwoWay(", code);
+        Assert.Contains("ProbeCard.ColorProperty", code);
+        Assert.Contains("writeSource: v => color = v", code);
+        Assert.DoesNotContain("ColorChanged = value", code);
     }
 
     [Fact]
@@ -1061,7 +1057,7 @@ public class GeneratorContractTests
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
-        Assert.Contains("TitleChanged", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
     }
 
     [Fact]
@@ -1237,7 +1233,7 @@ public class GeneratorContractTests
             public class BrokenBox : global::BubuUI.Elements.StackPanel
             {
                 public double Size { get => 0; set { } }
-                public static readonly StyledProperty<int> SizeProperty = StyledProperty<int>.Register<BrokenBox>("Size", 0);
+                public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<BrokenBox>("Size", 0, options: new PropertyOptions());
             }
             """);
 
@@ -1258,7 +1254,7 @@ public class GeneratorContractTests
             namespace ProbeLib;
             public class FaultyBox : global::BubuUI.Elements.StackPanel
             {
-                public static readonly StyledProperty<int> ClickEvent = StyledProperty<int>.Register<FaultyBox>("Click", 0);
+                public static readonly UiProperty<int> ClickEvent = UiProperty<int>.Register<FaultyBox>("Click", 0, options: new PropertyOptions());
             }
             """);
 

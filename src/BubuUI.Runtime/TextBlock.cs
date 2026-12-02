@@ -44,8 +44,9 @@ public sealed class NaiveTextMeasurer : ITextMeasurer
 [UiIgnore]
 public sealed class TextRun : Element
 {
-    public static readonly StyledProperty<string> TextProperty =
-        StyledProperty<string>.Register<TextRun>("Text", "",
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<string> TextProperty =
+        UiProperty<string>.Register<TextRun>("Text", "",
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     public TextRun() { }
@@ -87,13 +88,15 @@ public sealed record TextLayoutLine(double Y, double Height, IReadOnlyList<TextL
 public class TextBlock : Panel, ITextContentHost
 {
     public override Rect? GetContentClip() => new Rect(Point.Zero, FinalRect.Size);
-    public static readonly StyledProperty<double> FontSizeProperty =
-        StyledProperty<double>.Register<TextBlock>("FontSize", 14d,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<double> FontSizeProperty =
+        UiProperty<double>.Register<TextBlock>("FontSize", 14d,
             new PropertyOptions { Inherits = true, Invalidate = InvalidateKind.Measure });
 
     /// <summary>换行模式（默认 NoWrap = 现状单行；Wrap 见 <see cref="TextWrapping"/>）。</summary>
-    public static readonly StyledProperty<TextWrapping> TextWrappingProperty =
-        StyledProperty<TextWrapping>.Register<TextBlock>("TextWrapping", TextWrapping.NoWrap,
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<TextWrapping> TextWrappingProperty =
+        UiProperty<TextWrapping>.Register<TextBlock>("TextWrapping", TextWrapping.NoWrap,
             new PropertyOptions { Invalidate = InvalidateKind.Measure });
 
     public double FontSize
@@ -128,7 +131,7 @@ public class TextBlock : Panel, ITextContentHost
         run.PropertyChanged += OnRunPropertyChanged;
     }
 
-    private void OnRunPropertyChanged(Element sender, StyledProperty property) => InvalidateRender();
+    private void OnRunPropertyChanged(UiObject sender, UiProperty property) => InvalidateRender();
 
     protected internal override void OnChildrenChanged()
     {

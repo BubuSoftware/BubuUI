@@ -33,37 +33,66 @@
   },
   "@namespace": {
     "prefix": "uns",
-    "body": ["@namespace ${1:Gallery}"],
+    "body": [
+      "@namespace ${1:Gallery}"
+    ],
     "description": "命名空间声明（必填；必须与同名 code-behind 一致）"
   },
   "@if": {
     "prefix": "uif",
-    "body": ["@if (${1:condition}) {", "    ${0}", "}"],
+    "body": [
+      "@if (${1:condition}) {",
+      "    ${0}",
+      "}"
+    ],
     "description": "条件块"
   },
   "@if / else": {
     "prefix": "uifelse",
-    "body": ["@if (${1:condition}) {", "    ${2}", "}", "else {", "    ${0}", "}"],
+    "body": [
+      "@if (${1:condition}) {",
+      "    ${2}",
+      "}",
+      "else {",
+      "    ${0}",
+      "}"
+    ],
     "description": "条件块 + else（else 不带 @）"
   },
   "@for": {
     "prefix": "@for",
-    "body": ["@for (var ${1:i} = 0; ${1:i} < ${2:count}; ${1:i}++) {", "    ${0}", "}"],
+    "body": [
+      "@for (var ${1:i} = 0; ${1:i} < ${2:count}; ${1:i}++) {",
+      "    ${0}",
+      "}"
+    ],
     "description": "Counted template loop"
   },
   "@while": {
     "prefix": "@while",
-    "body": ["@while (${1:condition}) {", "    ${0}", "}"],
+    "body": [
+      "@while (${1:condition}) {",
+      "    ${0}",
+      "}"
+    ],
     "description": "Conditional template loop"
   },
   "@do": {
     "prefix": "@do",
-    "body": ["@do {", "    ${0}", "} while (${1:condition});"],
+    "body": [
+      "@do {",
+      "    ${0}",
+      "} while (${1:condition});"
+    ],
     "description": "Post-tested template loop"
   },
   "@foreach": {
     "prefix": "uforeach",
-    "body": ["@foreach (var ${1:item} in ${2:Items}) {", "    <${3:TextBlock}>${0}</${3:TextBlock}>", "}"],
+    "body": [
+      "@foreach (var ${1:item} in ${2:Items}) {",
+      "    <${3:TextBlock}>${0}</${3:TextBlock}>",
+      "}"
+    ],
     "description": "集合块（Key={expr} 写在条目根元素上）"
   },
   "@switch": {
@@ -82,12 +111,32 @@
   },
   "two-way binding": {
     "prefix": "ubind",
-    "body": ["@bind-${1:Checked}={${2:field}}"],
-    "description": "双向绑定（源必须是可写左值）"
+    "body": [
+      "@bind-${1:Checked}={${2:field}}"
+    ],
+    "description": "双向绑定：目标必须是 UiProperty，源必须可写"
   },
   "event handler": {
     "prefix": "uon",
-    "body": ["On${1:Click}={() => ${2:count++}}"],
+    "body": [
+      "On${1:Click}={() => ${2:count++}}"
+    ],
     "description": "控件事件处理器（处理器末尾自动 Invalidate）"
+  },
+  "UiProperty": {
+    "prefix": "uprop",
+    "body": [
+      "[UiProperty(DefaultValue = \"${1}\")]",
+      "public partial string ${2:Text} { get; set; }"
+    ],
+    "description": "UiProperty 属性（用于 @code，自动生成注册字段和访问器）"
+  },
+  "styled UiProperty": {
+    "prefix": "ustyleprop",
+    "body": [
+      "[UiProperty(Styleable = true, Effects = PropertyEffects.Paint)]",
+      "public partial double ${1:Radius} { get; set; }"
+    ],
+    "description": "可样式化的 UiProperty（用于 @code）"
   }
 }

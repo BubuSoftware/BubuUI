@@ -132,7 +132,7 @@ public class FluentScrollBarStateTests
         Advance(viewer, 1300); Check();
         Advance(viewer, 100); Check();
         Advance(viewer, 100); Check();
-        Assert.Empty(painter.Build(viewer, new(160, 160)).Commands.OfType<FillRoundedRect>().Where(fill => fill.Rect.Width <= 16));
+        Assert.DoesNotContain(painter.Build(viewer, new(160, 160)).Commands.OfType<FillRoundedRect>(), fill => fill.Rect.Width <= 16);
     }
 
     [Fact]

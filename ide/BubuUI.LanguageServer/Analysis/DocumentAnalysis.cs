@@ -225,6 +225,13 @@ public sealed class DocumentAnalysis
             try
             {
                 FrontEnd.Analyze(ast, catalog, diagnostics);
+                foreach (var problem in catalog.Problems.Where(p => p.Code == "EUI080"))
+                {
+                    if (problem.Source is not { } location || !string.Equals(Path.GetFileName(location.Path), Path.GetFileName(fileName), StringComparison.OrdinalIgnoreCase)) continue;
+                    var start = positions.ToOffset(location.StartLine, location.StartCharacter);
+                    var end = positions.ToOffset(location.EndLine, location.EndCharacter);
+                    diagnostics.Add(UiDiagnostics.Error(problem.Code, problem.Message, new BubuUI.Compiler.TextSpan(start, Math.Max(0, end - start))));
+                }
             }
             catch (Exception ex)
             {
@@ -354,7 +361,8 @@ public sealed class DocumentAnalysis
                 var codeBehindTree = CSharpSyntaxTree.ParseText(_codeBehind!, parseOptions,
                     path: _codeBehindPath ?? "");
                 _codeBehindTree = codeBehindTree;
-                compilation = _baseCompilation.AddSyntaxTrees(codeBehindTree);
+                compilation = _baseCompilation.RemoveSyntaxTrees(_baseCompilation.SyntaxTrees.Where(t =>
+                    string.Equals(t.FilePath, codeBehindTree.FilePath, StringComparison.OrdinalIgnoreCase))).AddSyntaxTrees(codeBehindTree);
                 var model = compilation.GetSemanticModel(codeBehindTree);
                 foreach (var sourceDeclaration in codeBehindTree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
                 {
@@ -369,7 +377,7 @@ public sealed class DocumentAnalysis
             var namespaceName = Ast.Namespace ??
                 (sourceType?.ContainingNamespace is { IsGlobalNamespace: false } sourceNamespace
                     ? sourceNamespace.ToDisplayString() : "");
-            var declaration = UiTemplateScanner.FromFile(Ast.FileName, Text);
+            var declaration = UiTemplateScanner.FromFile(_documentPath ?? Ast.FileName, Text);
             if (declaration is null) return null;
             declaration = declaration with
             {

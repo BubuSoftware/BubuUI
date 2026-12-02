@@ -45,7 +45,7 @@ public class PropertyEngineTests
         var existing = StackPanelBase.GapProperty; // 确保原注册已发生（类型初始化时注册）
         Assert.NotNull(existing);
         Assert.Throws<InvalidOperationException>(() =>
-            StyledProperty<double>.Register<StackPanelBase>("Gap", 0d));
+            UiProperty<double>.Register<StackPanelBase>("Gap", 0d, options: new PropertyOptions()));
     }
 }
 

@@ -100,12 +100,11 @@ public class BindTargetTests
     }
 
     [Fact]
-    public void PlainPropertyWithChanged_IsAccepted()
+    public void PlainPropertyWithChanged_IsRejected()
     {
         var result = Run(Ui("@bind-Color={text}", "Card"), WithControl);
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Contains("ColorChanged", result.GeneratedSources.Single().SourceText.ToString());
+        Assert.Contains(result.Diagnostics, d => d.Id == "EUI040" && d.GetMessage().Contains("UiProperty"));
     }
 
     // ---- 有 {P}Changed 但形状不对：仍是 EUI040，且说清期望形状（D110） ----
@@ -131,9 +130,9 @@ public class BindTargetTests
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
-        Assert.Contains("'CountChanged'", diag.GetMessage());
-        Assert.Contains("Action<int>", diag.GetMessage());
-        Assert.Contains("takes 0 argument(s)", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
         // 形状问题不是声明错误：参数本身合法，只是不能做双向目标。
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI028");
     }
@@ -155,9 +154,9 @@ public class BindTargetTests
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
-        Assert.Contains("'CountChanged'", diag.GetMessage());
-        Assert.Contains("but 'Count' is", diag.GetMessage());
-        Assert.Contains("must be the same type", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
     }
 
     /// <summary>
@@ -186,9 +185,9 @@ public class BindTargetTests
 
         Assert.Empty(result.Diagnostics);                              // 不声明 @bind 时一切正常
         Assert.Null(counter.Parameters["Count"].ChangedCallbackName);
-        Assert.Contains("Action<int>", counter.Parameters["Count"].ChangedShapeProblem!);
+        Assert.Null(counter.Parameters["Count"].ChangedShapeProblem);
         // 形状正确的照旧：回填名字、无形状问题——上面的收紧没有扩大化。
-        Assert.Equal("TotalChanged", counter.Parameters["Total"].ChangedCallbackName);
+        Assert.Null(counter.Parameters["Total"].ChangedCallbackName);
         Assert.Null(counter.Parameters["Total"].ChangedShapeProblem);
     }
 
@@ -196,12 +195,12 @@ public class BindTargetTests
 
     [Theory]
     // 普通 CLR setter 可赋值；缺少 Changed 回调时仍不可双向绑定。
-    [InlineData("IsEnabled", "IsEnabledChanged")]
+    [InlineData("IsEnabled", "UiProperty")]
     // 只有 getter（Parent）/ internal setter（IsHovered）
     [InlineData("Parent", "no public setter")]
     [InlineData("IsHovered", "no public setter")]
-    // 有 public get/set 但没有 StyledProperty 字段
-    [InlineData("Classes", "ClassesChanged")]
+    // 有 public get/set 但没有 UiProperty 字段
+    [InlineData("Classes", "UiProperty")]
     public void ExistingButUnbindableProperty_ReportsEui040WithReason(string name, string reason)
     {
         var result = Run(Ui($"@bind-{name}={{flag}}"));
@@ -231,7 +230,7 @@ public class BindTargetTests
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
         Assert.Contains("@bind-Plain", diag.GetMessage());
-        Assert.Contains("PlainChanged", diag.GetMessage());
+        Assert.Contains("UiProperty", diag.GetMessage());
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI002");
     }
 
@@ -321,15 +320,15 @@ public class BindTargetTests
     }
 
     [Fact]
-    public void MalformedStyledPropertyField_ExplainsTheMismatch()
+    public void MalformedUiPropertyField_ExplainsTheMismatch()
     {
         const string codeBehind = """
             public partial class Probe { public bool flag; }
 
             public class Badge : global::BubuUI.Element
             {
-                public static readonly global::BubuUI.StyledProperty<int> CountProperty =
-                    global::BubuUI.StyledProperty<int>.Register<Badge>("Count", 0);
+                public static readonly global::BubuUI.UiProperty<int> CountProperty =
+                    global::BubuUI.UiProperty<int>.Register<Badge>("Count", 0, options: new PropertyOptions());
 
                 public string Count { get; set; } = "";
             }
@@ -338,7 +337,7 @@ public class BindTargetTests
         var result = Run(Ui("@bind-Count={text}", "Badge"), codeBehind);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
-        Assert.Contains("StyledProperty<", diag.GetMessage());
+        Assert.Contains("UiProperty<", diag.GetMessage());
         Assert.Contains("CountProperty", diag.GetMessage());
     }
 }

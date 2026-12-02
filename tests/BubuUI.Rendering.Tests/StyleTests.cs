@@ -128,7 +128,7 @@ public class StyleTests : IDisposable
         element.SetRuleValue(Element.BackgroundProperty, TypedStyleTestHelpers.Ui(ClassColor));
         element.SetValue(Element.ForegroundProperty, TypedStyleTestHelpers.Ui(inline));
 
-        element.ReplaceRuleValues(new Dictionary<StyledProperty, ThemeSetter>());
+        element.ReplaceRuleValues(new Dictionary<UiProperty, ThemeSetter>());
 
         Assert.Equal(UiColor.Transparent, element.Background);  // class 层被清
         Assert.Equal(inline, TestAppearance.GetForeground(element)); // local 保留

@@ -16,12 +16,12 @@ public class FluentAppearanceOverrideTests
         root.Children.Add(item);
         new ElementPainter(theme).Prepare(root);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
-        host.PointerMove(new(20, 20));
+        host.PointerMove(new(20, 20)); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemHoverBackground), item.Background);
-        host.PointerPress(new(20, 20));
+        host.PointerPress(new(20, 20)); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemPressedBackground), item.Background);
         Assert.Equal(ToUi(theme.PressedForeground), item.Foreground);
-        item.IsEnabled = false;
+        item.IsEnabled = false; host.UpdateLayout();
         Assert.Equal(UiColor.Transparent, item.Background);
         Assert.Equal(ToUi(theme.DisabledForeground), item.Foreground);
     }
@@ -86,21 +86,21 @@ public class FluentAppearanceOverrideTests
         var painter = new ElementPainter(theme); painter.Prepare(root);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemBackground), item.Background);
-        host.PointerMove(new(20, 20));
+        host.PointerMove(new(20, 20)); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemHoverBackground), item.Background);
-        host.PointerPress(new(20, 20));
+        host.PointerPress(new(20, 20)); host.UpdateLayout();
         Assert.True(item.IsPressed);
         Assert.Equal(ToUi(theme.ItemPressedBackground), item.Background);
-        item.IsSelected = true;
+        item.IsSelected = true; host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemPressedBackground), item.Background);
-        host.PointerRelease(new(20, 20));
+        host.PointerRelease(new(20, 20)); host.UpdateLayout();
         Assert.False(item.IsPressed);
         var replacement = dark ? FluentTheme.Light : FluentTheme.Dark;
         painter.ReplaceTheme(replacement); painter.Prepare(root); host.UpdateLayout();
         Assert.Equal(ToUi(replacement.ControlAltPressedBackground), item.Background);
-        host.Input.PointerLeave();
+        host.Input.PointerLeave(); host.UpdateLayout();
         Assert.Equal(ToUi(replacement.SelectionBackground), item.Background);
-        item.IsEnabled = false;
+        item.IsEnabled = false; host.UpdateLayout();
         Assert.Equal(ToUi(replacement.DisabledForeground), item.Foreground);
     }
 
@@ -133,19 +133,19 @@ public class FluentAppearanceOverrideTests
         var painter = new ElementPainter(theme); painter.Prepare(root);
         using var host = new HeadlessRoot(root); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemBackground), item.Background);
-        host.PointerMove(new(20, 20));
+        host.PointerMove(new(20, 20)); host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemHoverBackground), item.Background);
-        host.PointerPress(new(20, 20));
+        host.PointerPress(new(20, 20)); host.UpdateLayout();
         Assert.True(item.IsPressed);
         Assert.Equal(ToUi(theme.ItemPressedBackground), item.Background);
-        item.IsSelected = true;
+        item.IsSelected = true; host.UpdateLayout();
         Assert.Equal(ToUi(theme.ItemPressedBackground), item.Background);
-        host.PointerRelease(new(20, 20));
+        host.PointerRelease(new(20, 20)); host.UpdateLayout();
         Assert.False(item.IsPressed);
         var replacement = dark ? FluentTheme.Light : FluentTheme.Dark;
         painter.ReplaceTheme(replacement); painter.Prepare(root); host.UpdateLayout();
         Assert.Equal(ToUi(replacement.ControlAltPressedBackground), item.Background);
-        host.Input.PointerLeave();
+        host.Input.PointerLeave(); host.UpdateLayout();
         Assert.Equal(ToUi(replacement.SelectionBackground), item.Background);
         Assert.Contains(painter.Build(root, Surface).Commands.OfType<FillRoundedRect>(), fill =>
             fill.Rect == new Rect(0, 0, 160, item.HeaderHeight) &&
@@ -177,7 +177,7 @@ public class FluentAppearanceOverrideTests
         using var host = new HeadlessRoot(button); host.UpdateLayout();
         Assert.Equal(ToUi(theme.Accent), button.Background);
         Assert.Equal(ToUi(theme.OnAccent), button.Foreground);
-        button.SetRuleValue(Element.BackgroundProperty, Red);
+        button.SetRuleValue(Element.BackgroundProperty, Red); host.UpdateLayout();
         Assert.Equal(Red, Assert.IsAssignableFrom<Border>(button.TemplateRoot).Background);
         button.Background = new(10, 160, 60);
         button.Foreground = Red;

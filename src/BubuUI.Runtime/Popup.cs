@@ -12,11 +12,16 @@ public class Popup : ContentControl
     // Popup is a zero-size anchor; its real content is arranged outside the anchor.
     public override Rect? GetDrawingClip() => null;
     public override Rect? GetContentClip() => (TemplateRoot ?? Content)?.FinalRect ?? new Rect(Point.Zero, Size.Empty);
-    public static readonly StyledProperty<bool> IsOpenProperty = StyledProperty<bool>.Register<Popup>("IsOpen", false, new() { Invalidate = InvalidateKind.Measure });
-    public static readonly StyledProperty<bool> IsModalProperty = StyledProperty<bool>.Register<Popup>("IsModal", false, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<bool> StaysOpenProperty = StyledProperty<bool>.Register<Popup>("StaysOpen", false, new() { Invalidate = InvalidateKind.Render });
-    public static readonly StyledProperty<Placement> PlacementProperty = StyledProperty<Placement>.Register<Popup>("Placement", Placement.Bottom, new() { Invalidate = InvalidateKind.Arrange });
-    public static readonly StyledProperty<PopupHostMode> HostModeProperty = StyledProperty<PopupHostMode>.Register<Popup>("HostMode", PopupHostMode.Auto, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsOpenProperty = UiProperty<bool>.Register<Popup>("IsOpen", false, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> IsModalProperty = UiProperty<bool>.Register<Popup>("IsModal", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> StaysOpenProperty = UiProperty<bool>.Register<Popup>("StaysOpen", false, new() { Invalidate = InvalidateKind.Render });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<Placement> PlacementProperty = UiProperty<Placement>.Register<Popup>("Placement", Placement.Bottom, new() { Invalidate = InvalidateKind.Arrange });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<PopupHostMode> HostModeProperty = UiProperty<PopupHostMode>.Register<Popup>("HostMode", PopupHostMode.Auto, new() { Invalidate = InvalidateKind.Measure });
     public static readonly RoutedEvent OpenedEvent = new("Opened");
     public static readonly RoutedEvent ClosedEvent = new("Closed");
     public bool IsOpen { get => GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }

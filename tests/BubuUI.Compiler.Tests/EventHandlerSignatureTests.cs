@@ -193,7 +193,7 @@ public class EventHandlerSignatureTests
             namespace ProbeLib;
             public class FaultyBox : global::BubuUI.Elements.StackPanel
             {
-                public static readonly StyledProperty<int> ClickEvent = StyledProperty<int>.Register<FaultyBox>("Click", 0);
+                public static readonly UiProperty<int> ClickEvent = UiProperty<int>.Register<FaultyBox>("Click", 0, options: new PropertyOptions());
             }
             """);
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)

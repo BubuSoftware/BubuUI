@@ -29,7 +29,7 @@ public sealed class TitleBarThemeTests : IDisposable
     [DwmThemeFact]
     public void InitialAndExplicitThemesUpdateTheNativeFrameWithoutReplacingItsChrome()
     {
-        using var window = new Win32Window("BubuUI title bar theme", 320, 180);
+        using var window = new Win32Window("BubuUI title bar theme", 320, 180, quitOnDestroy: false);
         using var root = new Grid();
         using var presenter = new Presenter();
         using var host = new WindowHost(window, presenter, root, new() { Theme = ElementTheme.Dark });
@@ -48,7 +48,7 @@ public sealed class TitleBarThemeTests : IDisposable
     public void FollowSystemChangesUpdateTheNativeFrameOnTheNextUiFrame()
     {
         var system = new SystemPreference();
-        using var window = new Win32Window("BubuUI follow-system title bar", 320, 180);
+        using var window = new Win32Window("BubuUI follow-system title bar", 320, 180, quitOnDestroy: false);
         using var root = new Grid();
         using var presenter = new Presenter();
         using var host = new WindowHost(window, presenter, root, new()
@@ -74,7 +74,7 @@ public sealed class TitleBarThemeTests : IDisposable
     [DwmThemeFact]
     public void OwnerRepaintsItsThemeWhilePostedWorkRunsAChildWindowLoop()
     {
-        using var owner = new Win32Window("Theme owner", 320, 180);
+        using var owner = new Win32Window("Theme owner", 320, 180, quitOnDestroy: false);
         using var root = new Grid();
         using var presenter = new Presenter();
         using var host = new WindowHost(owner, presenter, root, new() { Theme = ElementTheme.Light });
@@ -86,7 +86,7 @@ public sealed class TitleBarThemeTests : IDisposable
             var ownerClipboard = Clipboard.Current;
             ownerContext.Post(_ =>
             {
-                using var child = new Win32Window("Theme child", 240, 140);
+                using var child = new Win32Window("Theme child", 240, 140, quitOnDestroy: false);
                 using var childRoot = new Grid();
                 using var childPresenter = new Presenter();
                 using var childHost = new WindowHost(child, childPresenter, childRoot);

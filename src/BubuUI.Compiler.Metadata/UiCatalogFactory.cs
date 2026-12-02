@@ -24,7 +24,7 @@ public static class UiCatalogFactory
     private const string ElementMetadataName = "BubuUI.Element";
     private const string UiObjectMetadataName = "BubuUI.UiObject";
     private const string RoutedEventMetadataName = "BubuUI.RoutedEvent";
-    private const string StyledPropertyGenericMetadataName = "BubuUI.StyledProperty`1";
+    private const string UiPropertyGenericMetadataName = "BubuUI.UiProperty`1";
     private const string AttachedPropertyGenericMetadataName = "BubuUI.AttachedProperty`1";
     private const string TextContentHostMetadataName = "BubuUI.ITextContentHost";
     private const string SignalGenericMetadataName = "BubuUI.Signal`1";
@@ -72,10 +72,10 @@ public static class UiCatalogFactory
     /// <summary>Build a symbol view of generated identities before generation. All templates use the
     /// same CLR inheritance and member lookup rules, including template-only and cross-template bases.</summary>
     public static Compilation WithTemplateTypes(Compilation compilation,
-        IReadOnlyList<UiTemplateDeclaration>? declarations)
+        IReadOnlyList<UiTemplateDeclaration>? declarations, bool expandProperties = true)
     {
-        if (declarations is null || compilation.GetTypeByMetadataName(UiObjectMetadataName) is null)
-            return compilation;
+        if (compilation.GetTypeByMetadataName(UiObjectMetadataName) is null) return compilation;
+        declarations ??= Array.Empty<UiTemplateDeclaration>();
         var trees = new List<SyntaxTree>();
         var parseOptions = compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions
             ?? CSharpParseOptions.Default;
@@ -113,7 +113,7 @@ public static class UiCatalogFactory
                 text.Append("#line ").Append(block.StartLine + 1).Append(" \"")
                     .Append(declaration.Path.Replace("\"", "\\\""))
                     .AppendLine("\"");
-                text.AppendLine(block.Code);
+                text.Append(' ', block.StartCharacter).AppendLine(block.Code);
                 text.AppendLine("#line default");
             }
             text.AppendLine(declaration.Namespace.Length > 0 ? "} }" : "}");
@@ -121,7 +121,8 @@ public static class UiCatalogFactory
                 parseOptions,
                 path: declaration.Path + ".catalog.cs"));
         }
-        return trees.Count == 0 ? compilation : compilation.AddSyntaxTrees(trees);
+        var view = trees.Count == 0 ? compilation : compilation.AddSyntaxTrees(trees);
+        return expandProperties ? UiPropertyDeclarations.Expand(view) : view;
     }
 
     /// <summary>扫描口径复用出口：样式属性目录与标签目录共用同一套候选程序集/类型遍历规则。</summary>
@@ -154,7 +155,7 @@ public static class UiCatalogFactory
             _element = compilation.GetTypeByMetadataName(ElementMetadataName);
             _uiObject = compilation.GetTypeByMetadataName(UiObjectMetadataName);
             _routedEvent = compilation.GetTypeByMetadataName(RoutedEventMetadataName);
-            _styledPropertyGeneric = compilation.GetTypeByMetadataName(StyledPropertyGenericMetadataName);
+            _styledPropertyGeneric = compilation.GetTypeByMetadataName(UiPropertyGenericMetadataName);
             _attachedPropertyGeneric = compilation.GetTypeByMetadataName(AttachedPropertyGenericMetadataName);
             _textContentHost = compilation.GetTypeByMetadataName(TextContentHostMetadataName);
             _signalGeneric = compilation.GetTypeByMetadataName(SignalGenericMetadataName);
@@ -169,6 +170,10 @@ public static class UiCatalogFactory
             var exposed = new List<UiElementDef>();
             var hidden = new List<UiHiddenTag>();
             var problems = new List<UiMetadataProblem>();
+            foreach (var problem in UiPropertyDeclarations.Generate(_compilation).Problems)
+            {
+                problems.Add(new UiMetadataProblem("EUI080", problem.Message, "", null, MapTemplateLocation(problem.Source)));
+            }
             var attached = new List<UiAttachedPropDef>();
             var attachedSeen = new Dictionary<(string Owner, string Name), string>();
             // 声明式字面量解析器（design/14 §14.7.3）：与标签表面同一次类型遍历产出。
@@ -241,6 +246,24 @@ public static class UiCatalogFactory
             }
 
             return new UiCatalog(exposed, hidden, problems, attached, literalParsers);
+        }
+
+        private UiSourceLocation MapTemplateLocation(UiSourceLocation source)
+        {
+            var declaration = _declarations.FirstOrDefault(d => d.Path == source.Path);
+            if (declaration is null) return source;
+            foreach (var block in declaration.CodeBlocks)
+            {
+                var lines = Microsoft.CodeAnalysis.Text.SourceText.From(block.Code).Lines;
+                var line = source.StartLine - block.StartLine;
+                if (line < 0 || line >= lines.Count) continue;
+                var column = source.StartCharacter - (line == 0 ? block.StartCharacter : 0);
+                if (column < 0 || column > lines[line].Span.Length) continue;
+                var offset = lines[line].Start + column;
+                if (offset + source.Length <= block.SpanLength)
+                    return source with { Start = block.SpanStart + offset };
+            }
+            return source;
         }
 
         private HashSet<string> FindTemplateInheritanceCycles()
@@ -380,7 +403,7 @@ public static class UiCatalogFactory
         private bool IsRoutedEventType(ITypeSymbol type)
             => _routedEvent is not null && SymbolEqualityComparer.Default.Equals(type, _routedEvent);
 
-        private bool IsStyledPropertyOf(ITypeSymbol type, out ITypeSymbol? valueType)
+        private bool IsUiPropertyOf(ITypeSymbol type, out ITypeSymbol? valueType)
         {
             valueType = null;
             if (_styledPropertyGeneric is null) return false;
@@ -580,11 +603,11 @@ public static class UiCatalogFactory
         }
 
         /// <summary>
-        /// 模板可见属性（spec/02 §4.2）：public 实例属性 + 同名 <c>{Name}Property</c> StyledProperty 字段。
+        /// 模板可见属性（spec/02 §4.2）：public 实例属性 + 同名 <c>{Name}Property</c> UiProperty 字段。
         /// <para>
         /// <paramref name="rejections"/> 收集**其余公开属性的不可绑原因**（spec/01 §4.5，EUI040）：
         /// 目录里没有它们，但使用点写 <c>@bind-{Name}</c> 时必须能说清「是名字打错了」还是
-        /// 「属性存在但不是绑定目标」——两种情形动作完全不同（改拼写 vs 换目标/加 StyledProperty）。
+        /// 「属性存在但不是绑定目标」——两种情形动作完全不同（改拼写 vs 换目标/加 UiProperty）。
         /// 只记原因、不记声明处问题：`Parent`/`IsHovered` 这类只读成员在控件上大量存在，
         /// 逐条报声明诊断会把每个控件的每个继承成员都变成错误。
         /// </para>
@@ -597,7 +620,7 @@ public static class UiCatalogFactory
             {
                 foreach (var member in current.GetMembers().OfType<IPropertySymbol>())
                 {
-                    if (member.IsStatic || member.IsIndexer) continue;
+                    if (member.PartialDefinitionPart is not null || member.IsStatic || member.IsIndexer) continue;
                     if (member.DeclaredAccessibility != Accessibility.Public) continue;
                     if (result.ContainsKey(member.Name) || rejections.ContainsKey(member.Name)) continue;
 
@@ -608,12 +631,12 @@ public static class UiCatalogFactory
                     }
                     // Roslyn 的 GetMethod/SetMethod 对**非 public 访问器**返回 null（reflection 才区分
                     // "没有" 与 "internal"），所以两种情况共用一条原因——对模板来说都是不可读写。
-                    if (member.GetMethod is null)
+                    if (member.GetMethod?.DeclaredAccessibility != Accessibility.Public)
                     {
                         rejections[member.Name] = "has no public getter";
                         continue;
                     }
-                    if (member.SetMethod is null)
+                    if (member.SetMethod?.DeclaredAccessibility != Accessibility.Public)
                     {
                         rejections[member.Name] = "is read-only (it has no public setter)";
                         continue;
@@ -630,31 +653,31 @@ public static class UiCatalogFactory
                     {
                         // 普通 CLR 属性不暴露（design/14 §14.4.2）——赋值也不行，绑定更不行。
                         rejections[member.Name] =
-                            $"is not backed by a StyledProperty (there is no '{member.Name}Property' field)";
+                            $"is not backed by a UiProperty (there is no '{member.Name}Property' field)";
                         continue;
                     }
                     if (field.DeclaredAccessibility != Accessibility.Public
                         || !field.IsStatic || !field.IsReadOnly)
                     {
                         problems.Add(Problem(UiDiagnostics.PropertyNotBindable, current, member.Name,
-                            $"'{member.Name}Property' must be a public static readonly StyledProperty field"));
+                            $"'{member.Name}Property' must be a public static readonly UiProperty field"));
                         rejections[member.Name] =
-                            $"declares '{member.Name}Property', which is not a public static readonly StyledProperty field";
+                            $"declares '{member.Name}Property', which is not a public static readonly UiProperty field";
                         continue;
                     }
-                    if (!IsStyledPropertyOf(field.Type, out var valueType) || valueType is null)
+                    if (!IsUiPropertyOf(field.Type, out var valueType) || valueType is null)
                     {
                         problems.Add(Problem(UiDiagnostics.PropertyNotBindable, current, member.Name,
-                            $"'{member.Name}Property' is not a StyledProperty<T>"));
-                        rejections[member.Name] = $"declares '{member.Name}Property', which is not a StyledProperty<T>";
+                            $"'{member.Name}Property' is not a UiProperty<T>"));
+                        rejections[member.Name] = $"declares '{member.Name}Property', which is not a UiProperty<T>";
                         continue;
                     }
                     if (!SymbolEqualityComparer.Default.Equals(valueType, member.Type))
                     {
                         problems.Add(Problem(UiDiagnostics.PropertyNotBindable, current, member.Name,
-                            $"'{member.Name}Property' is StyledProperty<{Display(valueType)}> but '{member.Name}' is {Display(member.Type)}"));
+                            $"'{member.Name}Property' is UiProperty<{Display(valueType)}> but '{member.Name}' is {Display(member.Type)}"));
                         rejections[member.Name] =
-                            $"declares '{member.Name}Property' as StyledProperty<{Display(valueType)}> " +
+                            $"declares '{member.Name}Property' as UiProperty<{Display(valueType)}> " +
                             $"but is declared as {Display(member.Type)}";
                         continue;
                     }
@@ -665,10 +688,37 @@ public static class UiCatalogFactory
                         Display(member.ContainingType),
                         member.Name + "Property",
                         CanWrite: true,
-                        Shape(member.Type));
+                        Shape(member.Type), Styleable(field, problems));
                 }
             }
             return result;
+        }
+
+        private bool Styleable(IFieldSymbol field, List<UiMetadataProblem> problems)
+        {
+            var exported = field.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "BubuUI.UiPropertyMetadataAttribute");
+            if (exported is not null) return exported.NamedArguments.Any(a => a.Key == "Styleable" && a.Value.Value is true);
+            foreach (var reference in field.DeclaringSyntaxReferences)
+            {
+                if (reference.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: InvocationExpressionSyntax call }) continue;
+                var model = _compilation.GetSemanticModel(call.SyntaxTree);
+                if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol method || method.Name != "Register" || !IsUiPropertyOf(method.ContainingType, out _)) continue;
+                var options = call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "options")?.Expression
+                    ?? (call.ArgumentList.Arguments.Count > 2 ? call.ArgumentList.Arguments[2].Expression : null);
+                if (options is null || options.IsKind(SyntaxKind.NullLiteralExpression)) return false;
+                if (options is not BaseObjectCreationExpressionSyntax) break;
+                var assignments = options.DescendantNodes().OfType<AssignmentExpressionSyntax>();
+                var flag = assignments.FirstOrDefault(a => a.Left.ToString() == "Styleable");
+                if (flag is not null)
+                {
+                    if (model.GetConstantValue(flag.Right) is { HasValue: true, Value: bool enabled }) return enabled;
+                    break;
+                }
+                return model.GetTypeInfo(options).Type?.ToDisplayString() == "BubuUI.PropertyOptions";
+            }
+            problems.Add(Problem("EUI080", field.ContainingType, field.Name,
+                "Cannot determine UiProperty style capability. Use a constant registration initializer or export [UiPropertyMetadata(Styleable = ...)]."));
+            return false;
         }
 
         private Dictionary<string, UiEventDef> CollectEvents(INamedTypeSymbol type, List<UiMetadataProblem> problems)
@@ -810,7 +860,7 @@ public static class UiCatalogFactory
                 {
                     var slot = FindAttribute(member, UiSlotAttributeName);
                     var contentMark = FindAttribute(member, UiContentAttributeName);
-                    if (member.IsStatic || member.IsIndexer)
+                    if (member.PartialDefinitionPart is not null || member.IsStatic || member.IsIndexer)
                     {
                         if (slot is not null || contentMark is not null)
                             problems.Add(Problem(UiDiagnostics.ParameterDeclarationInvalid, current, member.Name,
@@ -827,7 +877,8 @@ public static class UiCatalogFactory
                         && member.GetMethod?.DeclaredAccessibility == Accessibility.Public
                         && member.SetMethod?.DeclaredAccessibility == Accessibility.Public
                         && member.SetMethod.IsInitOnly == false && !member.IsRequired
-                        && FindField(type, member.Name + "Property") is null;
+                        && FindField(type, member.Name + "Property") is null
+                        && !member.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == UiPropertyDeclarations.AttributeName);
                     // [UiIgnore] 隐藏普通属性；与显式插槽/内容声明冲突时报告声明问题。
                     // 同时占用名字——派生侧的 [UiIgnore] 也是基类同名模板声明的显式退出。
                     if (HasIgnore(member))
@@ -929,48 +980,7 @@ public static class UiCatalogFactory
                 }
             }
 
-            // 双向参数的回调形状（design/14 §14.6.1 / spec/02 §4.4.3 规则 1）：{P}Changed 必须是
-            // 「Action<T> 形态」——恰好一个参数，且类型就是 P 的类型。只判「是委托」会放过
-            // Action / Action<string>，生成 cmp0.PChanged = v => … 才由 C# 报 CS1593/CS1503：
-            // 分析器放行、dotnet build 红（D73 → D110）。类型用**身份**比较而不是隐式转换：
-            // 生成的 lambda 形参由目标委托推断，随后直接进 EqualityComparer<T>.Equals 与赋值，
-            // Action<object> 收 int 在语义上是合法转换，但生成代码编译不过。
-            var names = parameters.Keys.ToList();
-            foreach (var name in names)
-            {
-                var changedName = name + "Changed";
-                if (!parameters.TryGetValue(changedName, out var changed) || !changed.IsDelegate) continue;
-                var target = parameters[name];
-                // 委托参数是事件、内容参数是 build-once 快照：两者都不是绑定目标，配对无意义
-                // （使用点由 EUI040 的专门分支说明，不需要再叠加一条形状原因）。
-                if (target.IsDelegate || target.IsContent) continue;
 
-                string? problem = null;
-                var friendly = parameterTypes.TryGetValue(name, out var declared)
-                    ? Display(declared)
-                    : target.ClrTypeDisplayName;
-                if (changed.DelegateArity != 1)
-                {
-                    // arity 为 0 有两种来源：Action（本就无参）与返回非 void 的委托（EUI028 已报，arity 未回填）。
-                    // 消息统一按「期望形状」说，不猜是哪一种。
-                    problem = $"'{changedName}' must be 'Action<{friendly}>' (void, exactly one parameter) to receive " +
-                              $"the value written back; it takes {changed.DelegateArity} argument(s)";
-                }
-                else if (delegateInvokes.TryGetValue(changedName, out var invoke)
-                         && parameterTypes.TryGetValue(name, out var parameterType)
-                         && !SymbolEqualityComparer.Default.Equals(parameterType, invoke.Parameters[0].Type))
-                {
-                    problem = $"'{changedName}' takes {Display(invoke.Parameters[0].Type)} but '{name}' is " +
-                              $"{Display(parameterType)}; the generated callback assigns and compares values of " +
-                              "that type, so both must be the same type";
-                }
-
-                parameters[name] = target with
-                {
-                    ChangedCallbackName = problem is null ? changedName : null,
-                    ChangedShapeProblem = problem,
-                };
-            }
         }
 
         /// <summary>EUI028：委托参数必须返回 void、不含 ref/out/in（spec/02 §4.6.2 规则 6）。</summary>

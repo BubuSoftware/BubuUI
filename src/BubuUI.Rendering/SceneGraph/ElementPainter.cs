@@ -51,7 +51,12 @@ public sealed class ElementPainter
     public ElementTheme Theme => _theme;
 
     /// <summary>Apply scoped font and control metrics before layout, including newly attached children.</summary>
-    public void Prepare(Element root) => root.SetThemeDefaults(_theme as IElementThemeDefaults);
+    public void Prepare(Element root)
+    {
+        root.EnsureInitialized();
+        root.SetThemeDefaults(_theme as IElementThemeDefaults);
+        root.ProcessInvalidations();
+    }
 
     /// <summary>
     /// 替换主题（S-A 亮暗切换）：段缓存里的命令持有旧主题的颜色快照，
@@ -79,6 +84,8 @@ public sealed class ElementPainter
     /// </summary>
     public DisplayList Build(Element root, Size size, double scale = 1)
     {
+        ArgumentNullException.ThrowIfNull(root);
+        root.ProcessInvalidations();
         _damageTracker.Reset();
         return BuildCore(root, size, scale, tracker: null);
     }
@@ -90,6 +97,7 @@ public sealed class ElementPainter
     public PaintedFrame BuildFrame(Element root, Size size, double scale = 1)
     {
         ArgumentNullException.ThrowIfNull(root);
+        root.ProcessInvalidations();
         var damage = _damageTracker.Begin(size, scale);
         var list = BuildCore(root, size, scale, _damageTracker);
         _damageTracker.End();

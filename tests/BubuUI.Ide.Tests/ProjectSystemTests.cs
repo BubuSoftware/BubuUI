@@ -322,7 +322,7 @@ public class ProjectSystemTests
     /// <summary>
     /// 特殊属性（Analyzer.IsReservedName，目录外）的 F12：Ref= 跳 code-behind 字段声明；
     /// Class= 类名跳类规则定义（本文件 @style 块优先，其次项目 .bss 全局样式表）；
-    /// Style= 属性名跳目录 StylePropertyDef 记的 StyledProperty 字段注册处。三路都不走
+    /// Style= 属性名跳目录 StylePropertyDef 记的 UiProperty 字段注册处。三路都不走
     /// 目录属性通道，各有唯一落点，且都是符号/解析器事实源（不扫文本）。
     /// </summary>
     [Fact]
@@ -357,7 +357,7 @@ public class ProjectSystemTests
         Assert.EndsWith("app.bss", globalClass!.Uri, StringComparison.OrdinalIgnoreCase);
         Assert.True(File.Exists(globalClass.Uri!), "global class target must be the stylesheet on disk");
 
-        // Style="CornerRadius: 18" 的属性名 → StyledProperty 字段注册（src/BubuUI.Rendering）。
+        // Style="CornerRadius: 18" 的属性名 → UiProperty 字段注册（src/BubuUI.Rendering）。
         var styleJump = fixture.Service.Definition(uri, text.IndexOf("CornerRadius: 18", StringComparison.Ordinal));
         Assert.NotNull(styleJump);
         AssertSourceFile(styleJump!, path);

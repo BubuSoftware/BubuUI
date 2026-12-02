@@ -31,7 +31,8 @@ public class DockPanel : Panel
     public static readonly AttachedProperty<Dock> DockProperty = new("Dock", typeof(DockPanel));
     public static Dock GetDock(Element element) => DockProperty.GetValue(element);
     public static void SetDock(Element element, Dock value) => DockProperty.SetValue(element, value);
-    public static readonly StyledProperty<bool> LastChildFillProperty = StyledProperty<bool>.Register<DockPanel>("LastChildFill", true, new() { Invalidate = InvalidateKind.Measure });
+    [UiPropertyMetadata(Styleable = true)]
+    public static readonly UiProperty<bool> LastChildFillProperty = UiProperty<bool>.Register<DockPanel>("LastChildFill", true, new() { Invalidate = InvalidateKind.Measure });
     public bool LastChildFill { get => GetValue(LastChildFillProperty); set => SetValue(LastChildFillProperty, value); }
     protected internal override Size MeasureCore(Size available)
     {

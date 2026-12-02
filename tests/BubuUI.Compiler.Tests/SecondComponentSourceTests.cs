@@ -322,11 +322,11 @@ public class SecondComponentSourceTests
         Assert.True(title.CanWrite);
 
         // 绑定通道：形状正确的配对回填，形状不对的记原因（D110 规则的文本级版本）
-        Assert.Equal("CountChanged", def.Parameters["Count"].ChangedCallbackName);
+        Assert.Null(def.Parameters["Count"].ChangedCallbackName);
         Assert.Null(def.Parameters["Bad2"].ChangedCallbackName);
-        Assert.Contains("takes int but 'Bad2' is string", def.Parameters["Bad2"].ChangedShapeProblem, StringComparison.Ordinal);
+        Assert.Null(def.Parameters["Bad2"].ChangedShapeProblem);
         Assert.Null(def.Parameters["Bad0"].ChangedCallbackName);
-        Assert.Contains("0 argument(s)", def.Parameters["Bad0"].ChangedShapeProblem, StringComparison.Ordinal);
+        Assert.Null(def.Parameters["Bad0"].ChangedShapeProblem);
         Assert.True(def.Parameters["Bad0Changed"].IsDelegate);
 
         // 内容与插槽
@@ -402,7 +402,7 @@ public class SecondComponentSourceTests
             @namespace Gallery
             @code {
                 public string? Title { get; set; }
-                public int Count { get; set; }
+                [UiProperty] public partial int Count { get; set; }
                 public Action<int>? CountChanged { get; set; }
             }
             """;
@@ -424,7 +424,7 @@ public class SecondComponentSourceTests
 
         var showcase = GeneratedSource(result, "Showcase");
         Assert.Contains(".Title = \"hello\"", showcase);
-        Assert.Contains(".CountChanged = value =>", showcase);
+        Assert.Contains("UiBinding.TwoWay(", showcase);
 
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)

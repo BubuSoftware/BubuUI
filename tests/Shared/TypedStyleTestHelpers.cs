@@ -29,7 +29,7 @@ internal sealed class RuleFixture(StyleRegistry registry, string name)
 internal sealed class RuleValues
 {
     internal List<ThemeSetter> Setters { get; } = [];
-    public RuleValues Set<T>(StyledProperty<T> property, T value) { Setters.Add(ThemeSetter.Value(property, value)); return this; }
+    public RuleValues Set<T>(UiProperty<T> property, T value) { Setters.Add(ThemeSetter.Value(property, value)); return this; }
     public RuleValues Background(Color c) => Set(Element.BackgroundProperty, TypedStyleTestHelpers.Ui(c));
     public RuleValues Foreground(Color c) => Set(Element.ForegroundProperty, TypedStyleTestHelpers.Ui(c));
     public RuleValues Background(TestPalette colors) { Setters.Add(ThemeSetter.Dynamic(Element.BackgroundProperty, e => TypedStyleTestHelpers.Ui(colors.Resolve(e.IsLightTheme)))); return this; }
@@ -38,7 +38,7 @@ internal sealed class RuleValues
     public RuleValues FocusRingOffset(double value) => Set(Element.FocusRingOffsetProperty, value);
     public RuleValues FocusRingColor(Color value) => Set(Element.FocusRingColorProperty, TypedStyleTestHelpers.Ui(value));
     public RuleValues FocusRingWidth(double value) => Set(Element.FocusRingWidthProperty, value);
-    public RuleValues Transition<T>(StyledProperty<T> property, TransitionSpec spec) { Setters.Add(ThemeSetter.Transition(property, spec)); return this; }
+    public RuleValues Transition<T>(UiProperty<T> property, TransitionSpec spec) { Setters.Add(ThemeSetter.Transition(property, spec)); return this; }
 }
 internal readonly record struct TestPalette(Color Dark, Color Light)
 {
