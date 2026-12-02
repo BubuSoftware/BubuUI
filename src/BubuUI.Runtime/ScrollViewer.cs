@@ -1,7 +1,7 @@
 using System;
 using BubuUI;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>
 /// 滚动条可见性（Avalonia 同名枚举语义对齐，design/05 §布局契约）：

@@ -34,7 +34,7 @@ public class ThemeResourceLanguageTests
         service.Documents.Open(resourceUri, source, 1); service.ApplyBuffer(resourceUri, source);
         var styleUri = DocumentStore.PathToUri(Path.Combine(directory, "text-controls.bss"));
         const string module = "@namespace BubuUI.Themes.Fluent\n@class FluentTextStyles\n";
-        const string imports = module + "@using BubuUI.Elements\n@using BubuUI.Themes.Fluent\n";
+        const string imports = module + "@using BubuUI.Controls\n@using BubuUI.Themes.Fluent\n";
         var style = imports + "Button { Background: resource(CompletionResources.Color); }";
         service.Documents.Open(styleUri, style, 1); service.ApplyBuffer(styleUri, style);
         var offset = style.IndexOf("CompletionResources", StringComparison.Ordinal) + 3;
@@ -59,7 +59,7 @@ public class ThemeResourceLanguageTests
         service.Documents.Change(styleUri, style, 3); service.ApplyBuffer(styleUri, style);
         Assert.Contains(service.GetDiagnostics(styleUri), diagnostic => diagnostic.Code == "EUI050" && diagnostic.Message.Contains("requires"));
 
-        style = module + "@using BubuUI.Elements\nButton { Background: resource(BubuUI.Themes.Fluent.CompletionResources.Color); }";
+        style = module + "@using BubuUI.Controls\nButton { Background: resource(BubuUI.Themes.Fluent.CompletionResources.Color); }";
         service.Documents.Change(styleUri, style, 4); service.ApplyBuffer(styleUri, style);
         completion = await service.CompleteAsync(styleUri, style.IndexOf(".Color", StringComparison.Ordinal) + 3);
         Assert.Contains(completion.Items, item => item.Label == "BubuUI.Themes.Fluent.CompletionResources.Color");

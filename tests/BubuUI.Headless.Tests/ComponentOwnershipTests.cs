@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 namespace BubuUI.Headless.Tests;
@@ -10,7 +10,7 @@ namespace BubuUI.Headless.Tests;
 /// </summary>
 public class ComponentOwnershipTests
 {
-    private sealed class Probe : global::BubuUI.Elements.StackPanel
+    private sealed class Probe : global::BubuUI.Controls.StackPanel
     {
         private readonly List<string>? _log;
         private readonly string _name;
@@ -30,7 +30,7 @@ public class ComponentOwnershipTests
         }
     }
 
-    private sealed class Owner : global::BubuUI.Elements.StackPanel
+    private sealed class Owner : global::BubuUI.Controls.StackPanel
     {
         private readonly Element[] _children;
 

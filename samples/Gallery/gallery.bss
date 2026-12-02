@@ -1,6 +1,6 @@
 @class GalleryStyles
 @namespace Gallery
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 // theme(dark, light)：同一个强类型属性随应用主题切换。
 $accent: theme(#A78BFA, #6D28D9);

@@ -189,7 +189,7 @@ public class CodeBlockIntellisenseTests
     public void Rename_CodeBehindMemberInitiatedFromCodeBlock()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock Text={Total} />
             @code {
                 void Tick()
@@ -254,7 +254,7 @@ public class CodeBlockIntellisenseTests
         var uri = DocumentStore.PathToUri(path);
         const string doc = """
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <TextBlock />
             </StackPanel>

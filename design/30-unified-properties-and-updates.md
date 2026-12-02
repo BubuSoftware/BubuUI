@@ -150,7 +150,7 @@ public string Caption
 ```csharp
 @namespace Demo
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <StackPanel>
     <TextBlock>{Text}</TextBlock>

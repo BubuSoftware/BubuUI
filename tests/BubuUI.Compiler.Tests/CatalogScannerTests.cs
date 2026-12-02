@@ -366,7 +366,7 @@ public class CatalogScannerTests
             {
                 var registered = RegisteredProperty(element, def.Name);
                 // BorderColor is the compatibility spelling of Element.BorderBrush.
-                if (def.Name == nameof(BubuUI.Elements.Border.BorderColor))
+                if (def.Name == nameof(BubuUI.Controls.Border.BorderColor))
                 {
                     Assert.Same(Element.BorderBrushProperty, registered);
                     continue;
@@ -501,7 +501,7 @@ public class CatalogScannerTests
     private const string ComponentProbe = """
         using BubuUI;
         namespace Probe;
-        public class CardBox : global::BubuUI.Elements.StackPanel
+        public class CardBox : global::BubuUI.Controls.StackPanel
         {
             public string Title { get; set; } = "";
             public int Count { get; set; }
@@ -519,7 +519,7 @@ public class CatalogScannerTests
         var def = Scan(ComponentProbe)
             .Elements.Single(e => e.Tag == "CardBox");
         Assert.True(def.IsEmbeddable);
-        Assert.Equal("global::BubuUI.Elements.StackPanel", def.BaseTypeDisplayName);
+        Assert.Equal("global::BubuUI.Controls.StackPanel", def.BaseTypeDisplayName);
     }
 
     [Fact]
@@ -559,7 +559,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
             namespace Probe;
-            public class InitBox : global::BubuUI.Elements.StackPanel
+            public class InitBox : global::BubuUI.Controls.StackPanel
             {
                 protected override void InitializeUi() { }
                 public string Title { get; init; } = "";
@@ -612,7 +612,7 @@ public class CatalogScannerTests
         var attached = catalog.AttachedProperties.Select(p => $"{p.OwnerTag}.{p.Name}").OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.Equal(new[] { "Canvas.Left", "Canvas.Top", "DockPanel.Dock", "Grid.Column", "Grid.ColumnSpan", "Grid.Row", "Grid.RowSpan" }, attached);
         var row = catalog.FindAttached("Grid", "Row")!;
-        Assert.Equal("global::BubuUI.Elements.Grid", row.OwnerClrName);
+        Assert.Equal("global::BubuUI.Controls.Grid", row.OwnerClrName);
         Assert.Equal("SetRow", row.SetterMethod);
         Assert.Equal("int", row.TypeShape.CanonicalKey);
         Assert.Equal(UiTypeShapeKind.Primitive, row.TypeShape.Kind);
@@ -630,7 +630,7 @@ public class CatalogScannerTests
 
     // ---- 附加属性扫描规则（G4，design/14 §14.5.5）----
 
-    // ProbeCompilation 的 preamble 已带 using System/BubuUI/BubuUI.Elements；
+    // ProbeCompilation 的 preamble 已带 using System/BubuUI/BubuUI.Controls；
     // 这里只补命名空间（重复 using 同一命名空间会产生 CS0105 噪声）。
     private const string AttachedProbePreamble = "namespace Probe;\n";
 
@@ -804,8 +804,8 @@ public class CatalogScannerTests
     [Fact]
     public void SameTagInTwoReferencedAssemblies_IsAmbiguousWithCandidates()
     {
-        var left = CompileAssembly("CrossAsmLeft", "namespace L { public class Badge : BubuUI.Elements.StackPanel { } }");
-        var right = CompileAssembly("CrossAsmRight", "namespace R { public class Badge : BubuUI.Elements.StackPanel { } }");
+        var left = CompileAssembly("CrossAsmLeft", "namespace L { public class Badge : BubuUI.Controls.StackPanel { } }");
+        var right = CompileAssembly("CrossAsmRight", "namespace R { public class Badge : BubuUI.Controls.StackPanel { } }");
 
         var references = new List<MetadataReference>
         {
@@ -850,7 +850,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public string? Title { get; set; }
@@ -871,7 +871,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 public Action? Closed { get; set; }
                 public Action<int>? Picked { get; set; }
@@ -891,7 +891,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 public string? Color { get; set; }
                 public Action<string?>? ColorChanged { get; set; }
@@ -909,7 +909,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 public Func<int>? Compute { get; set; }
                 public ActionRef? Weird { get; set; }
@@ -930,7 +930,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 public Span<int> Slice { get; set; }
             }
@@ -949,12 +949,12 @@ public class CatalogScannerTests
             using System.Collections.Generic;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiContent]
                 public Element? Body { get; set; }
             }
-            public partial class List : global::BubuUI.Elements.StackPanel
+            public partial class List : global::BubuUI.Controls.StackPanel
             {
                 [UiContent]
                 public IReadOnlyList<Element> Items { get; set; }
@@ -975,7 +975,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiContent]
                 public string? Body { get; set; }
@@ -995,7 +995,7 @@ public class CatalogScannerTests
             using BubuUI;
 
             [UiContent]
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiContent]
                 public Element? Body { get; set; }
@@ -1015,7 +1015,7 @@ public class CatalogScannerTests
             using System.Collections.Generic;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiContent]
                 public Element? Body { get; set; }
@@ -1035,7 +1035,7 @@ public class CatalogScannerTests
             using System;
             using BubuUI;
 
-            public abstract class Base : global::BubuUI.Elements.StackPanel
+            public abstract class Base : global::BubuUI.Controls.StackPanel
             {
                 public string? Name { get; set; }
                 public Action<string?>? NameChanged { get; set; }
@@ -1059,7 +1059,7 @@ public class CatalogScannerTests
             using System.Collections.Generic;
             using BubuUI;
 
-            public abstract class Base : global::BubuUI.Elements.StackPanel
+            public abstract class Base : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Rows")] public IReadOnlyList<Element> Rows { get; set; } = [];
             }
@@ -1083,7 +1083,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public class Base : global::BubuUI.Elements.StackPanel
+            public class Base : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public virtual Element? Header { get; set; }
             }
@@ -1106,7 +1106,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public class Base : global::BubuUI.Elements.StackPanel
+            public class Base : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public virtual Element? Header { get; set; }
             }
@@ -1128,7 +1128,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public class Base : global::BubuUI.Elements.StackPanel
+            public class Base : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public virtual Element? Header { get; set; }
             }
@@ -1151,7 +1151,7 @@ public class CatalogScannerTests
             using System.Collections.Generic;
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public {{declaration}} { get; set; }
             }
@@ -1169,7 +1169,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public Element? First { get; set; }
                 [UiSlot("Header")] public Element? Second { get; set; }
@@ -1192,7 +1192,7 @@ public class CatalogScannerTests
         var catalog = Scan($$"""
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 {{attribute}} public Element? Header { get; set; }
             }
@@ -1210,7 +1210,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiSlot("Header")] public Element? Header { get; set; }
             }
@@ -1227,7 +1227,7 @@ public class CatalogScannerTests
         var catalog = Scan("""
             using BubuUI;
 
-            public partial class Card : global::BubuUI.Elements.StackPanel
+            public partial class Card : global::BubuUI.Controls.StackPanel
             {
                 [UiIgnore] [UiSlot("Header")] public Element? Header { get; set; }
             }

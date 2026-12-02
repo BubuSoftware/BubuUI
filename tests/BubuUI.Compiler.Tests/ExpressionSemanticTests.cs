@@ -21,7 +21,7 @@ public class ExpressionSemanticTests
     private const string CodeBehind = """
         using BubuUI;
 
-        public partial class Probe : global::BubuUI.Elements.StackPanel
+        public partial class Probe : global::BubuUI.Controls.StackPanel
         {
             public int count;
             public string name = "";
@@ -70,7 +70,7 @@ public class ExpressionSemanticTests
     [Fact]
     public void UnknownMember_InAttribute_ReportsEUI049()
     {
-        var result = Run("@using BubuUI.Elements\n<TextBlock FontSize={conut} />");
+        var result = Run("@using BubuUI.Controls\n<TextBlock FontSize={conut} />");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI049");
         Assert.Contains("conut", diag.GetMessage());
@@ -80,7 +80,7 @@ public class ExpressionSemanticTests
     [Fact]
     public void TypeMismatch_InAttribute_ReportsEUI049()
     {
-        var result = Run("@using BubuUI.Elements\n<TextBlock FontSize={name} />");
+        var result = Run("@using BubuUI.Controls\n<TextBlock FontSize={name} />");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI049");
         Assert.Contains("CS0029", diag.GetMessage());
@@ -89,7 +89,7 @@ public class ExpressionSemanticTests
     [Fact]
     public void UnknownMember_InIfCondition_ReportsEUI049()
     {
-        var result = Run("@using BubuUI.Elements\n@if (shoButton) { <TextBlock>x</TextBlock> }");
+        var result = Run("@using BubuUI.Controls\n@if (shoButton) { <TextBlock>x</TextBlock> }");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI049");
         Assert.Contains("shoButton", diag.GetMessage());
@@ -98,7 +98,7 @@ public class ExpressionSemanticTests
     [Fact]
     public void UnknownMember_InTextSegment_ReportsEUI049()
     {
-        var result = Run("@using BubuUI.Elements\n<TextBlock>count is {naem}</TextBlock>");
+        var result = Run("@using BubuUI.Controls\n<TextBlock>count is {naem}</TextBlock>");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI049");
         Assert.Contains("naem", diag.GetMessage());
@@ -108,7 +108,7 @@ public class ExpressionSemanticTests
     public void UnknownItemMember_InForeach_ReportsEUI049()
     {
         var result = Run("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in tasks) {
                     <TextBlock>{t.Nmae}</TextBlock>
@@ -124,7 +124,7 @@ public class ExpressionSemanticTests
     public void ValidExpressions_ProduceNoEUI049()
     {
         var result = Run("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @if (count > 0) {
                     <TextBlock FontSize={StaticValue}>{name} has {count}</TextBlock>
@@ -144,7 +144,7 @@ public class ExpressionSemanticTests
         // bind 源错误归 EUI037、事件归 EUI024（不可判定则 C# 兜底）、Ref 归 EUI029——
         // EUI049 对这三类属性必须沉默，避免同一错误两条诊断。
         var result = Run("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <CheckBox @bind-Checked={nope} />
                 <Button OnClick={nopeHandler}>x</Button>

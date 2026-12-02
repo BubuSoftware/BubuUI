@@ -1,6 +1,6 @@
 @class FluentContainerStyles
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 
 @theme FluentListBoxItem for ListBoxItem {
     Template: template(FluentListBoxItemTemplate);

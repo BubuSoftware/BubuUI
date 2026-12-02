@@ -18,12 +18,12 @@ public class ExpressionProbeTests
     {
         var (analysis, offset) = TestHost.Analyze("""
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap={Wid|}/>
             """);
         var probe = Assert.IsType<ExpressionProbe>(analysis.Probe);
 
-        Assert.Equal("BubuUI.Elements.StackPanel", probe.ThisType!.BaseType!.ToDisplayString());
+        Assert.Equal("BubuUI.Controls.StackPanel", probe.ThisType!.BaseType!.ToDisplayString());
         Assert.Equal("double", probe.InferType("Width", Array.Empty<(ITypeSymbol Type, string Name)>())!.ToDisplayString());
         Assert.Contains(CompletionProvider.Complete(analysis, TestHost.Catalog, offset).Items,
             item => item.Label == "Width");
@@ -38,7 +38,7 @@ public class ExpressionProbeTests
             @code { public int total = 4; public string Describe() => Caption; }
             """, """
             namespace Demo;
-            public class CodePanel : BubuUI.Elements.StackPanel
+            public class CodePanel : BubuUI.Controls.StackPanel
             {
                 public string Caption { get; set; } = "from base";
             }
@@ -101,7 +101,7 @@ public class ExpressionProbeTests
     public void Probe_ResolvesForeachItemEnvironment()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={task.Name|} />
@@ -146,7 +146,7 @@ public class ExpressionProbeTests
     public void Completion_BarePrefixListsForeachVariablesAndSelfMembers()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={ta|} />
@@ -169,7 +169,7 @@ public class ExpressionProbeTests
     public void Completion_NestedForeachSeesOuterVariable()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 @foreach (var tag in task.Name.Split(','))
@@ -216,7 +216,7 @@ public class ExpressionProbeTests
     [Fact]
     public void Hover_HandlerExpressionShowsMethodSignature()
     {
-        const string doc = "@using BubuUI.Elements\n<Button OnClick={Toggle|} />\n";
+        const string doc = "@using BubuUI.Controls\n<Button OnClick={Toggle|} />\n";
         var (analysis, offset) = TestHost.Analyze(doc, CodeBehind);
         var hover = HoverProvider.Hover(analysis, TestHost.Catalog, offset);
 
@@ -232,7 +232,7 @@ public class ExpressionProbeTests
     public void Definition_ForeachVariableNavigatesInsideDocument()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={tas|k.Name} />
@@ -255,7 +255,7 @@ public class ExpressionProbeTests
     public void Definition_CursorMidTokenResolvesWithFullExpression()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={task.Na|me} />
@@ -319,7 +319,7 @@ public class ExpressionProbeTests
     public void Definition_CodeBlockBclTypeDecompilesWithContent(string declaration, string typeName)
     {
         var (analysis, offset) = TestHost.Analyze(
-            "@using System\n@using System.Collections.Generic\n@using BubuUI.Elements\n" +
+            "@using System\n@using System.Collections.Generic\n@using BubuUI.Controls\n" +
             "<TextBlock />\n@code {\n    " + declaration + "\n}\n");
         var definition = DefinitionProvider.Definition(analysis, offset);
 
@@ -369,7 +369,7 @@ public class ExpressionProbeTests
     [Fact]
     public void Service_DefinitionResolvesEventHandlerMethod()
     {
-        const string doc = "@using BubuUI.Elements\n<Button OnClick={Tog|gle} />\n";
+        const string doc = "@using BubuUI.Controls\n<Button OnClick={Tog|gle} />\n";
         var (service, uri, offset) = TestHost.OpenWithCodeBehind(doc, CodeBehind);
         var definition = service.Definition(uri, offset);
 
@@ -386,7 +386,7 @@ public class ExpressionProbeTests
     public void Definition_CodeBlockMemberNavigatesInsideDocument()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock Text={mo|de} />
             @code {
                 public int mode;
@@ -412,7 +412,7 @@ public class ExpressionProbeTests
     public void Definition_ForeachHeaderCollectionNavigatesToDeclaration()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var row in ro|ws)
             {
                 <TextBlock Text={row} />
@@ -439,7 +439,7 @@ public class ExpressionProbeTests
     public void Definition_ForeachHeaderVariableNameReturnsNull()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var ro|w in rows)
             {
                 <TextBlock Text={row} />
@@ -457,7 +457,7 @@ public class ExpressionProbeTests
     public void Service_DefinitionJumpsIntoCodeBlockInsideUiDocument()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock Text={mo|de} />
             @code {
                 public int mode;
@@ -496,7 +496,7 @@ public class ExpressionProbeTests
     public void Rename_ForeachVariableUpdatesHeaderAndBodyUses()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={ta|sk.Name} />
@@ -524,7 +524,7 @@ public class ExpressionProbeTests
     public void Rename_ForeachVariableRespectsInnerShadowing()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task| in tasks)
             {
                 @foreach (var task in tasks)
@@ -589,7 +589,7 @@ public class ExpressionProbeTests
     {
         // TaskItem.Name：声明在其他类型上，本 server 的文件集合改不全 → 拒绝。
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={task.Na|me} />
@@ -610,7 +610,7 @@ public class ExpressionProbeTests
     public void Rename_InMemoryDocumentAllowsVariablesButNotMembers()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @foreach (var task in tasks)
             {
                 <TextBlock Text={ta|sk.Id} />
@@ -644,7 +644,7 @@ public class ExpressionProbeTests
     public void Service_CodeBlockDeclarationClickResolves()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock />
             @code {
                 public int mo|de;
@@ -662,7 +662,7 @@ public class ExpressionProbeTests
     public void CodeBlockDeclarationClickResolvesInMemory()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock />
             @code {
                 public int mode;
@@ -678,7 +678,7 @@ public class ExpressionProbeTests
     public void Definition_CodeBlockReferenceNavigatesToDeclaration()
     {
         const string doc = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock Text="x" />
             @code {
                 public int mode;
@@ -834,10 +834,10 @@ public class ExpressionProbeTests
         {
             File.WriteAllText(
                 Path.Combine(repository, "src", "BubuUI.Runtime", "TextBlock.cs"),
-                "namespace BubuUI.Elements;\n\npublic class TextBlock\n{\n}\n");
+                "namespace BubuUI.Controls;\n\npublic class TextBlock\n{\n}\n");
 
             // 默认 catalog 扫真实 Runtime.dll——TextBlock 的 ClrTypeDisplayName 就是
-            // global::BubuUI.Elements.TextBlock，与文件里的声明一一对应。
+            // global::BubuUI.Controls.TextBlock，与文件里的声明一一对应。
             var (analysis, offset) = TestHost.Analyze("<TextBl|ock />");
             var definition = DefinitionProvider.Definition(analysis, offset,
                 workspaceRoot: workspace, catalog: TestHost.Catalog);

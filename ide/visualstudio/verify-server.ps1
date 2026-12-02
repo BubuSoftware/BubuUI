@@ -6,7 +6,7 @@ $server = [IO.Path]::GetFullPath($ServerPath)
 $workspace = Join-Path ([IO.Path]::GetTempPath()) ("bubuui-visualstudio-smoke-" + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($workspace) | Out-Null
 $document = Join-Path $workspace 'Smoke.bui'
-$text = "@namespace Smoke`n@using BubuUI.Elements`n`n<But"
+$text = "@namespace Smoke`n@using BubuUI.Controls`n`n<But"
 [IO.File]::WriteAllText($document, $text)
 $start = New-Object Diagnostics.ProcessStartInfo
 $start.FileName = 'dotnet'
@@ -89,7 +89,7 @@ try {
     $completion = Read-Response 2
     if (-not ($completion.items | Where-Object { $_.label -eq 'Button' })) { throw 'Bundled server did not complete Button from its bundled Runtime metadata.' }
     # VS Ctrl+hover sends the first character of the attribute, not its middle.
-    $updatedText = "@namespace Smoke`n@using BubuUI.Elements`n`n<Button Label=""demo"" />"
+    $updatedText = "@namespace Smoke`n@using BubuUI.Controls`n`n<Button Label=""demo"" />"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didChange'; params = @{
         textDocument = @{ uri = $uri; version = 2 }; contentChanges = @(@{ text = $updatedText })
     } }
@@ -113,12 +113,12 @@ try {
         if (-not $decompiled.content -or $decompiled.content -notmatch 'Label') { throw 'Attribute definition did not provide decompiled source.' }
     }
     $skinUri = ([Uri](Join-Path $workspace 'Skin.bui')).AbsoluteUri
-    $skinText = "@namespace Smoke`n@using BubuUI.Elements`n@template Button`n<Border Background={Owner.Background} />"
+    $skinText = "@namespace Smoke`n@using BubuUI.Controls`n@template Button`n<Border Background={Owner.Background} />"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
         textDocument = @{ uri = $skinUri; languageId = 'bubuui'; version = 1; text = $skinText }
     } }
     $styleUri = ([Uri](Join-Path $workspace 'controls.bss')).AbsoluteUri
-    $styleText = "@class SmokeStyles`n@using BubuUI.Elements;`n@using Smoke;`n@theme Rounded for Button { Template: template(Skin); }`nButton { Theme: resource(Rounded); }"
+    $styleText = "@class SmokeStyles`n@using BubuUI.Controls;`n@using Smoke;`n@theme Rounded for Button { Template: template(Skin); }`nButton { Theme: resource(Rounded); }"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
         textDocument = @{ uri = $styleUri; languageId = 'bss'; version = 1; text = $styleText }
     } }
@@ -130,7 +130,7 @@ try {
     $resourceDefinition = Read-Response 7
     if (-not $resourceDefinition -or $resourceDefinition.uri -ne $styleUri -or $resourceDefinition.range.start.line -ne 3) { throw 'Theme definition did not map to its stylesheet declaration.' }
     $moduleUri = ([Uri](Join-Path $workspace 'ModuleUse.bui')).AbsoluteUri
-    $moduleText = "@namespace Smoke`n@using StandaloneStyles`n@styles SmokeStyles`n@using BubuUI.Elements`n<Button />"
+    $moduleText = "@namespace Smoke`n@using StandaloneStyles`n@styles SmokeStyles`n@using BubuUI.Controls`n<Button />"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
         textDocument = @{ uri = $moduleUri; languageId = 'bubuui'; version = 1; text = $moduleText }
     } }
@@ -151,7 +151,7 @@ try {
         $styleVersion++
         $completionId++
         $cursor = $example.text.IndexOf('|')
-        $source = '@class SmokeStyles' + "`n" + '@using BubuUI.Elements;' + "`n" + $example.text.Replace('|', '')
+        $source = '@class SmokeStyles' + "`n" + '@using BubuUI.Controls;' + "`n" + $example.text.Replace('|', '')
         Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didChange'; params = @{
             textDocument = @{ uri = $styleUri; version = $styleVersion }; contentChanges = @(@{ text = $source })
         } }
@@ -163,7 +163,7 @@ try {
             throw "Typed BSS completion failed: $($example.expected)"
         }
     }
-    $embeddedText = '@namespace Smoke' + "`n" + '@using BubuUI.Elements' + "`n" + '@style {' + "`n" + '$accent: #112233;' + "`n" + '.primary { Background: $accent; }' + "`n" + '}' + "`n" + '<Border Style="Background: th" />'
+    $embeddedText = '@namespace Smoke' + "`n" + '@using BubuUI.Controls' + "`n" + '@style {' + "`n" + '$accent: #112233;' + "`n" + '.primary { Background: $accent; }' + "`n" + '}' + "`n" + '<Border Style="Background: th" />'
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didChange'; params = @{
         textDocument = @{ uri = $uri; version = 3 }; contentChanges = @(@{ text = $embeddedText })
     } }
@@ -185,7 +185,7 @@ try {
     # Reproduce VS's direct initialize path, then enforce the custom editor's
     # plain-text contract via the completion middle layer's request parameters.
     $directiveUri = ([Uri](Join-Path $workspace 'Directives.bui')).AbsoluteUri
-    $directiveText = "@namespace Smoke`r`n@using BubuUI.Elements`r`n<StackPanel>`r`n    @`r`n</StackPanel>"
+    $directiveText = "@namespace Smoke`r`n@using BubuUI.Controls`r`n<StackPanel>`r`n    @`r`n</StackPanel>"
     Send-Message @{ jsonrpc = '2.0'; method = 'textDocument/didOpen'; params = @{
         textDocument = @{ uri = $directiveUri; languageId = 'bubuui'; version = 1; text = $directiveText }
     } }

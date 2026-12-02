@@ -492,7 +492,7 @@ public sealed class Lexer
     }
 
     /// <summary>
-    /// K22 / K31：<c>@using</c> 的两种形态。命名空间导入（<c>@using BubuUI.Elements</c>）
+    /// K22 / K31：<c>@using</c> 的两种形态。命名空间导入（<c>@using BubuUI.Controls</c>）
     /// 只决定标签可见性并原样进生成文件头；别名（<c>@using Btn = ThirdParty.Controls.Button</c>）
     /// 同时产生一行 C# 别名 using 与本文件内的标签别名（<c>&lt;Btn/&gt;</c>）。
     /// 失败一律返回携带专属消息的 Error token——绝不把残余字符交回文本模式

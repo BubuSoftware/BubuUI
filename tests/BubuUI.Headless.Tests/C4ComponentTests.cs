@@ -165,7 +165,7 @@ public class C4ComponentTests
         var (_, diags) = ParseAnalyze(catalog,
             """
             @using Probe
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <ProbeCard Count="1">
                 <StackPanel />
                 <StackPanel />
@@ -183,7 +183,7 @@ public class C4ComponentTests
         var (_, diags) = ParseAnalyze(catalog,
             """
             @using Probe
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <ProbeList Count="1">
                 <StackPanel />
                 <StackPanel />
@@ -200,7 +200,7 @@ public class C4ComponentTests
     public void SingleRootContent_OneRootAccepted()
     {
         var catalog = CatalogWithComponent();
-        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Elements\n" + """<ProbeCard Count="1"><TextBlock /></ProbeCard>""");
+        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Controls\n" + """<ProbeCard Count="1"><TextBlock /></ProbeCard>""");
         Assert.Empty(diags);
     }
 
@@ -211,7 +211,7 @@ public class C4ComponentTests
         var (_, diags) = ParseAnalyze(catalog,
             """
             @using Probe
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <ProbeCard Count="1">
                 <CheckBox @bind-Checked={Flag} />
             </ProbeCard>
@@ -234,7 +234,7 @@ public class C4ComponentTests
     public void ComponentsWithoutContentModel_ChildrenRejected()
     {
         var catalog = CatalogWithComponent();
-        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Elements\n" + """<StackPanel><ProbeCard Count="1" /></StackPanel>""");
+        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Controls\n" + """<StackPanel><ProbeCard Count="1" /></StackPanel>""");
         Assert.Empty(diags);
     }
 
@@ -244,7 +244,7 @@ public class C4ComponentTests
         // 组件不解析自身事件：OnClose 是委托参数，按参数名赋值（不做 On* 推断）
 
         var catalog = CatalogWithComponent();
-        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Elements\n" + """<StackPanel><ProbeCard Count="1" OnClose={Close} /></StackPanel>""");
+        var (_, diags) = ParseAnalyze(catalog, "@using Probe\n@using BubuUI.Controls\n" + """<StackPanel><ProbeCard Count="1" OnClose={Close} /></StackPanel>""");
         Assert.Empty(diags);
     }
 

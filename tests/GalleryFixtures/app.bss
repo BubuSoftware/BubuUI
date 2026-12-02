@@ -1,5 +1,5 @@
 @class FixtureStyles
-@using BubuUI.Elements
+@using BubuUI.Controls
 @using Gallery
 // Typed rules generate FixtureStyles. theme(dark, light) resolves the same
 // property for the active appearance. Properties come from the selector target's

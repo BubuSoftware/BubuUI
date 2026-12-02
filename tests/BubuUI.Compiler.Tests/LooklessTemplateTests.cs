@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 using BubuUI.Rendering;
-using Button = BubuUI.Elements.Button;
+using Button = BubuUI.Controls.Button;
 using Xunit;
 
 namespace BubuUI.Compiler.Tests;
@@ -166,14 +166,14 @@ public class LooklessTemplateTests
     }
     private const string Template = """
         @namespace Probe
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         @template Button
         <Border Class="chrome" Background={Owner.Background}>
             <ContentPresenter Part="PART_ContentPresenter" Content={Owner.Content} Label={Owner.Label} />
         </Border>
         """;
     private const string Theme = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         @using Probe
         @theme Rounded for Button {
             Template: template(ButtonSkin);
@@ -190,24 +190,24 @@ public class LooklessTemplateTests
     public void TemplateThemeAndConsumerCompileTogether(string ending)
     {
         var template = Template.Replace("@namespace Probe", "@namespace Probe" + ending)
-            .Replace("@using BubuUI.Elements", "@using BubuUI.Elements" + ending)
+            .Replace("@using BubuUI.Controls", "@using BubuUI.Controls" + ending)
             .Replace("@template Button", "@template Button" + ending);
-        var theme = Theme.Replace("@using BubuUI.Elements", "@using BubuUI.Elements" + ending)
+        var theme = Theme.Replace("@using BubuUI.Controls", "@using BubuUI.Controls" + ending)
             .Replace("@using Probe", "@using Probe" + ending);
         var consumer = """
             @namespace Probe
-            @using BubuUI.Elements
-            @using Btn = BubuUI.Elements.Button
+            @using BubuUI.Controls
+            @using Btn = BubuUI.Controls.Button
             <Btn Class="primary">Save</Btn>
             """;
         consumer = consumer.Replace("@namespace Probe", "@namespace Probe" + ending)
-            .Replace("@using BubuUI.Elements", "@using BubuUI.Elements" + ending)
-            .Replace("@using Btn = BubuUI.Elements.Button", "@using Btn = BubuUI.Elements.Button" + ending);
+            .Replace("@using BubuUI.Controls", "@using BubuUI.Controls" + ending)
+            .Replace("@using Btn = BubuUI.Controls.Button", "@using Btn = BubuUI.Controls.Button" + ending);
         var (result, output) = Compile(("ButtonSkin.bui", template), ("theme.bss", theme), ("Page.bui", consumer));
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         Assert.Empty(output.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var factory = output.GetTypeByMetadataName("Probe.ButtonSkin");
-        Assert.Equal("BubuUI.ControlTemplate<BubuUI.Elements.Button>", factory!.BaseType!.ToDisplayString());
+        Assert.Equal("BubuUI.ControlTemplate<BubuUI.Controls.Button>", factory!.BaseType!.ToDisplayString());
         Assert.NotNull(output.GetTypeByMetadataName("Probe.ButtonSkin__TemplateView")!.GetMembers("Owner").Single());
     }
 
@@ -227,7 +227,7 @@ public class LooklessTemplateTests
     [InlineData("template(ButtonSkin)", "template(MissingSkin)", "Unknown or ambiguous template")]
     [InlineData("resource(Rounded)", "resource(Missing)", "Unknown or incompatible")]
     [InlineData("@theme Rounded", "@theme class", "valid C# identifier")]
-    [InlineData("@using BubuUI.Elements", "@using BubuUI.Elements;;", "accepts a namespace")]
+    [InlineData("@using BubuUI.Controls", "@using BubuUI.Controls;;", "accepts a namespace")]
     [InlineData("@using Probe", "@using", "requires a namespace")]
     public void InvalidThemeValuesAreReportedInTheStylesheet(string oldText, string newText, string message)
     {
@@ -279,13 +279,13 @@ public class LooklessTemplateTests
     public void ThemeImportsUseLineBoundariesAndPreserveFollowingRules(string newline, string ending)
     {
         var text = string.Join(newline,
-            "@using\tBubuUI.Elements" + ending, "", "// imports do not consume the theme below",
+            "@using\tBubuUI.Controls" + ending, "", "// imports do not consume the theme below",
             "@using Probe" + ending, "@theme Rounded for Button { Template: template(ButtonSkin); }",
             "Button.primary { Theme: resource(Rounded); }");
         var errors = new List<UiDiagnostic>();
         var parsed = ControlThemeSyntax.Parse(text, errors);
         Assert.Empty(errors);
-        Assert.Equal(new[] { "BubuUI.Elements", "Probe" }, parsed.Imports);
+        Assert.Equal(new[] { "BubuUI.Controls", "Probe" }, parsed.Imports);
         Assert.Equal(new[] { "@theme Rounded for Button", "Button.primary" }, parsed.Nodes.Select(n => n.Header));
         Assert.Equal(text.IndexOf("Button.primary", StringComparison.Ordinal), parsed.Nodes[1].Span.Start);
     }
@@ -297,19 +297,19 @@ public class LooklessTemplateTests
     public void ThemeImportCanEndAtEndOfFile(string ending)
     {
         var errors = new List<UiDiagnostic>();
-        var parsed = ControlThemeSyntax.Parse("@using BubuUI.Elements" + ending, errors);
+        var parsed = ControlThemeSyntax.Parse("@using BubuUI.Controls" + ending, errors);
         Assert.Empty(errors);
-        Assert.Equal(new[] { "BubuUI.Elements" }, parsed.Imports);
+        Assert.Equal(new[] { "BubuUI.Controls" }, parsed.Imports);
         Assert.Empty(parsed.Nodes);
     }
 
     [Theory]
-    [InlineData("@using BubuUI.Elements;;", "accepts a namespace")]
+    [InlineData("@using BubuUI.Controls;;", "accepts a namespace")]
     [InlineData("@using", "requires a namespace")]
     [InlineData("@using BubuUI..Elements", "requires a namespace")]
-    [InlineData("@using static BubuUI.Elements", "static")]
-    [InlineData("@using (BubuUI.Elements)", "not supported")]
-    [InlineData("@using BubuUI.Elements extra", "accepts a namespace")]
+    [InlineData("@using static BubuUI.Controls", "static")]
+    [InlineData("@using (BubuUI.Controls)", "not supported")]
+    [InlineData("@using BubuUI.Controls extra", "accepts a namespace")]
     public void InvalidThemeImportReportsItsLineAndPreservesTheNextRule(string directive, string message)
     {
         var errors = new List<UiDiagnostic>();

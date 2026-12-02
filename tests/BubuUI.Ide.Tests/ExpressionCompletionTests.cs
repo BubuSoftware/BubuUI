@@ -50,7 +50,7 @@ public class ExpressionCompletionTests
     {
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <TextBlock>{task.|}</TextBlock>
             </StackPanel>
@@ -71,7 +71,7 @@ public class ExpressionCompletionTests
     {
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <TextBlock>{task.Na|}</TextBlock>
             </StackPanel>
@@ -92,7 +92,7 @@ public class ExpressionCompletionTests
     {
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <TextBlock>{Cou|}</TextBlock>
             </StackPanel>
@@ -114,7 +114,7 @@ public class ExpressionCompletionTests
     public async Task Expression_TypingLettersOffersOwnAndInheritedMembersWithoutThis(
         string prefix, string name, UiCompletionKind kind)
     {
-        var fixture = Create("@namespace Gallery\n@using BubuUI.Elements\n"
+        var fixture = Create("@namespace Gallery\n@using BubuUI.Controls\n"
             + "<StackPanel><TextBlock>{" + prefix + "|}</TextBlock></StackPanel>\n"
             + "@code { public int count; public string CounterLabel => count.ToString(); public string Compute() => \"\"; }");
         var list = await fixture.Service.CompleteAsync(fixture.Uri, fixture.Offset,
@@ -133,7 +133,7 @@ public class ExpressionCompletionTests
         // Roslyn 直接知道它的类型，不需要探针的 foreach 环境注入。
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Collections.Generic
             <StackPanel>
                 @foreach (var t in tasks) {

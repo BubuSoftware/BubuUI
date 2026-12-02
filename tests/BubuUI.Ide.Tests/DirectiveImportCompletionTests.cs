@@ -24,18 +24,18 @@ public class DirectiveImportCompletionTests
                 namespace Plain.Models { public class Options { } }
                 namespace Plain.Models
                 {
-                    public class Widget : BubuUI.Elements.StackPanel { }
-                    public abstract class AbstractWidget : BubuUI.Elements.StackPanel { }
-                    public class GenericWidget<T> : BubuUI.Elements.StackPanel { }
-                    [BubuUI.UiIgnore] public class IgnoredWidget : BubuUI.Elements.StackPanel { }
+                    public class Widget : BubuUI.Controls.StackPanel { }
+                    public abstract class AbstractWidget : BubuUI.Controls.StackPanel { }
+                    public class GenericWidget<T> : BubuUI.Controls.StackPanel { }
+                    [BubuUI.UiIgnore] public class IgnoredWidget : BubuUI.Controls.StackPanel { }
                 }
                 namespace Plain.Services.Transport { public class Channel { } }
                 namespace Plain.Models
                 {
                     public class Container
                     {
-                        private class Hidden : BubuUI.Elements.StackPanel { }
-                        public class Visible : BubuUI.Elements.StackPanel { }
+                        private class Hidden : BubuUI.Controls.StackPanel { }
+                        public class Visible : BubuUI.Controls.StackPanel { }
                     }
                 }
                 """),
@@ -119,8 +119,8 @@ public class DirectiveImportCompletionTests
     }
 
     [Theory]
-    [InlineData("@using Control = BubuUI.Elements.But|", "BubuUI.Elements.Button", "@using Control = BubuUI.Elements.Button")]
-    [InlineData("@using UI = BubuUI.Ele|", "BubuUI.Elements", "@using UI = BubuUI.Elements")]
+    [InlineData("@using Control = BubuUI.Controls.But|", "BubuUI.Controls.Button", "@using Control = BubuUI.Controls.Button")]
+    [InlineData("@using UI = BubuUI.Con|", "BubuUI.Controls", "@using UI = BubuUI.Controls")]
     [InlineData("@using Value=Plain.Models.Wid|", "Plain.Models.Widget", "@using Value=Plain.Models.Widget")]
     [InlineData("@using Shell=BubuUI.Win|", "BubuUI.Window", "@using Shell=BubuUI.Window")]
     public void AliasTargetPathCompletionPreservesTheDeclaration(string marked, string label, string expected)
@@ -192,9 +192,9 @@ public class DirectiveImportCompletionTests
     }
 
     [Theory]
-    [InlineData("@namespace Demo\n@using global::System.Te|\n@using BubuUI.Elements\n<StackPanel />\n@code { public StringBuilder Value = new(); }",
+    [InlineData("@namespace Demo\n@using global::System.Te|\n@using BubuUI.Controls\n<StackPanel />\n@code { public StringBuilder Value = new(); }",
         "global::System.Text")]
-    [InlineData("@namespace global::Plain.Mod|\n@using BubuUI.Elements\n<StackPanel />", "global::Plain.Models")]
+    [InlineData("@namespace global::Plain.Mod|\n@using BubuUI.Controls\n<StackPanel />", "global::Plain.Models")]
     public void AcceptingGlobalQualifiedNamespaceInputCommitsValidTemplateSyntax(string marked, string label)
     {
         var (analysis, offset) = Analyze(marked);
@@ -220,10 +220,10 @@ public class DirectiveImportCompletionTests
     [InlineData(" \t; \t")]
     public void GlobalQualifiedImportRequestsDoNotDuplicateAnExistingNamespaceImport(string ending)
     {
-        var (analysis, _) = Analyze("@namespace Demo" + ending + "\n@using System.Text" + ending + "\n@using BubuUI.Elements" + ending + "\n<StackPanel />|");
+        var (analysis, _) = Analyze("@namespace Demo" + ending + "\n@using System.Text" + ending + "\n@using BubuUI.Controls" + ending + "\n<StackPanel />|");
 
         Assert.Null(UiImportService.CreateImportEdit(analysis, "global::System.Text"));
-        Assert.Null(UiImportService.CreateImportEdit(analysis, "global::BubuUI.Elements"));
+        Assert.Null(UiImportService.CreateImportEdit(analysis, "global::BubuUI.Controls"));
     }
 
     [Fact]
@@ -245,12 +245,12 @@ public class DirectiveImportCompletionTests
         Assert.True(service.Documents.TryGet(uri, out var document));
 
         Assert.Single(item.AdditionalEdits!);
-        Assert.Equal("@namespace Demo\n@using BubuUI.Elements\n<Button", Apply(document.Text, list, item));
+        Assert.Equal("@namespace Demo\n@using BubuUI.Controls\n<Button", Apply(document.Text, list, item));
     }
 
     [Theory]
-    [InlineData("@namespace Demo\n@using BubuUI.Elements\n<But|")]
-    [InlineData("@namespace BubuUI.Elements.Demo\n<But|")]
+    [InlineData("@namespace Demo\n@using BubuUI.Controls\n<But|")]
+    [InlineData("@namespace BubuUI.Controls.Demo\n<But|")]
     public void VisibleTagNamespacesDoNotProduceDuplicateImports(string marked)
     {
         var (service, uri, offset) = TestHost.Open(marked);

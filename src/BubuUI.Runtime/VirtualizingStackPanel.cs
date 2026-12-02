@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BubuUI;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>
 /// 列表虚拟化（G4 布局切片）：只实例化视口可见（含上下各 1 个缓冲）的 item 容器，

@@ -7,7 +7,7 @@ namespace BubuUI.Ide.Tests;
 /// <summary>悬停要把「这个名字是什么」答完整：CLR 类型、内容模型、属性类型、事件签名。</summary>
 public class HoverTests
 {
-    private const string Using = "@using BubuUI.Elements\n\n";
+    private const string Using = "@using BubuUI.Controls\n\n";
 
     [Fact]
     public void TagHover_ShowsTheClrTypeAndContentModel()
@@ -16,7 +16,7 @@ public class HoverTests
         var hover = service.Hover(uri, offset);
 
         Assert.NotNull(hover);
-        Assert.Contains("BubuUI.Elements.Button", hover!.Markdown);
+        Assert.Contains("BubuUI.Controls.Button", hover!.Markdown);
         Assert.Contains("control", hover.Markdown);
         Assert.Contains("content: text", hover.Markdown);
     }

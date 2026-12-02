@@ -1,6 +1,6 @@
 @class FluentTextStyles
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 
 @theme FluentTextBox for TextBox {
     Template: template(FluentTextBoxTemplate);

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 // Used by bench-properties.ps1 against the old and current runtime, with identical inputs.
 Run("writes-10000", () => {

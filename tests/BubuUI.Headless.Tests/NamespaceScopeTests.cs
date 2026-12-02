@@ -44,7 +44,7 @@ public class NamespaceScopeTests
     public void SameNamespace_ResolvesWithoutUsing()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @namespace App
 
             <StackPanel><Card /></StackPanel>
@@ -61,7 +61,7 @@ public class NamespaceScopeTests
     {
         // C# 的简单名查找会逐级往外走：`namespace App.Gallery` 内可以直接用 `App.Card`
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @namespace App.Gallery
 
             <StackPanel><Card /></StackPanel>
@@ -79,7 +79,7 @@ public class NamespaceScopeTests
         // 内层已声明同名类型时，外层/导入命名空间的同名类型在 C# 里根本不可见——
         // 所以这里必须是「唯一命中」，不能塌成 EUI016 歧义。
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Other
             @namespace App
 
@@ -101,7 +101,7 @@ public class NamespaceScopeTests
     {
         // K31：别名是模板内最具体的选择，优先级高于「同命名空间隐式可见」
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Card = Other.Card
             @namespace App
 
@@ -124,7 +124,7 @@ public class NamespaceScopeTests
             namespace App.Gallery { public class Card : StackPanel { } }
             """);
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @namespace App.Gallery
 
             <StackPanel><Card /></StackPanel>
@@ -141,7 +141,7 @@ public class NamespaceScopeTests
     {
         var catalog = UiTestCatalogs.Scan("namespace Other { public class Card : StackPanel { } }");
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @namespace App
 
             <StackPanel><Card /></StackPanel>
@@ -161,7 +161,7 @@ public class NamespaceScopeTests
         // 未声明 @namespace 时（EUI055 的场合）不做隐式可见：否则「没写声明」会顺带改变
         // 标签解析口径，让人分不清错误来自哪一条规则。
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using App
 
             <StackPanel><Card /></StackPanel>

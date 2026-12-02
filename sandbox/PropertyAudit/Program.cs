@@ -3,17 +3,17 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using BubuUI.Themes.Fluent;
-using Calendar = BubuUI.Elements.Calendar;
+using Calendar = BubuUI.Controls.Calendar;
 
 // Diagnostic observations, not pass/fail tests: an unchanged frame can be intentional
 // (e.g. a focus-only property). Interpret results alongside the implementation.
 var results = new List<object>();
 var types = typeof(StackPanel).Assembly.GetTypes()
     .Where(t => t.IsPublic && !t.IsAbstract && typeof(Element).IsAssignableFrom(t)
-        && t.Namespace == "BubuUI.Elements" && t.GetConstructor(Type.EmptyTypes) is not null)
+        && t.Namespace == "BubuUI.Controls" && t.GetConstructor(Type.EmptyTypes) is not null)
     .OrderBy(t => t.Name).ToArray();
 var probes = new (string Name, object Before, object After)[]
 {
@@ -195,7 +195,7 @@ static Element Create(Type type)
             panel.Children.Add(new Border { Width = 50, Height = 20, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
             panel.Children.Add(new Border { Width = 60, Height = 30, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top }); break;
         case Image image: image.Source = ImageHandle.Solid(20, 20, Color.White); break;
-        case BubuUI.Elements.Path path: path.Data = "M0 0 L20 0 L10 20 Z"; break;
+        case BubuUI.Controls.Path path: path.Data = "M0 0 L20 0 L10 20 Z"; break;
         case RangeControl range: range.Value = 40; break;
     }
     return e;

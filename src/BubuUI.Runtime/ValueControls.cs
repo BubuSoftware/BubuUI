@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public class ToggleButton : Button
 {

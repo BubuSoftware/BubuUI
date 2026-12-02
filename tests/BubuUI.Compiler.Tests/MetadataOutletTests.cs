@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Compiler;
 using BubuUI.Compiler.Generator;
 using BubuUI.Compiler.Metadata;
@@ -59,7 +59,7 @@ public class MetadataOutletTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
     }
 
-    private static GeneratorRunResult Run(string codeBehind, string ui = "@using BubuUI.Elements\n<StackPanel />",
+    private static GeneratorRunResult Run(string codeBehind, string ui = "@using BubuUI.Controls\n<StackPanel />",
         string? referencedLibrary = null, string[]? extraUiPaths = null)
     {
         var fixture = NamespaceDeclarationFixture.Prepare(UiPath, codeBehind);
@@ -107,7 +107,7 @@ public class MetadataOutletTests
     {
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
 public static class ProbeEventHost
 {
@@ -130,7 +130,7 @@ public static readonly RoutedEvent FooEvent = new RoutedEvent("Foo", RoutingStra
     {
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
 public class KeyBox : StackPanel
 {
@@ -154,9 +154,9 @@ public string Key { get => ""; set { } }
     {
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
-public sealed class BadCard : global::BubuUI.Elements.StackPanel
+public sealed class BadCard : global::BubuUI.Controls.StackPanel
 {
 public System.Span<int> Count { get; set; }
 }
@@ -178,7 +178,7 @@ public System.Span<int> Count { get; set; }
         // design/14 §14.9.2：源项目控件的元数据错误归 EUI026；EUI019 只对引用程序集的使用点成立。
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
 public class BrokenBox : StackPanel
 {
@@ -200,7 +200,7 @@ public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<B
     {
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
 public static class ProbeEventHost
 {
@@ -220,7 +220,7 @@ public static readonly RoutedEvent FooEvent = new RoutedEvent("Foo", RoutingStra
     {
         var lib = EmitLibrary("MetadataOutletLib", """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 namespace ProbeLib;
 public class BrokenBox : StackPanel
 {
@@ -229,7 +229,7 @@ public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<B
 }
 """);
 
-        var result = Run(CleanCodeBehind, "@using ProbeLib\n@using BubuUI.Elements\n<BrokenBox Size=\"4\" />", referencedLibrary: lib);
+        var result = Run(CleanCodeBehind, "@using ProbeLib\n@using BubuUI.Controls\n<BrokenBox Size=\"4\" />", referencedLibrary: lib);
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI019");       // D74 ① 使用点
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI026"); // 无源声明可定位
@@ -240,7 +240,7 @@ public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<B
     {
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public class KeyBox : StackPanel
 {
 public static readonly UiProperty<string> KeyProperty = UiProperty<string>.Register<KeyBox>("Key", "", options: new PropertyOptions());
@@ -264,7 +264,7 @@ public string Key { get => ""; set { } }
         // `[UiTag]` 退役后，重名只能来自「不同命名空间的同名类型」——第三方库撞名的主场景。
         const string source = """
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 public partial class Probe { }
 namespace A { public class DupBox : StackPanel { } }
 namespace B { public class DupBox : StackPanel { } }
@@ -286,7 +286,7 @@ namespace B { public class DupBox : StackPanel { } }
     [InlineData("public class GenericBox<T> : StackPanel { }", "GenericBox", "EUI030")]
     public void UnavailableTag_ReportsItsReasonCodeAtUseSite(string declaration, string tag, string expectedCode)
     {
-        var result = Run($"using BubuUI; using BubuUI.Elements; {CleanCodeBehind} {declaration}", $"<{tag} />");
+        var result = Run($"using BubuUI; using BubuUI.Controls; {CleanCodeBehind} {declaration}", $"<{tag} />");
 
         Assert.Contains(result.Diagnostics, d => d.Id == expectedCode);
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI001");
@@ -295,7 +295,7 @@ namespace B { public class DupBox : StackPanel { } }
     [Fact]
     public void UnknownTag_StillReportsEUI001()
     {
-        var result = Run(CleanCodeBehind, "@using BubuUI.Elements\n<NoSuchTag />");
+        var result = Run(CleanCodeBehind, "@using BubuUI.Controls\n<NoSuchTag />");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI001");
         Assert.Contains("NoSuchTag", diag.GetMessage());

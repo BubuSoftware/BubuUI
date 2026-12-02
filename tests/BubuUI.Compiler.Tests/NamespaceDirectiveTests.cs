@@ -61,8 +61,8 @@ public class NamespaceDirectiveTests
     [Theory]
     [InlineData("@namespace Demo", "namespace", "Demo")]
     [InlineData("@template Button", "template", "Button")]
-    [InlineData("@using BubuUI.Elements", "using", "BubuUI.Elements")]
-    [InlineData("@using Btn = global::BubuUI.Elements.Button", "using", "global::BubuUI.Elements.Button")]
+    [InlineData("@using BubuUI.Controls", "using", "BubuUI.Controls")]
+    [InlineData("@using Btn = global::BubuUI.Controls.Button", "using", "global::BubuUI.Controls.Button")]
     public void LineDirectivesAcceptOptionalSemicolonsAndKeepNameSpans(string directive, string name, string value)
     {
         foreach (var ending in new[] { "", ";", " \t; \t" })
@@ -136,7 +136,7 @@ public class NamespaceDirectiveTests
     [Fact]
     public void Missing_ReportsEui055_AndProducesNoSource()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel />\n");
+        var result = Run("@using BubuUI.Controls\n<StackPanel />\n");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI055");
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, diag.Severity);
@@ -158,7 +158,7 @@ public class NamespaceDirectiveTests
     [Fact]
     public void Mismatch_ReportsEui056_AtDeclaration()
     {
-        var result = Run("@using BubuUI.Elements\n@namespace Gallery\n<StackPanel />\n",
+        var result = Run("@using BubuUI.Controls\n@namespace Gallery\n<StackPanel />\n",
             "namespace Demo;\npublic partial class Probe { }");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI056");
@@ -171,7 +171,7 @@ public class NamespaceDirectiveTests
     [Fact]
     public void Match_GeneratesInDeclaredNamespace()
     {
-        var result = Run("@using BubuUI.Elements\n@namespace Demo\n<StackPanel />\n",
+        var result = Run("@using BubuUI.Controls\n@namespace Demo\n<StackPanel />\n",
             "namespace Demo;\npublic partial class Probe { }");
 
         Assert.Empty(result.Diagnostics);
@@ -182,7 +182,7 @@ public class NamespaceDirectiveTests
     public void NoCodeBehind_DeclaredNamespaceWinsOverRootNamespace()
     {
         // 无 Probe 类但有 @code（K23 ④）→ 不该报 EUI005；命名空间必须取声明值而非 RootNamespace。
-        var result = Run("@using BubuUI.Elements\n@namespace Gallery.Samples\n<StackPanel />\n@code { public int n; }\n",
+        var result = Run("@using BubuUI.Controls\n@namespace Gallery.Samples\n<StackPanel />\n@code { public int n; }\n",
             "public partial class Other { }");
 
         Assert.Empty(result.Diagnostics);
@@ -196,7 +196,7 @@ public class NamespaceDirectiveTests
     {
         // 全局命名空间的 code-behind 无法与任何声明相等——C# 写不出 global namespace 声明，
         // 所以契约在这里没有可写形式，只能把类搬进命名空间。
-        var result = Run("@using BubuUI.Elements\n@namespace Demo\n<StackPanel />\n");
+        var result = Run("@using BubuUI.Controls\n@namespace Demo\n<StackPanel />\n");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI056");
         Assert.Contains("global namespace", diag.GetMessage());
@@ -207,7 +207,7 @@ public class NamespaceDirectiveTests
     public void GlobalKeyword_IsAnOrdinaryName_NotAnEscapeHatch()
     {
         // `@namespace global` 不表示「无命名空间」，对全局 code-behind 依然不一致。
-        var result = Run("@using BubuUI.Elements\n@namespace global\n<StackPanel />\n");
+        var result = Run("@using BubuUI.Controls\n@namespace global\n<StackPanel />\n");
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI056");
     }

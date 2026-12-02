@@ -144,7 +144,7 @@ public class InjectDirectiveTests
     {
         var diags = new List<UiDiagnostic>();
         var doc = FrontEnd.Parse(
-            "@using BubuUI.Elements\n@if (true) {\n@inject ICache Cache\n}\n<StackPanel />\n",
+            "@using BubuUI.Controls\n@if (true) {\n@inject ICache Cache\n}\n<StackPanel />\n",
             "Probe.bui", diags);
         Assert.DoesNotContain(diags, d => d.IsError);
 
@@ -159,7 +159,7 @@ public class InjectDirectiveTests
     public void DuplicatePropertyName_ReportsEui065_AndProducesNoSource()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n" +
+            "@namespace Demo\n@using BubuUI.Controls\n" +
             "@inject System.IServiceProvider Cache\n@inject System.IServiceProvider Cache\n<StackPanel />\n");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI065");
@@ -174,7 +174,7 @@ public class InjectDirectiveTests
     public void GeneratedNameCollision_ReportsEui045_ButKeepsGeneratedCode()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n@inject System.IServiceProvider Render\n<StackPanel />\n");
+            "@namespace Demo\n@using BubuUI.Controls\n@inject System.IServiceProvider Render\n<StackPanel />\n");
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI045");
         Assert.Contains("Render", diag.GetMessage());
@@ -185,7 +185,7 @@ public class InjectDirectiveTests
     public void CodeMemberConflict_ReportsEui045_ButKeepsGeneratedCode()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n@inject System.IServiceProvider Cache\n<StackPanel />\n" +
+            "@namespace Demo\n@using BubuUI.Controls\n@inject System.IServiceProvider Cache\n<StackPanel />\n" +
             "@code { public int Cache; }\n");
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI045" && d.GetMessage().Contains("Cache"));
@@ -196,7 +196,7 @@ public class InjectDirectiveTests
     public void CodeBehindConflict_ReportsEui045_ButKeepsGeneratedCode()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n@inject System.IServiceProvider Cache\n<StackPanel />\n",
+            "@namespace Demo\n@using BubuUI.Controls\n@inject System.IServiceProvider Cache\n<StackPanel />\n",
             "namespace Demo;\npublic partial class Probe { public int Cache; }");
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI045" && d.GetMessage().Contains("Cache"));
@@ -209,7 +209,7 @@ public class InjectDirectiveTests
     public void Generated_EmitsPropertyAndFrontLoadedResolution()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n@inject System.IServiceProvider Cache\n<StackPanel />\n");
+            "@namespace Demo\n@using BubuUI.Controls\n@inject System.IServiceProvider Cache\n<StackPanel />\n");
 
         Assert.Empty(result.Diagnostics);
         var code = Generated(result);
@@ -244,7 +244,7 @@ public class InjectDirectiveTests
     public void Generated_MultipleInjects_PropertiesAndResolutionsFollowDeclarationOrder()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n" +
+            "@namespace Demo\n@using BubuUI.Controls\n" +
             "@inject System.IServiceProvider Cache\n@inject System.IServiceProvider Second\n<StackPanel />\n");
 
         Assert.Empty(result.Diagnostics);
@@ -261,7 +261,7 @@ public class InjectDirectiveTests
     public void Generated_TemplateView_InjectsIntoTemplateViewClass()
     {
         var result = Run(
-            "@namespace Demo\n@using BubuUI.Elements\n@template Button\n@inject System.IServiceProvider Cache\n<StackPanel />\n",
+            "@namespace Demo\n@using BubuUI.Controls\n@template Button\n@inject System.IServiceProvider Cache\n<StackPanel />\n",
             "public partial class Other { }");
 
         Assert.Empty(result.Diagnostics);
@@ -278,7 +278,7 @@ public class InjectDirectiveTests
     public void Generated_CompilesClean_AgainstCodeBehind()
     {
         const string ui =
-            "@namespace Demo\n@using BubuUI.Elements\n@inject System.IServiceProvider Cache\n<StackPanel />\n";
+            "@namespace Demo\n@using BubuUI.Controls\n@inject System.IServiceProvider Cache\n<StackPanel />\n";
         const string codeBehind = "namespace Demo;\npublic partial class Probe { }";
         var result = Run(ui, codeBehind);
         Assert.Empty(result.Diagnostics);

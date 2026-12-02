@@ -21,7 +21,7 @@ public sealed class TypedStyleLanguageTests
     {
         foreach (var ui in new[] { false, true })
         {
-            var marked = ui ? "@namespace Demo\n@using BubuUI.Elements\n@style { " + source + " }\n<Button />" : "@using BubuUI.Elements\n" + source;
+            var marked = ui ? "@namespace Demo\n@using BubuUI.Controls\n@style { " + source + " }\n<Button />" : "@using BubuUI.Controls\n" + source;
             var (service, uri, offset) = Open(marked, ui);
             var completion = service.Complete(uri, offset);
             Assert.Contains(completion.Items, i => i.Label == expected);
@@ -37,14 +37,14 @@ public sealed class TypedStyleLanguageTests
     [InlineData("Button { IsVisible: theme(true, |); }", "resource")]
     public void CompletionExcludesInvalidTransitionAndThemeChoices(string source, string excluded)
     {
-        var (service, uri, offset) = Open("@using BubuUI.Elements\n" + source);
+        var (service, uri, offset) = Open("@using BubuUI.Controls\n" + source);
         Assert.DoesNotContain(service.Complete(uri, offset).Items, i => i.Label == excluded);
     }
 
     [Fact]
     public void TransitionCandidatesUseInlineElementAndExposeOnlyAnimationProperties()
     {
-        var (service, uri, offset) = Open("@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"@transition | { Duration: 140ms; }\" />", true);
+        var (service, uri, offset) = Open("@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"@transition | { Duration: 140ms; }\" />", true);
         var items = service.Complete(uri, offset).Items;
         Assert.Contains(items, i => i.Label == "Background");
         Assert.Contains(items, i => i.Label == "CornerRadius");
@@ -54,7 +54,7 @@ public sealed class TypedStyleLanguageTests
     [Fact]
     public void ClassCandidatesIncludeNestedDeclarationsAndRespectTheirTarget()
     {
-        var (service, uri, offset) = Open("@using BubuUI.Elements\n.panel { > Button.primary { Width: 20; } }\nTextBlock.caption { FontSize: 13; }\nButton.| {}");
+        var (service, uri, offset) = Open("@using BubuUI.Controls\n.panel { > Button.primary { Width: 20; } }\nTextBlock.caption { FontSize: 13; }\nButton.| {}");
         var items = service.Complete(uri, offset).Items;
         Assert.Contains(items, i => i.Label == "primary");
         Assert.DoesNotContain(items, i => i.Label == "caption");
@@ -63,13 +63,13 @@ public sealed class TypedStyleLanguageTests
     [Fact]
     public void TransitionFieldsDoNotOfferUiPropertySpellingFixes()
     {
-        var (service, uri, offset) = Open("@using BubuUI.Elements\nButton { @transition Background { Duration: 140ms; Easing: CubicOut; } }|");
+        var (service, uri, offset) = Open("@using BubuUI.Controls\nButton { @transition Background { Duration: 140ms; Easing: CubicOut; } }|");
         Assert.DoesNotContain(service.CodeActions(uri), a => a.Title.Contains("Replace"));
     }
 
     [Theory]
-    [InlineData("@using BubuUI.Elements\n.panel > Button { HorizontalP| }")]
-    [InlineData("@using BubuUI.Elements\n.panel { > Button { HorizontalP| } }")]
+    [InlineData("@using BubuUI.Controls\n.panel > Button { HorizontalP| }")]
+    [InlineData("@using BubuUI.Controls\n.panel { > Button { HorizontalP| } }")]
     public void StructuralSelectorsCompletePropertiesOnTheRightmostTarget(string marked)
     {
         var (service, uri, offset) = Open(marked);
@@ -82,8 +82,8 @@ public sealed class TypedStyleLanguageTests
         var (service, style, offset) = Open(".pri|mary { Background: #fff; }");
         var global = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", "Global.bui"));
         var local = DocumentStore.PathToUri(Path.Combine(Path.GetTempPath(), "typed-style-tests", "Local.bui"));
-        service.Documents.Open(global, "@namespace Demo\n@using BubuUI.Elements\n<Button Class=\"primary\" />", 1);
-        service.Documents.Open(local, "@namespace Demo\n@using BubuUI.Elements\n@style { .local-primary { Background: #111; } }\n<Button Class=\"local-primary\" />", 1);
+        service.Documents.Open(global, "@namespace Demo\n@using BubuUI.Controls\n<Button Class=\"primary\" />", 1);
+        service.Documents.Open(local, "@namespace Demo\n@using BubuUI.Controls\n@style { .local-primary { Background: #111; } }\n<Button Class=\"local-primary\" />", 1);
         var rename = Assert.IsType<UiRenameResult>(service.Rename(style, offset, "accent"));
         Assert.Equal(2, rename.Files.Count);
         Assert.DoesNotContain(rename.Files, f => f.Path!.EndsWith("Local.bui"));
@@ -100,7 +100,7 @@ public sealed class TypedStyleLanguageTests
     [Fact]
     public void ImportedThemeModulesUseTypedPropertiesForClassSelectors()
     {
-        var (service, uri, offset) = Open("@using BubuUI.Elements\n@theme Rounded for Button {}\n.old { CornerRadius: th|; }");
+        var (service, uri, offset) = Open("@using BubuUI.Controls\n@theme Rounded for Button {}\n.old { CornerRadius: th|; }");
         Assert.Equal("theme", Assert.Single(service.Complete(uri, offset).Items).Label);
     }
 
@@ -169,7 +169,7 @@ public sealed class TypedStyleLanguageTests
 
     [Theory]
     [InlineData("@namespace Demo\n@style { .x { Backgrou|nd: #fff; } }\n<Border />")]
-    [InlineData("@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"Backgrou|nd: #fff;\" />")]
+    [InlineData("@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"Backgrou|nd: #fff;\" />")]
     public void PropertyMetadataAndDefinitionsUseOriginalUiRanges(string marked)
     {
         var (service, uri, offset) = Open(marked, true);
@@ -186,7 +186,7 @@ public sealed class TypedStyleLanguageTests
     [InlineData("@style { .a { Back|", "Background")]
     public void IncompleteIslandsComplete(string marked, string expected)
     {
-        var (service, uri, offset) = Open("@namespace Demo\n@using BubuUI.Elements\n" + marked, true);
+        var (service, uri, offset) = Open("@namespace Demo\n@using BubuUI.Controls\n" + marked, true);
         Assert.Contains(service.Complete(uri, offset).Items, i => i.Label == expected);
     }
 

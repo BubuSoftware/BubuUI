@@ -53,7 +53,7 @@ Popup 阴影通过通用 `IElementDrawingContext.DrawShadow` 绘制高斯模糊�
 主题包可公开静态 `ThemeResource<T>` 字段，在 `.bss` 通过直接字段引用复用：
 
 ```scss
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 @using BubuUI.Themes.Fluent;
 
 Button.primary {

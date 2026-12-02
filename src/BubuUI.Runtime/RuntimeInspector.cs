@@ -1,5 +1,5 @@
 using System.Globalization;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using static BubuUI.Element;
 

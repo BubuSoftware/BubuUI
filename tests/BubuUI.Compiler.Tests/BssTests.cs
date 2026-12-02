@@ -42,7 +42,7 @@ public class BssTests
     }
     [Theory]
     [InlineData("")]
-    [InlineData("@using BubuUI.Elements\n")]
+    [InlineData("@using BubuUI.Controls\n")]
     [InlineData("@namespace Example\n")]
     public void DirectivesDoNotChangeClassPropertyIdentity(string prefix)
     {
@@ -58,8 +58,8 @@ public class BssTests
     public void AllThreeEntryPointsUseTheSameProperty(string declaration, string field)
     {
         var sheet = Success(".x { " + declaration + " }");
-        var block = Success(ui: "@using BubuUI.Elements\n@style { .x { " + declaration + " } }\n<Border Class=\"x\" />");
-        var inline = Success(ui: "@using BubuUI.Elements\n<Border Style=\"" + declaration + "\" />");
+        var block = Success(ui: "@using BubuUI.Controls\n@style { .x { " + declaration + " } }\n<Border Class=\"x\" />");
+        var inline = Success(ui: "@using BubuUI.Controls\n<Border Style=\"" + declaration + "\" />");
         foreach (var code in new[] {sheet, block, inline}) Assert.Contains("global::BubuUI.Element." + field, code);
         Assert.Contains("ApplyLocal", inline);
     }
@@ -74,8 +74,8 @@ public class BssTests
     {
         var results = new[] {
             Compile(".x { " + declaration + " }"),
-            Compile(ui: "@using BubuUI.Elements\n@style { .x { " + declaration + " } }\n<Border Class=\"x\" />"),
-            Compile(ui: "@using BubuUI.Elements\n<Border Style=\"" + declaration + "\" />")
+            Compile(ui: "@using BubuUI.Controls\n@style { .x { " + declaration + " } }\n<Border Class=\"x\" />"),
+            Compile(ui: "@using BubuUI.Controls\n<Border Style=\"" + declaration + "\" />")
         };
         foreach (var (result, _, _) in results) Assert.Contains(result.Diagnostics, d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
     }
@@ -83,20 +83,20 @@ public class BssTests
     public void ClassOnlyRulesCannotWriteDerivedProperties()
     {
         Assert.Contains(Compile(".x { FontSize: 14; }").Result.Diagnostics, d => d.GetMessage().Contains("not a styled property"));
-        Assert.Contains("TextBlock.FontSizeProperty", Success("@using BubuUI.Elements\nTextBlock.x { FontSize: 14; }"));
-        Assert.Contains("TextBlock.FontSizeProperty", Success(ui: "@using BubuUI.Elements\n<TextBlock Style=\"FontSize: 14\" />"));
+        Assert.Contains("TextBlock.FontSizeProperty", Success("@using BubuUI.Controls\nTextBlock.x { FontSize: 14; }"));
+        Assert.Contains("TextBlock.FontSizeProperty", Success(ui: "@using BubuUI.Controls\n<TextBlock Style=\"FontSize: 14\" />"));
     }
     [Fact]
     public void ScopedStylesResolveHostImportsAndNamespace()
     {
-        var code = Success(ui: "@namespace Example\n@using BubuUI.Elements\n@style { TextBlock.note { FontSize: 14; } }\n<TextBlock Class=\"note\" />");
+        var code = Success(ui: "@namespace Example\n@using BubuUI.Controls\n@style { TextBlock.note { FontSize: 14; } }\n<TextBlock Class=\"note\" />");
         Assert.DoesNotContain("Probe__note", code);
         Assert.Contains("TextBlock.FontSizeProperty", code);
     }
     [Fact]
     public void StructuralSelectorsDoNotInjectSyntheticClasses()
     {
-        var code = Success("@using BubuUI.Elements\n.panel { > Button { Width: 20; } TextBlock.note { FontSize: 14; } }");
+        var code = Success("@using BubuUI.Controls\n.panel { > Button { Width: 20; } TextBlock.note { FontSize: 14; } }");
         Assert.Contains("MatchesAncestor", code);
         Assert.DoesNotContain("panel__button", code);
     }
@@ -139,40 +139,40 @@ public class BssTests
     public void InlineResourceIsCheckedAgainstTargetTypeAndHostScope()
     {
         const string source = "namespace Demo { public static class Palette { public static readonly BubuUI.ThemeResource<BubuUI.UiColor> Accent = new(e => new(1,2,3)); } }";
-        var code = Success(ui: "@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"Background: resource(Palette.Accent)\" />", source: source);
+        var code = Success(ui: "@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"Background: resource(Palette.Accent)\" />", source: source);
         Assert.Contains("global::Demo.Palette.Accent.Resolve", code);
-        var bad = Compile(ui: "@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"Width: resource(Palette.Accent)\" />", source: source);
+        var bad = Compile(ui: "@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"Width: resource(Palette.Accent)\" />", source: source);
         Assert.Contains(bad.Result.Diagnostics, d => d.GetMessage().Contains("requires"));
     }
 
     private const string TemplateSource = """
         namespace Demo {
-            public sealed class ButtonSkin : BubuUI.ControlTemplate<BubuUI.Elements.Button> {
-                protected override BubuUI.TemplateInstance Build(BubuUI.Elements.Button owner) => new(new BubuUI.Elements.Border());
+            public sealed class ButtonSkin : BubuUI.ControlTemplate<BubuUI.Controls.Button> {
+                protected override BubuUI.TemplateInstance Build(BubuUI.Controls.Button owner) => new(new BubuUI.Controls.Border());
             }
         }
         """;
     [Fact]
     public void NamedThemesAreAvailableToAllStyleEntryPoints()
     {
-        const string sheet = "@using BubuUI.Elements\n@using Demo\n@theme Accent for Button { Template: template(ButtonSkin); }\nButton { Theme: resource(TestStyles.Accent); }";
-        var code = Success(sheet, "@namespace Demo\n@using BubuUI.Elements\n@style { Button { Theme: resource(TestStyles.Accent); } }\n<Button Style=\"Theme: resource(TestStyles.Accent)\" />", TemplateSource);
+        const string sheet = "@using BubuUI.Controls\n@using Demo\n@theme Accent for Button { Template: template(ButtonSkin); }\nButton { Theme: resource(TestStyles.Accent); }";
+        var code = Success(sheet, "@namespace Demo\n@using BubuUI.Controls\n@style { Button { Theme: resource(TestStyles.Accent); } }\n<Button Style=\"Theme: resource(TestStyles.Accent)\" />", TemplateSource);
         Assert.Contains("global::TestStyles.Accent", code);
-        var bad = Compile(sheet, "@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"Theme: resource(TestStyles.Accent)\" />", TemplateSource);
+        var bad = Compile(sheet, "@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"Theme: resource(TestStyles.Accent)\" />", TemplateSource);
         Assert.Contains(bad.Result.Diagnostics, d => d.GetMessage().Contains("incompatible"));
     }
     [Fact]
     public void TemplateValuesAreCheckedAtAllStyleEntryPoints()
     {
-        Success("@using BubuUI.Elements\n@using Demo\nButton { Template: template(ButtonSkin); }", source: TemplateSource);
-        Success(ui: "@namespace Demo\n@using BubuUI.Elements\n@style { Button { Template: template(ButtonSkin); } }\n<Button Style=\"Template: template(ButtonSkin)\" />", source: TemplateSource);
-        var invalid = Compile(ui: "@namespace Demo\n@using BubuUI.Elements\n<Border Style=\"Template: template(ButtonSkin)\" />", source: TemplateSource);
+        Success("@using BubuUI.Controls\n@using Demo\nButton { Template: template(ButtonSkin); }", source: TemplateSource);
+        Success(ui: "@namespace Demo\n@using BubuUI.Controls\n@style { Button { Template: template(ButtonSkin); } }\n<Button Style=\"Template: template(ButtonSkin)\" />", source: TemplateSource);
+        var invalid = Compile(ui: "@namespace Demo\n@using BubuUI.Controls\n<Border Style=\"Template: template(ButtonSkin)\" />", source: TemplateSource);
         Assert.Contains(invalid.Result.Diagnostics, d => d.GetMessage().Contains("incompatible"));
     }
     [Fact]
     public void QuotedValuesKeepDollarSignsAndCommas()
     {
-        var code = Success("@using BubuUI.Elements\nButton { Label: theme(\"$price, dark\", \"$price, light\"); }");
+        var code = Success("@using BubuUI.Controls\nButton { Label: theme(\"$price, dark\", \"$price, light\"); }");
         Assert.Contains("$price, dark", code);
         Assert.Contains("$price, light", code);
     }
@@ -180,19 +180,19 @@ public class BssTests
     [Fact]
     public void NestedClassDeclarationsAndInlineTransitionBlocksUseSharedSyntax()
     {
-        Success(ui: "@using BubuUI.Elements\n@style { .panel { > Border.inner { Width: 20; } } }\n<StackPanel Class=\"panel\"><Border Class=\"inner\" /></StackPanel>");
-        Success(ui: "@using BubuUI.Elements\n<Border Style=\"@transition Background { Duration: 100ms; Easing: Linear; }\" />");
+        Success(ui: "@using BubuUI.Controls\n@style { .panel { > Border.inner { Width: 20; } } }\n<StackPanel Class=\"panel\"><Border Class=\"inner\" /></StackPanel>");
+        Success(ui: "@using BubuUI.Controls\n<Border Style=\"@transition Background { Duration: 100ms; Easing: Linear; }\" />");
     }
 
     [Fact]
     public void ScopedTemplateSelectorsKeepPublicPartClassNames()
     {
-        var code = Success(ui: "@using BubuUI.Elements\n@style { Button /template/ Border.chrome { CornerRadius: 9; } }\n<Button />");
+        var code = Success(ui: "@using BubuUI.Controls\n@style { Button /template/ Border.chrome { CornerRadius: 9; } }\n<Button />");
         Assert.Contains("Contains(p.Classes, \"chrome\")", code);
         Assert.DoesNotContain("Probe__chrome", code);
     }
 
     [Fact]
     public void EmptyInlineStyleIsAnEmptyDeclarationList()
-        => Success(ui: "@using BubuUI.Elements\n<Border Style=\" \" />");
+        => Success(ui: "@using BubuUI.Controls\n<Border Style=\" \" />");
 }

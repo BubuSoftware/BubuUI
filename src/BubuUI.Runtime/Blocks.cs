@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace BubuUI;
 

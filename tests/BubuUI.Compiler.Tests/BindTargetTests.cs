@@ -30,7 +30,7 @@ public class BindTargetTests
 
         public partial class Probe { public bool flag; public string text = ""; }
 
-        public class Card : global::BubuUI.Elements.StackPanel
+        public class Card : global::BubuUI.Controls.StackPanel
         {
             public string Plain { get; set; } = "";
             public string? Title { get; set; }
@@ -83,7 +83,7 @@ public class BindTargetTests
     }
 
     private static string Ui(string attribute, string tag = "Button") =>
-        "@using BubuUI.Elements\n" + $"<StackPanel><{tag} {attribute} /></StackPanel>";
+        "@using BubuUI.Controls\n" + $"<StackPanel><{tag} {attribute} /></StackPanel>";
 
     // ---- 可绑目标：不报错、真的生成绑定 ----
 
@@ -119,7 +119,7 @@ public class BindTargetTests
         const string codeBehind = """
             public partial class Probe { public int count; }
 
-            public class Counter : global::BubuUI.Elements.StackPanel
+            public class Counter : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public global::System.Action? CountChanged { get; set; }
@@ -143,7 +143,7 @@ public class BindTargetTests
         const string codeBehind = """
             public partial class Probe { public int count; }
 
-            public class Counter : global::BubuUI.Elements.StackPanel
+            public class Counter : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public global::System.Action<string?>? CountChanged { get; set; }
@@ -169,7 +169,7 @@ public class BindTargetTests
         const string codeBehind = """
             public partial class Probe { public int count; }
 
-            public class Counter : global::BubuUI.Elements.StackPanel
+            public class Counter : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public global::System.Action? CountChanged { get; set; }
@@ -179,7 +179,7 @@ public class BindTargetTests
             }
             """;
 
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Counter /></StackPanel>", codeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Counter /></StackPanel>", codeBehind);
         var catalog = BubuUI.Compiler.Metadata.UiCatalogFactory.Build(Compile(codeBehind));
         var counter = catalog.Elements.Single(e => e.Tag == "Counter");
 

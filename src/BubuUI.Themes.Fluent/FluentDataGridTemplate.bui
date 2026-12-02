@@ -1,5 +1,5 @@
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template DataGrid
 
 <Grid Padding={Owner.Padding} Background={Owner.Background} CornerRadius={Owner.CornerRadius} RowDefinitions="Auto,*">

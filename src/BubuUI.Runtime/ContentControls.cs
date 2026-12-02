@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>A single real child; replacement detaches, rather than disposes, caller-owned content.</summary>
 [UiContent(UiContentKind.Children, Target = nameof(Content))]

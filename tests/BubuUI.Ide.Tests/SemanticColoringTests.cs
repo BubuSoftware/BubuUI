@@ -25,7 +25,7 @@ public class SemanticColoringTests
 
     private const string CounterDoc = """
         @namespace Gallery
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
             <TextBlock>{task.Name}</TextBlock>
             <TextBlock>{Count()}</TextBlock>
@@ -149,7 +149,7 @@ public class SemanticColoringTests
     {
         const string text = """
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Button OnClick={CycleTheme}>Cycle</Button>
             @code {
                 void CycleTheme() { }
@@ -187,7 +187,7 @@ public class SemanticColoringTests
     {
         var text = """
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <TextBlock>{Message}</TextBlock>
             @code {
                 /* first comment line

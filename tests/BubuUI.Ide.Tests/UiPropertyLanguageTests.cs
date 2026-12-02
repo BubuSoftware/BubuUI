@@ -10,7 +10,7 @@ public class UiPropertyLanguageTests
     [InlineData("Inp|ut;", "Input")]
     public void ReferencesInsideAndAfterInitializersNavigateToAuthoredDeclarations(string markedReference, string name)
     {
-        var text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n" +
+        var text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n" +
             "@code { public const string Seed = \"hello\";\n" +
             "[UiProperty] public string Input { get; set; } = " +
             (name == "Seed" ? markedReference : "Seed") + ";\n" +
@@ -24,7 +24,7 @@ public class UiPropertyLanguageTests
     [Fact]
     public void ConflictingInitializerIsDiagnosedAtItsIdentifier()
     {
-        const string text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n" +
+        const string text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n" +
             "@code { [UiProperty(DefaultValue = \"x\")] public string Input { get; set; } = \"y\"; }";
         var (service, uri, _) = TestHost.Open(text);
         var diagnostic = Assert.Single(service.GetDiagnostics(uri), d => d.Code == "EUI080");
@@ -34,7 +34,7 @@ public class UiPropertyLanguageTests
     [Fact]
     public void InvalidCodeBlockDeclarationIsDiagnosedAtItsIdentifier()
     {
-        const string text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code { [UiProperty] public string MissingDefault { get; set; } }";
+        const string text = "@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code { [UiProperty] public string MissingDefault { get; set; } }";
         var (service, uri, _) = TestHost.Open(text);
         var diagnostic = Assert.Single(service.GetDiagnostics(uri), d => d.Code == "EUI080");
         Assert.Equal("MissingDefault", text.Substring(diagnostic.Span.Start, diagnostic.Span.Length));
@@ -43,7 +43,7 @@ public class UiPropertyLanguageTests
     [Fact]
     public void PropertyReferenceNavigatesToTheAuthoredDeclaration()
     {
-        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel><TextBlock>{Inp|ut}</TextBlock></StackPanel>\n" + Members);
+        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel><TextBlock>{Inp|ut}</TextBlock></StackPanel>\n" + Members);
         Assert.NotNull(service.Definition(uri, offset));
     }
 
@@ -61,7 +61,7 @@ public class UiPropertyLanguageTests
     [Fact]
     public void CodeBlockPropertiesAppearInExpressionCompletion()
     {
-        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel><TextBlock>{Inp|}</TextBlock></StackPanel>\n" + Members);
+        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel><TextBlock>{Inp|}</TextBlock></StackPanel>\n" + Members);
         Assert.Contains(service.Complete(uri, offset).Items, i => i.Label == "Input");
     }
 
@@ -71,7 +71,7 @@ public class UiPropertyLanguageTests
         var service = TestHost.Service();
         var directory = Path.Combine(Path.GetTempPath(), "property-ide", Guid.NewGuid().ToString("N"));
         var component = DocumentStore.PathToUri(Path.Combine(directory, "InputView.bui"));
-        service.Documents.Open(component, "@namespace Demo\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n" + Members, 1);
+        service.Documents.Open(component, "@namespace Demo\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n" + Members, 1);
         var host = DocumentStore.PathToUri(Path.Combine(directory, "Host.bui"));
         const string text = "@namespace Demo\n<InputView @bind- />";
         service.Documents.Open(host, text, 1);
@@ -88,9 +88,9 @@ public class UiPropertyLanguageTests
     [Fact]
     public void OrdinaryCallbackTargetGetsTheSameBindingDiagnosticAsCompiler()
     {
-        var (service, uri, _) = TestHost.OpenWithCodeBehind("@namespace Demo\n@using BubuUI.Elements\n<StackPanel><Card @bind-Plain={value} /></StackPanel>\n@code { string value = \"\"; }", """
+        var (service, uri, _) = TestHost.OpenWithCodeBehind("@namespace Demo\n@using BubuUI.Controls\n<StackPanel><Card @bind-Plain={value} /></StackPanel>\n@code { string value = \"\"; }", """
             #nullable enable
-            using BubuUI.Elements;
+            using BubuUI.Controls;
             namespace Demo;
             public class Card : StackPanel {
                 public string Plain { get; set; } = "";

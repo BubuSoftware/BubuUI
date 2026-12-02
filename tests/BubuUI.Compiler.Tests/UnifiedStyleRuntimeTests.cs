@@ -1,4 +1,4 @@
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Xunit;
 namespace BubuUI.Compiler.Tests;
@@ -26,7 +26,7 @@ public class UnifiedStyleRuntimeTests
         var assembly = Load("", """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="BubuApp" Width="800" Height="600">
                 <StackPanel Class="MyStackPanel" Padding="24" Gap="16">
                     <TextBlock FontSize="28">Welcome to BubuUI</TextBlock>
@@ -87,7 +87,7 @@ public class UnifiedStyleRuntimeTests
     [Fact]
     public void ScopedRulesUseTheActiveRegistryAndDoNotAffectOtherComponents()
     {
-        var assembly = Load("", "@namespace Example\n@using BubuUI.Elements\n@style { Border { Background: #123456; } }\n<Border />");
+        var assembly = Load("", "@namespace Example\n@using BubuUI.Controls\n@style { Border { Background: #123456; } }\n<Border />");
         var previous = Styling.Provider;
         try
         {
@@ -110,7 +110,7 @@ public class UnifiedStyleRuntimeTests
     {
         var assembly = Load("", """
             @namespace Example
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @style { .hot { Background: #ff0000; } }
             <Border Class={choice} />
             @code { public string choice = "hot"; }
@@ -131,7 +131,7 @@ public class UnifiedStyleRuntimeTests
     [Fact]
     public void CompiledInlineThemeAndExternalLocalUseTheSameField()
     {
-        var assembly = Load("", "@namespace Example\n@using BubuUI.Elements\n<Border Style=\"Background: theme(#112233, #445566)\" />");
+        var assembly = Load("", "@namespace Example\n@using BubuUI.Controls\n<Border Style=\"Background: theme(#112233, #445566)\" />");
         using var component = (Element)Activator.CreateInstance(assembly.GetType("Example.Probe")!)!;
         component.SetThemeDefaults(new Palette(false));
         using var host = new HeadlessRoot(component); host.UpdateLayout();
@@ -173,7 +173,7 @@ public class UnifiedStyleRuntimeTests
     [Fact]
     public void TemplateAuthoredScopedRulesMergeWithApplicationTemplateRules()
     {
-        var assembly = Load("", "@namespace Example\n@using BubuUI.Elements\n@template Button\n@style { Border { Background: #123456; } }\n<Border />");
+        var assembly = Load("", "@namespace Example\n@using BubuUI.Controls\n@template Button\n@style { Border { Background: #123456; } }\n<Border />");
         var previous = Styling.Provider;
         try
         {

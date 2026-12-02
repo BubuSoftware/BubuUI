@@ -492,7 +492,7 @@ public sealed class ProjectWorkspace
             return result;
         });
         // spec/02 §2.7：目录与编译器同源——输入编译 + .bui 声明清单。
-        // 此前这里建在生成后编译上（看得见 .g.cs 里的 `: global::BubuUI.Elements.StackPanel`），而真正跑构建的生成器
+        // 此前这里建在生成后编译上（看得见 .g.cs 里的 `: global::BubuUI.Controls.StackPanel`），而真正跑构建的生成器
         // 看不见自己的产物，于是同一个标签「编辑器里绿、dotnet build 报 EUI001」。
         // 清单来自 AdditionalFiles，与生成器读的 AdditionalTexts 是同一批文件、同一份提取器。
         var declarations = UiTemplateScanner.FromFiles(additional).ToArray();

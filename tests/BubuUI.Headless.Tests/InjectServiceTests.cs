@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public class TreeViewItem : StackPanel
 {

@@ -1,4 +1,4 @@
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
@@ -61,8 +61,8 @@ public class ControlDrawingTests
     [Fact]
     public void ShapesImageAndEditorEmitBalancedDisplayLists()
     {
-        var panel = new WrapPanel { Gap = 5 }; panel.Children.Add(new BubuUI.Elements.Rectangle { Width = 30, Height = 20 }); panel.Children.Add(new Ellipse { Width = 30, Height = 20, Stroke = new(255, 255, 255) });
-        panel.Children.Add(new Line()); panel.Children.Add(new BubuUI.Elements.Path { Data = "M0 0 L20 0 Q25 10 20 20 C15 25 5 25 0 20 Z", Width = 30, Height = 30 });
+        var panel = new WrapPanel { Gap = 5 }; panel.Children.Add(new BubuUI.Controls.Rectangle { Width = 30, Height = 20 }); panel.Children.Add(new Ellipse { Width = 30, Height = 20, Stroke = new(255, 255, 255) });
+        panel.Children.Add(new Line()); panel.Children.Add(new BubuUI.Controls.Path { Data = "M0 0 L20 0 Q25 10 20 20 C15 25 5 25 0 20 Z", Width = 30, Height = 30 });
         panel.Children.Add(new Image { Source = ImageHandle.Solid(10, 20, Color.White), Width = 30, Height = 30 }); panel.Children.Add(new TextBox { Text = "test" });
         Layout(panel); var list = new ElementPainter(FluentTheme.Dark, textPainter: new RecordingText()).Build(panel, new(300, 200)); Assert.Empty(list.Validate()); Assert.Single(list.Commands.OfType<DrawImage>()); Assert.NotEmpty(list.Commands.OfType<FillPath>());
     }
@@ -72,7 +72,7 @@ public class ControlDrawingTests
     [InlineData("M0 0 L")]
     public void InvalidPathFailsWithUsefulFormatError(string data)
     {
-        var path = new BubuUI.Elements.Path { Data = data }; Layout(path);
+        var path = new BubuUI.Controls.Path { Data = data }; Layout(path);
         Assert.Throws<FormatException>(() => new ElementPainter(FluentTheme.Dark).Build(path, new(100, 100)));
     }
     [Fact]

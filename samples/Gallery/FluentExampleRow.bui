@@ -1,6 +1,6 @@
 @namespace Gallery
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Grid ColumnDefinitions="*,180" Height="48">
     <TextBlock FontSize="14" VerticalAlignment="Center">{Title}</TextBlock>

@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public enum Placement { Bottom, Top, Left, Right, Pointer }
 public enum PopupHostMode { Auto, Overlay, Window }

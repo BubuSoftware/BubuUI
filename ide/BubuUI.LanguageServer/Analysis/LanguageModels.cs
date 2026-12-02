@@ -167,7 +167,7 @@ public static class TypeNames
         return Keywords.TryGetValue(name, out var keyword) ? keyword : name;
     }
 
-    /// <summary>命名空间（<c>global::BubuUI.Elements.Button</c> → <c>BubuUI.Elements</c>）。</summary>
+    /// <summary>命名空间（<c>global::BubuUI.Controls.Button</c> → <c>BubuUI.Controls</c>）。</summary>
     public static string? NamespaceOf(string clrDisplayName)
     {
         var name = clrDisplayName.StartsWith("global::", StringComparison.Ordinal)

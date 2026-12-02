@@ -1,5 +1,5 @@
 @namespace BubuUI.Headless.Tests.Fixtures
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template Button
 
 <Border Class="chrome" Background={Owner.Background} BorderThickness="0">

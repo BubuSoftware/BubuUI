@@ -1,5 +1,5 @@
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Gallery;
 using Gallery.Services;

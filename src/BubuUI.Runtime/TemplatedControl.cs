@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>Convenient panel base for controls whose content is provided by a visual template.</summary>
 public class TemplatedControl : Panel

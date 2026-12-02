@@ -1,6 +1,6 @@
 using System.Reflection;
 using BubuUI.Compiler.Generator;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -73,10 +73,10 @@ public sealed class StyleModuleTests
     public void ComponentLayersAndClassIdentityAreIndependentOfInitializationOrder(bool reverse)
     {
         var assembly = Assembly.Load(Emit(Compile([
-            ("shared.bss", "@namespace Demo\n@class Shared\n@using BubuUI.Elements\nBorder.primary { Background: #112233; Width: 80; }"),
+            ("shared.bss", "@namespace Demo\n@class Shared\n@using BubuUI.Controls\nBorder.primary { Background: #112233; Width: 80; }"),
             ("second.bss", "@namespace Demo\n@class Second\n.primary { Width: 90; }"),
-            ("A.bui", "@namespace Demo\n@using BubuUI.Elements\n@styles Shared\n@styles Second\n@styles Shared\n@style { Border { Background: #445566; } }\n<Border Class={Name} />\n@code { public string Name = \"primary\"; }"),
-            ("B.bui", "@namespace Demo\n@using BubuUI.Elements\n@styles Shared\n<Border Class=\"primary\" />")])));
+            ("A.bui", "@namespace Demo\n@using BubuUI.Controls\n@styles Shared\n@styles Second\n@styles Shared\n@style { Border { Background: #445566; } }\n<Border Class={Name} />\n@code { public string Name = \"primary\"; }"),
+            ("B.bui", "@namespace Demo\n@using BubuUI.Controls\n@styles Shared\n<Border Class=\"primary\" />")])));
         var previous = Styling.Provider;
         try
         {
@@ -109,7 +109,7 @@ public sealed class StyleModuleTests
         var result = Compile([
             ("a.bss", "@namespace Demo\n@class First\n.x { Width: 10; }"),
             ("b.bss", "@namespace Demo\n@class Second\n.x { Width: 20; }"),
-            ("Page.bui", "@namespace Demo\n@using BubuUI.Elements\n@styles First\n@styles Second\n@styles First\n<Border Class=\"x\" />")]);
+            ("Page.bui", "@namespace Demo\n@using BubuUI.Controls\n@styles First\n@styles Second\n@styles First\n<Border Class=\"x\" />")]);
         var assembly = Assembly.Load(Emit(result)); var previous = Styling.Provider;
         try
         {
@@ -125,10 +125,10 @@ public sealed class StyleModuleTests
     public void ReferencedAssemblyModulesUseValidatedMetadata()
     {
         var bytes = Emit(Compile([("library.bss", "@namespace Library\n@class Shared\n.marker { Width: 42; }")]));
-        var result = Compile([("Page.bui", "@namespace Demo\n@using Library\n@using BubuUI.Elements\n@styles Shared\n<Border Class=\"marker\" />")], reference: MetadataReference.CreateFromImage(bytes));
+        var result = Compile([("Page.bui", "@namespace Demo\n@using Library\n@using BubuUI.Controls\n@styles Shared\n<Border Class=\"marker\" />")], reference: MetadataReference.CreateFromImage(bytes));
         Emit(result);
         Assert.Contains("global::Library.Shared.ApplyScoped", Assert.Single(result.Run.GeneratedSources).SourceText.ToString());
-        var bad = Compile([("Page.bui", "@namespace Demo\n@using BubuUI.Elements\n@styles Fake\n<Border />")], "namespace Demo { [BubuUI.StyleModule] public static class Fake {} }");
+        var bad = Compile([("Page.bui", "@namespace Demo\n@using BubuUI.Controls\n@styles Fake\n<Border />")], "namespace Demo { [BubuUI.StyleModule] public static class Fake {} }");
         Assert.Contains(bad.Run.Diagnostics, d => d.GetMessage().Contains("invalid style module"));
     }
 
@@ -137,7 +137,7 @@ public sealed class StyleModuleTests
     [InlineData("<Border>\n@styles Missing\n</Border>")]
     public void InvalidModuleReferencesAreDiagnosed(string ui)
     {
-        var result = Compile([("Page.bui", "@namespace Demo\n@using BubuUI.Elements\n" + ui)]);
+        var result = Compile([("Page.bui", "@namespace Demo\n@using BubuUI.Controls\n" + ui)]);
         Assert.Contains(result.Run.Diagnostics, d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
     }
 
@@ -145,14 +145,14 @@ public sealed class StyleModuleTests
     public void ThemeReferencesAreModuleQualifiedAndTypeChecked()
     {
         var files = new[] {
-            ("Skin.bui", "@namespace Demo\n@using BubuUI.Elements\n@template Button\n<Border />"),
-            ("one.bss", "@namespace Demo\n@class One\n@using BubuUI.Elements\n@theme Rounded for Button { Template: template(Skin); }"),
-            ("two.bss", "@namespace Demo\n@class Two\n@using BubuUI.Elements\n@theme Rounded for Button { Template: template(Skin); }\nButton { Theme: resource(One.Rounded); }"),
-            ("Page.bui", "@namespace Demo\n@using BubuUI.Elements\n<Button Style=\"Theme: resource(Two.Rounded);\" />") };
+            ("Skin.bui", "@namespace Demo\n@using BubuUI.Controls\n@template Button\n<Border />"),
+            ("one.bss", "@namespace Demo\n@class One\n@using BubuUI.Controls\n@theme Rounded for Button { Template: template(Skin); }"),
+            ("two.bss", "@namespace Demo\n@class Two\n@using BubuUI.Controls\n@theme Rounded for Button { Template: template(Skin); }\nButton { Theme: resource(One.Rounded); }"),
+            ("Page.bui", "@namespace Demo\n@using BubuUI.Controls\n<Button Style=\"Theme: resource(Two.Rounded);\" />") };
         Emit(Compile(files));
         files[3] = ("Page.bui", files[3].Item2.Replace("Two.Rounded", "Rounded"));
         Assert.Contains(Compile(files).Run.Diagnostics, d => d.GetMessage().Contains("control theme resource"));
-        files[3] = ("Page.bui", "@namespace Demo\n@using BubuUI.Elements\n<TextBlock Style=\"Theme: resource(Two.Rounded);\" />");
+        files[3] = ("Page.bui", "@namespace Demo\n@using BubuUI.Controls\n<TextBlock Style=\"Theme: resource(Two.Rounded);\" />");
         Assert.Contains(Compile(files).Run.Diagnostics, d => d.GetMessage().Contains("incompatible"));
     }
 
@@ -164,7 +164,7 @@ public sealed class StyleModuleTests
             ("Child.bui", """
                 @namespace Demo
                 @using BubuUI
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 @style { .marker { Background: #222222; } }
                 <StackPanel Class="marker">
                     <Border Class="marker inside" />
@@ -174,7 +174,7 @@ public sealed class StyleModuleTests
                 """),
             ("Parent.bui", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 @styles Shared
                 @style { .marker { Background: #333333; } }
                 <StackPanel>
@@ -218,8 +218,8 @@ public sealed class StyleModuleTests
     public void ThemeCompositionCyclesAreRejectedBeforeStaticInitialization()
     {
         var result = Compile([
-            ("Skin.bui", "@namespace Demo\n@using BubuUI.Elements\n@template Button\n<Border />"),
-            ("a.bss", "@namespace Demo\n@class A\n@using BubuUI.Elements\n@theme Round for Button { Template: template(Skin); Theme: resource(Round); }")]);
+            ("Skin.bui", "@namespace Demo\n@using BubuUI.Controls\n@template Button\n<Border />"),
+            ("a.bss", "@namespace Demo\n@class A\n@using BubuUI.Controls\n@theme Round for Button { Template: template(Skin); Theme: resource(Round); }")]);
         Assert.Contains(result.Run.Diagnostics, d => d.GetMessage().Contains("cannot assign another Theme"));
     }
 }

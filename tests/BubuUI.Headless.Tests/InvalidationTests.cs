@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 namespace BubuUI.Headless.Tests;
 
 public class InvalidationTests
 {
-    private class TestComponent : global::BubuUI.Elements.StackPanel
+    private class TestComponent : global::BubuUI.Controls.StackPanel
     {
         public int RenderCount { get; private set; }
         public int ShouldRenderCount { get; private set; }
@@ -29,7 +29,7 @@ public class InvalidationTests
         }
     }
 
-    private sealed class ParentComponent : global::BubuUI.Elements.StackPanel
+    private sealed class ParentComponent : global::BubuUI.Controls.StackPanel
     {
         public TestComponent Child { get; } = new();
         public List<string> Rendered { get; } = new();

@@ -109,7 +109,7 @@
 | 语法 | 口径 | 决策 | 偏差（已关闭） |
 |---|---|---|---|
 | `@namespace Dotted.Name` | **必填**，只能一次、只能在顶层；生成文件的命名空间**只由它决定**，不再跟随 code-behind 或 `RootNamespace` 隐式推导。缺失 → `EUI055`；与同名 code-behind 的命名空间不一致 → `EUI056`（都是 Error，短路产物）。**没有保留值**：`global` 只是普通名字，处于全局命名空间的 code-behind 无法匹配任何声明，按 `EUI056` 报告并提示把它搬进命名空间。分号 / 缺值 / 非法名 / 重复 / 非顶层 → `EUI100` | 2026-11-11 拍板 | — |
-| `@using Ns` | 指令，多条、位置不限；生成文件保留普通 `using Ns;`；标签只在导入命名空间内解析，**内置控件（`BubuUI.Elements`）无豁免**；未导入 → `EUI001` + 缺失 `@using` 建议。**例外（K33，2026-11-11）**：`@namespace` 声明的命名空间及其外层链**隐式可见**，不需要 `@using`，且优先于 `@using`（内层命中即独占，不报 `EUI016`） | K22 + K33 | D85 ✅ / D111 ✅ |
+| `@using Ns` | 指令，多条、位置不限；生成文件保留普通 `using Ns;`；标签只在导入命名空间内解析，**内置控件（`BubuUI.Controls`）无豁免**；未导入 → `EUI001` + 缺失 `@using` 建议。**例外（K33，2026-11-11）**：`@namespace` 声明的命名空间及其外层链**隐式可见**，不需要 `@using`，且优先于 `@using`（内层命中即独占，不报 `EUI016`） | K22 + K33 | D85 ✅ / D111 ✅ |
 | `@using Alias = Ns.Type` | 别名（K31）：生成 `using Alias = global::Ns.Type;` 供 `@code`/表达式使用；**同时**让 `<Alias/>` 在本模板内解析为该类型，且优先于目录 tag。目标须是目录里的已知元素/组件，否则 `EUI048`。别名**不进**命名空间可见性集合 | K31 | — |
 | `@code { ... }` | 顶层类成员，可多个块、位置不限，与同名.cs partial并存；目录从合并符号视图读取所有成员，不再有语法近似表面或跨模板可见性限制 | K35/K36 | 已实现 |
 | `else` / `else if` | **不带 `@`**，紧接前一分支 `}`；生成侧为多分支 `ConditionalBlock` | K23 ③ | D87 ✅ |
@@ -734,7 +734,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 | 模板标签别名 | 本文件的标签解析 | `<Btn/>` 解析为该类型，**优先于目录 tag**。本框架的扩展：Blazor 的别名不改变标签名 |
 
 ```xml
-@using BubuUI.Elements
+@using BubuUI.Controls
 @using Btn = ThirdParty.Controls.Button
 
 <StackPanel>
@@ -762,7 +762,7 @@ Element 的 `FocusVisualMode` 是可赋值、可样式化的枚举属性，取�
 
 ```xml
 @namespace Demo
-@using BubuUI.Elements
+@using BubuUI.Controls
 @inject Demo.Services.ICache Cache
 
 <TextBlock>Hit: {Cache.Hits}</TextBlock>

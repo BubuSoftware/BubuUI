@@ -4,7 +4,7 @@
 
 ```xml
 @namespace Gallery
-@using BubuUI.Elements
+@using BubuUI.Controls
 <Window Title="Gallery" Width="1000" Height="760">
     <StackPanel><Button>OK</Button></StackPanel>
 </Window>

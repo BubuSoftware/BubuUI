@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 [UiContent(UiContentKind.Children)]
 public abstract class Panel : Element

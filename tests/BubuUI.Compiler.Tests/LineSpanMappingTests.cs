@@ -107,7 +107,7 @@ public class LineSpanMappingTests
     {
         const string uiPath = "/templates/Probe.bui";
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap={gap}>
                 <TextBlock>{message}</TextBlock>
                 @if (flag) {
@@ -153,7 +153,7 @@ public class LineSpanMappingTests
         const string uiPath = "/templates/Probe.bui";
         const string pad = "                                        "; // 40 空格
         const string prefix = "<StackPanel Gap={";
-        var ui = "@using BubuUI.Elements\n" + pad + prefix + "gap}>\n" + pad + "    <TextBlock>{message}</TextBlock>\n" + pad + "</StackPanel>";
+        var ui = "@using BubuUI.Controls\n" + pad + prefix + "gap}>\n" + pad + "    <TextBlock>{message}</TextBlock>\n" + pad + "</StackPanel>";
         const string codeBehind = """
             public partial class Probe
             {

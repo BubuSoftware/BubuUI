@@ -49,7 +49,7 @@ public class WorkspaceRenameTests
     [Fact]
     public async Task GeneratedPropertyRenameOnlyEditsAuthoredDeclarationAndReferences()
     {
-        var fixture = Create("@namespace Gallery\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel><TextBlock>{Inp|ut}</TextBlock></StackPanel>\n@code { [UiProperty(DefaultValue = \"\")] public partial string Input { get; set; } void Clear() => ClearLocalValue(InputProperty); }");
+        var fixture = Create("@namespace Gallery\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel><TextBlock>{Inp|ut}</TextBlock></StackPanel>\n@code { [UiProperty(DefaultValue = \"\")] public partial string Input { get; set; } void Clear() => ClearLocalValue(InputProperty); }");
         var result = await fixture.Service.RenameAsync(fixture.Uri, fixture.Offset, "Caption");
         Assert.NotNull(result);
         var file = Assert.Single(result.Files);
@@ -67,7 +67,7 @@ public class WorkspaceRenameTests
 
     private const string CounterDoc = """
         @namespace Gallery
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
             <TextBlock>{task.Name}</TextBlock>
             <TextBlock>{Count()}</TextBlock>
@@ -201,7 +201,7 @@ public class WorkspaceRenameTests
     {
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Collections.Generic
             <StackPanel>
                 @foreach (var t in tasks) {
@@ -261,7 +261,7 @@ public class WorkspaceRenameTests
     {
         var fixture = Create("""
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Collections.Generic
             <StackPanel>
                 @foreach (var t| in tasks) {

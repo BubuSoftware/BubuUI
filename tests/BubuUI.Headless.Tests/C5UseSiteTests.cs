@@ -77,14 +77,14 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_SimpleIdentifier_IsAccepted()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Ref={savePanel} />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Ref={savePanel} />""");
         Assert.Empty(diags);
     }
 
     [Fact]
     public void Ref_SimpleIdentifier_SetsRefTargetOnAttribute()
     {
-        var (doc, _) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Ref={savePanel} />""");
+        var (doc, _) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Ref={savePanel} />""");
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.Equal("savePanel", attr.RefTarget);
     }
@@ -92,7 +92,7 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_QuotedLiteral_IsEUI029()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Ref="savePanel" />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Ref="savePanel" />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.RefTargetInvalid, diag.Code);
         Assert.Contains("simple identifier", diag.Message);
@@ -102,7 +102,7 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_MemberAccess_IsEUI029()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Ref={user.Name} />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Ref={user.Name} />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.RefTargetInvalid, diag.Code);
         Assert.Contains("simple identifier", diag.Message);
@@ -111,7 +111,7 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_BareToken_IsEUI100PlusEUI029()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n<StackPanel Ref=panel />");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n<StackPanel Ref=panel />");
         // 解析层把裸 token 报 EUI100（"expected attribute value" + "expected '='"），分析器补 EUI029。
         Assert.Equal(3, diags.Count);
         Assert.Equal(2, diags.Count(d => d.Code == UiDiagnostics.Syntax));
@@ -121,7 +121,7 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_DupAssignment_IsEUI025()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Ref={a} Ref={b} />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Ref={a} Ref={b} />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.DuplicateAttribute, diag.Code);
         Assert.Equal("Ref", diag.Message.Split('\'')[1]);
@@ -130,7 +130,7 @@ public class C5UseSiteTests
     [Fact]
     public void Ref_WithBindForm_KeepsReservedBindDiagnostic()
     {
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel @bind-Ref={x} />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel @bind-Ref={x} />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.BindTargetInvalid, diag.Code);
         Assert.Contains("reserved", diag.Message);

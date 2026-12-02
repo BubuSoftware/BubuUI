@@ -55,7 +55,7 @@ public class UnimportedTypeCompletionTests
 
     private static Fixture Create(string members, string imports = "", string extraSource = "")
     {
-        var marked = "@namespace ProbeApp\n@using BubuUI.Elements\n" + imports
+        var marked = "@namespace ProbeApp\n@using BubuUI.Controls\n" + imports
             + "<StackPanel />\n@code {\n" + members + "\n}\n";
         var offset = marked.IndexOf('|');
         Assert.True(offset >= 0, "The fixture needs one cursor marker.");
@@ -175,7 +175,7 @@ public class UnimportedTypeCompletionTests
     [Theory]
     [InlineData("", "namespace ProbeApp { public class StringBuilder { } }")]
     [InlineData("@using Existing.Types\n", "namespace Existing.Types { public class StringBuilder { } }")]
-    [InlineData("@using StringBuilder = ProbeApp.Existing\n", "namespace ProbeApp { public class Existing : BubuUI.Elements.StackPanel { } }")]
+    [InlineData("@using StringBuilder = ProbeApp.Existing\n", "namespace ProbeApp { public class Existing : BubuUI.Controls.StackPanel { } }")]
     public async Task AVisibleTypeOrAliasNameUsesAQualifiedAlternativeWithoutAConflictingImport(string imports, string source)
     {
         var fixture = Create("void Probe() { StringBu| value = new(); _ = value; }", imports, source);

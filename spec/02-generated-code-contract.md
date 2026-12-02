@@ -53,14 +53,14 @@
 
 ```xml
 @namespace Demo
-@using BubuUI.Elements
+@using BubuUI.Controls
 <StackPanel Gap="8"><Button>OK</Button></StackPanel>
 ```
 
 对应形态（省略映射与稳定编号细节）：
 
 ```csharp
-public partial class Card : global::BubuUI.Elements.StackPanel
+public partial class Card : global::BubuUI.Controls.StackPanel
 {
     protected override void InitializeUi()
     {
@@ -69,7 +69,7 @@ public partial class Card : global::BubuUI.Elements.StackPanel
         {
             base.InitializeUi();
             using (this.BeginTemplateValues()) this.Gap = 8d;
-            var button = new global::BubuUI.Elements.Button();
+            var button = new global::BubuUI.Controls.Button();
             construction.Track(button);
             button.Label = "OK";
             button.EnsureInitialized();

@@ -48,7 +48,7 @@ Badge.notice {
 
 ```xml
 @namespace Demo
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 @style {
     .primary {

@@ -5,7 +5,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public sealed class DataGridColumn : INotifyPropertyChanged
 {

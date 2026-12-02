@@ -1,5 +1,5 @@
 @namespace BubuUI.Headless.Tests
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Canvas Width="160" Height="100">
     <Popup Ref={Details} HostMode="Window" IsOpen="true" Placement="Pointer" PointerPosition={new Point(130, 90)}>

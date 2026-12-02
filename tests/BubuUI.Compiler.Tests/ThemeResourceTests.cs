@@ -60,7 +60,7 @@ public class ThemeResourceTests
     [InlineData("Probe.Palette.Nested.Color", "")]
     public void ImportedQualifiedAndNestedResourceFieldsCompileToDirectTypedCalls(string name, string import)
     {
-        var (result, output) = Compile($"@using BubuUI.Elements\n{import}\nButton {{ Background: resource({name}); }}");
+        var (result, output) = Compile($"@using BubuUI.Controls\n{import}\nButton {{ Background: resource({name}); }}");
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         Assert.Empty(output.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         var generated = string.Join("\n", result.GeneratedSources.Select(s => s.SourceText.ToString()));
@@ -71,7 +71,7 @@ public class ThemeResourceTests
     public void DifferentPropertyTypesUseTheirOwnTypedResources()
     {
         var (result, output) = Compile("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Probe
             Button { Background: resource(Palette.ControlBackground); HorizontalPadding: resource(Palette.Padding); Label: resource(Palette.Caption); }
             """);
@@ -82,7 +82,7 @@ public class ThemeResourceTests
     public void UntypedClassSelectorsUseCommonElementPropertiesWithoutAnElementImport()
     {
         var (result, output) = Compile("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Probe
             .primary:hover { Background: resource(Palette.ControlBackground); CornerRadius: theme(2, 4); }
             .primary /template/ Border { Background: resource(Palette.ControlBackground); }
@@ -114,7 +114,7 @@ public class ThemeResourceTests
     [InlineData("Missing.Color", "Unknown or ambiguous")]
     public void InvalidResourceFieldsProduceStylesheetDiagnostics(string name, string expected)
     {
-        var (result, _) = Compile($"@using BubuUI.Elements\n@using Probe\nButton {{ Background: resource({name}); }}");
+        var (result, _) = Compile($"@using BubuUI.Controls\n@using Probe\nButton {{ Background: resource({name}); }}");
         var diagnostic = Assert.Single(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         Assert.Equal("EUI050", diagnostic.Id);
         Assert.Contains(expected, diagnostic.GetMessage());
@@ -124,7 +124,7 @@ public class ThemeResourceTests
     public void AmbiguousImportedResourceTypesAreRejected()
     {
         var source = Resources + "\nnamespace Other { public class Palette { public static readonly BubuUI.ThemeResource<BubuUI.UiColor> ControlBackground = new(e => default); } }";
-        var (result, _) = Compile("@using BubuUI.Elements\n@using Probe\n@using Other\nButton { Background: resource(Palette.ControlBackground); }", source);
+        var (result, _) = Compile("@using BubuUI.Controls\n@using Probe\n@using Other\nButton { Background: resource(Palette.ControlBackground); }", source);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.GetMessage().Contains("Unknown or ambiguous"));
     }
     [Fact]
@@ -136,7 +136,7 @@ public class ThemeResourceTests
         var emitted = Source(source).Emit(stream);
         Assert.True(emitted.Success, string.Join("\n", emitted.Diagnostics));
         var references = References().Append(MetadataReference.CreateFromImage(stream.ToArray()));
-        var (result, output) = Compile("@using BubuUI.Elements\n@using Probe\nButton { Background: resource(Palette.ControlBackground); }", "", references);
+        var (result, output) = Compile("@using BubuUI.Controls\n@using Probe\nButton { Background: resource(Palette.ControlBackground); }", "", references);
         Assert.Empty(result.Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
         Assert.Empty(output.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error));
     }
@@ -145,12 +145,12 @@ public class ThemeResourceTests
     {
         const string template = """
             @namespace Probe
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @template Button
             <Border Background={Owner.Background} />
             """;
         var (result, output) = Compile("""
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Probe
             @theme Rounded for Button {
                 Template: template(ButtonSkin);

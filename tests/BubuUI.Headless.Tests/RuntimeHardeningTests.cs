@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 namespace BubuUI.Headless.Tests;
@@ -191,13 +191,13 @@ public class RuntimeHardeningTests
 
     // ---- A2：失效队列清理 / 泄漏回归 ----
 
-    private sealed class ProbeComponent : global::BubuUI.Elements.StackPanel
+    private sealed class ProbeComponent : global::BubuUI.Controls.StackPanel
     {
         public int RenderCount { get; private set; }
         protected override void Render() => RenderCount++;
     }
 
-    private sealed class LeakHost : global::BubuUI.Elements.StackPanel
+    private sealed class LeakHost : global::BubuUI.Controls.StackPanel
     {
         // 可清空：避免 Dispose 后 host 仍通过字段强引用子组件（否则 GC 断言失效）。
         public Element? Child;

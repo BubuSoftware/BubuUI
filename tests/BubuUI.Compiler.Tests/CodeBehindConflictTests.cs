@@ -16,7 +16,7 @@ namespace BubuUI.Compiler.Tests;
 public class CodeBehindConflictTests
 {
     private const string UiPath = "/templates/Probe.bui";
-    private const string Ui = "@using BubuUI.Elements\n<StackPanel><TextBlock>hi</TextBlock></StackPanel>";
+    private const string Ui = "@using BubuUI.Controls\n<StackPanel><TextBlock>hi</TextBlock></StackPanel>";
 
     private sealed class UiAdditionalText : AdditionalText
     {
@@ -61,8 +61,8 @@ public class CodeBehindConflictTests
 
     [Theory]
     [InlineData("public partial class Probe { }")]
-    [InlineData("public partial class Probe : global::BubuUI.Elements.StackPanel { }")]
-    [InlineData("public partial class Probe : BubuUI.Elements.StackPanel { }")]
+    [InlineData("public partial class Probe : global::BubuUI.Controls.StackPanel { }")]
+    [InlineData("public partial class Probe : BubuUI.Controls.StackPanel { }")]
     public void NoConflict_ProducesNoDiagnostics(string codeBehind)
     {
         var result = Run(codeBehind);
@@ -117,7 +117,7 @@ public class CodeBehindConflictTests
     public void NonComponentBase_ReportsEui045()
     {
         const string codeBehind = """
-            public class SomeBase : BubuUI.Elements.StackPanel { }
+            public class SomeBase : BubuUI.Controls.StackPanel { }
             public partial class Probe : SomeBase { }
             """;
 
@@ -166,7 +166,7 @@ public class CodeBehindConflictTests
     [Fact]
     public void OtherErrorsStillSuppressGeneratedSource()
     {
-        var result = Run("public partial class Probe { private void InitializeUi() { } }", "@using BubuUI.Elements\n<UnknownTag />");
+        var result = Run("public partial class Probe { private void InitializeUi() { } }", "@using BubuUI.Controls\n<UnknownTag />");
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI001");
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI045");

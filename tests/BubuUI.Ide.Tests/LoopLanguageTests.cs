@@ -17,7 +17,7 @@ public class LoopLanguageTests
     [Fact]
     public void ForHeader_HasMemberCompletion()
     {
-        var (analysis, offset) = TestHost.Analyze("@namespace Demo\n@using BubuUI.Elements\n<StackPanel>@for (var i=0; i.To| < 3; i++) { <TextBlock /> }</StackPanel>");
+        var (analysis, offset) = TestHost.Analyze("@namespace Demo\n@using BubuUI.Controls\n<StackPanel>@for (var i=0; i.To| < 3; i++) { <TextBlock /> }</StackPanel>");
         Assert.Contains(CompletionProvider.Complete(analysis, TestHost.Catalog, offset).Items, i => i.Label == "ToString");
     }
 
@@ -26,7 +26,7 @@ public class LoopLanguageTests
     {
         var (analysis, offset) = TestHost.Analyze("""
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @for (var i = 0; i < 4; i++) {
                     <TextBlock>{i.|}</TextBlock>
@@ -44,7 +44,7 @@ public class LoopLanguageTests
     [InlineData("var i = 0")]
     public void Rename_UpdatesDeclarationConditionIncrementAndBody(string declaration)
     {
-        var marked = "@namespace Demo\n@using BubuUI.Elements\n<StackPanel>@for (" + declaration +
+        var marked = "@namespace Demo\n@using BubuUI.Controls\n<StackPanel>@for (" + declaration +
             "; i < 4; i++) { <TextBlock>{" + (declaration.Contains('|') ? "i" : "i|") + "}</TextBlock> }</StackPanel>";
         var (analysis, offset) = TestHost.Analyze(marked);
         var result = RenameProvider.Rename(analysis, offset, "index", null);
@@ -58,7 +58,7 @@ public class LoopLanguageTests
     {
         var (analysis, offset) = TestHost.Analyze("""
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @for (var i = 0; i < 3; i++) {
                     @foreach (var s in i.ToString().Split(',')) {

@@ -959,7 +959,7 @@ v4 换轨后，**S1 已收敛（2026-10-30）、S2 已收敛（2026-10-30）、S
 
 | 模板 | 生成代码（简化） | 说明 |
 |---|---|---|
-| `<Button />` | `var el0 = new global::BubuUI.Elements.Button();` | public 无参构造 |
+| `<Button />` | `var el0 = new global::BubuUI.Controls.Button();` | public 无参构造 |
 | `Gap="8"` | `el0.Gap = 8d;` | 编译期转换 |
 | `Gap={vm.Gap}` | `void U0() => el0.Gap = vm.Gap; U0(); Track(global::BubuUI.UiWatch.Subscribe(this, path, U0));` | 单向反应式（S2）；不可观察时只留 `U0()` + `EUI036` |
 | `@bind-Checked={vm.Show}` | `Track(global::BubuUI.UiBinding.TwoWay(el0, global::...CheckBox.CheckedProperty, readTarget: () => el0.Checked, writeTarget: v => el0.Checked = v, readSource: () => vm.Show, writeSource: v => vm.Show = v, subscribeSource: h => global::BubuUI.UiWatch.Subscribe(this, path, h)));` | 双向（S3）；源值胜出 |

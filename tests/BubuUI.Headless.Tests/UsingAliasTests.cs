@@ -45,7 +45,7 @@ public class UsingAliasTests
     public void Alias_ParsesIntoAliasAndTarget_AndStaysOutOfNamespaceImports(string ending)
     {
         var ui = $$"""
-            @using BubuUI.Elements{{ending}}
+            @using BubuUI.Controls{{ending}}
             @using Btn = Alt.Controls.Button{{ending}}
 
             <StackPanel><Btn /></StackPanel>
@@ -63,7 +63,7 @@ public class UsingAliasTests
 
         // K22 回归钉：命名空间的可见性集合只含真正的 @using 导入
         Assert.Equal(
-            new[] { "BubuUI.Elements" },
+            new[] { "BubuUI.Controls" },
             doc.Nodes.OfType<UiUsingDirective>().Where(u => u.Alias is null).Select(u => u.Namespace));
     }
 
@@ -71,7 +71,7 @@ public class UsingAliasTests
     public void Alias_TargetWithGlobalPrefix_IsKeptVerbatim()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = global::Alt.Controls.Button
 
             <StackPanel><Btn /></StackPanel>
@@ -93,7 +93,7 @@ public class UsingAliasTests
     {
         // Alt.Controls **没有** @using：这正是别名要解决的场景（目录候选全部不可见）
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Button
 
             <StackPanel><Btn /></StackPanel>
@@ -111,7 +111,7 @@ public class UsingAliasTests
     {
         // 别名名与内置 tag 同名：模板内声明是最具体的选择
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Button = Alt.Controls.Button
 
             <StackPanel><Button /></StackPanel>
@@ -128,7 +128,7 @@ public class UsingAliasTests
     public void Alias_DoesNotDisambiguateOtherTags_TheUnrelatedTagStillReportsEUI016()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Alt.Controls
             @using Btn = Alt.Controls.Button
 
@@ -156,7 +156,7 @@ public class UsingAliasTests
     public void Alias_UnknownTarget_ReportsEUI048Only()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Missing
 
             <StackPanel><Btn /></StackPanel>
@@ -174,7 +174,7 @@ public class UsingAliasTests
     public void Alias_TargetIsNotAControl_ReportsEUI048()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Str = System.String
 
             <StackPanel />
@@ -190,9 +190,9 @@ public class UsingAliasTests
     public void Alias_Duplicate_ReportsEUI048()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Button
-            @using Btn = BubuUI.Elements.Button
+            @using Btn = BubuUI.Controls.Button
 
             <StackPanel><Btn /></StackPanel>
             """;
@@ -209,7 +209,7 @@ public class UsingAliasTests
     public void Alias_SameNameAsNamespaceImport_ReportsEUI048()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn
             @using Btn = Alt.Controls.Button
 
@@ -228,9 +228,9 @@ public class UsingAliasTests
     // ------------------------------------------------------------------
 
     [Theory]
-    [InlineData("@using BubuUI.Elements;;\n\n<StackPanel />", "accepts a namespace")]
+    [InlineData("@using BubuUI.Controls;;\n\n<StackPanel />", "accepts a namespace")]
     [InlineData("@using Btn = Alt.Controls.Button;;\n\n<StackPanel />", "accepts a namespace")]
-    [InlineData("@using static System.Math\n@using BubuUI.Elements\n\n<StackPanel />", "'@using static' is not supported")]
+    [InlineData("@using static System.Math\n@using BubuUI.Controls\n\n<StackPanel />", "'@using static' is not supported")]
     [InlineData("@using Btn = System.Collections.Generic.List<string>\n\n<StackPanel />", "generic type aliases are not supported")]
     [InlineData("@using Btn =\n\n<StackPanel />", "requires a type name after '='")]
     [InlineData("@using A.B = Alt.Controls.Button\n\n<StackPanel />", "must be a single identifier")]

@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>A property row backed by explicit accessors; no reflection or source mutation.</summary>
 public sealed class PropertyGridEntry

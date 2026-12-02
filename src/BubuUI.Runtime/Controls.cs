@@ -1,6 +1,6 @@
 using System;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 [UiContent(UiContentKind.Text, Target = nameof(Label))]
 public class Button : TemplatedControl

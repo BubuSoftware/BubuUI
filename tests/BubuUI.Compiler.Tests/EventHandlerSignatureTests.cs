@@ -42,7 +42,7 @@ public class EventHandlerSignatureTests
             private void HandleInt(int n) { }
         }
 
-        public class DelegateCard : global::BubuUI.Elements.StackPanel
+        public class DelegateCard : global::BubuUI.Controls.StackPanel
         {
             public int Count { get; set; }
             public Action? Closed { get; set; }
@@ -97,7 +97,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void MethodGroup_WrongSignature_ReportsEUI024()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick={HandleInt} /></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick={HandleInt} /></StackPanel>", ControlCodeBehind);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI024");
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, diag.Severity);
@@ -108,7 +108,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void MethodGroup_SignatureIsReportedAtTheUiValueSpan()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><Button OnClick={HandleArgs} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><Button OnClick={HandleArgs} /></StackPanel>";
         var result = Run(ui, ControlCodeBehind);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI024");
@@ -116,14 +116,14 @@ public class EventHandlerSignatureTests
         Assert.Equal(UiPath, line.Path);
         Assert.Equal(1, line.StartLinePosition.Line);   // 第 0 行是 @using 前缀（K22 迁移）
         // 列 = 绝对偏移减去 @using 前缀行
-        Assert.Equal(ui.IndexOf("HandleArgs", StringComparison.Ordinal) - "@using BubuUI.Elements\n".Length,
+        Assert.Equal(ui.IndexOf("HandleArgs", StringComparison.Ordinal) - "@using BubuUI.Controls\n".Length,
             line.StartLinePosition.Character);
     }
 
     [Fact]
     public void ComponentDelegateParameter_WrongSignature_ReportsEUI024()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><DelegateCard Count={gap} Closed={HandleInt} /></StackPanel>", ComponentFixtures);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><DelegateCard Count={gap} Closed={HandleInt} /></StackPanel>", ComponentFixtures);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI024");
         Assert.Contains("System.Action", diag.GetMessage());
@@ -135,7 +135,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void MethodGroup_CorrectSignature_GeneratesHandlerLocal()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick={Handle} /></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick={Handle} /></StackPanel>", ControlCodeBehind);
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
         Assert.Contains("(global::System.Action)(Handle)", Generated(result));
@@ -144,18 +144,18 @@ public class EventHandlerSignatureTests
     [Fact]
     public void ComponentDelegateParameter_CorrectSignature_GeneratesHandlerLocal()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><DelegateCard Count={gap} Closed={Close} /></StackPanel>", ComponentFixtures);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><DelegateCard Count={gap} Closed={Close} /></StackPanel>", ComponentFixtures);
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
         Assert.Contains("(global::System.Action)", Generated(result));
     }
 
     [Theory]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><Button OnClick={() => Bump()} /></StackPanel>")]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><Button OnClick={(async () => Say())} /></StackPanel>")]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><Button OnClick={(e => Say())} /></StackPanel>")]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><Button OnClick={delegate { Say(); }} /></StackPanel>")]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><Button OnClick={new global::System.Action(() => Say())} /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><Button OnClick={() => Bump()} /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><Button OnClick={(async () => Say())} /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><Button OnClick={(e => Say())} /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><Button OnClick={delegate { Say(); }} /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><Button OnClick={new global::System.Action(() => Say())} /></StackPanel>")]
     public void LambdaAndAnonymousForms_AreNotMistakenForSignatureMismatch(string ui)
     {
         var result = Run(ui, ControlCodeBehind);
@@ -169,7 +169,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void UnresolvedSymbol_DoesNotReportEUI024()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick={Missing} /></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick={Missing} /></StackPanel>", ControlCodeBehind);
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
         Assert.NotEmpty(result.GeneratedSources); // C# 的 CS0103 仍由生成代码报告
@@ -178,7 +178,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void ExpressionInternalCallFailure_DoesNotReportEUI024()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick={Say(1)} /></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick={Say(1)} /></StackPanel>", ControlCodeBehind);
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
         Assert.NotEmpty(result.GeneratedSources); // CS1501 由 C# 经 #line 报告
@@ -191,7 +191,7 @@ public class EventHandlerSignatureTests
         var lib = EmitLibrary("ProbeBrokenEvent", """
             using BubuUI;
             namespace ProbeLib;
-            public class FaultyBox : global::BubuUI.Elements.StackPanel
+            public class FaultyBox : global::BubuUI.Controls.StackPanel
             {
                 public static readonly UiProperty<int> ClickEvent = UiProperty<int>.Register<FaultyBox>("Click", 0, options: new PropertyOptions());
             }
@@ -207,7 +207,7 @@ public class EventHandlerSignatureTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new[] { new TemplateGenerator().AsSourceGenerator() },
-            new AdditionalText[] { new UiAdditionalText(UiPath, "@using ProbeLib\n@using BubuUI.Elements\n<FaultyBox OnClick={Handle} />") });
+            new AdditionalText[] { new UiAdditionalText(UiPath, "@using ProbeLib\n@using BubuUI.Controls\n<FaultyBox OnClick={Handle} />") });
         var result = driver.RunGenerators(compilation).GetRunResult().Results.Single();
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
@@ -220,7 +220,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void LiteralEvent_ReportsOnlyEUI004()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick=\"Handle\" /></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick=\"Handle\" /></StackPanel>", ControlCodeBehind);
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI004");
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "EUI024");
@@ -230,7 +230,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void BindOnEvent_ReportsOnlyEUI040()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button @bind-OnClick={() => flag}>x</Button></StackPanel>",
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button @bind-OnClick={() => flag}>x</Button></StackPanel>",
             "public partial class Probe { public bool flag; }");
 
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI040");
@@ -241,7 +241,7 @@ public class EventHandlerSignatureTests
     [Fact]
     public void CleanUi_ReportsNoDiagnosticsAndNoRetiredCodes()
     {
-        var result = Run("@using BubuUI.Elements\n<StackPanel><Button OnClick={() => Bump()}>go</Button></StackPanel>", ControlCodeBehind);
+        var result = Run("@using BubuUI.Controls\n<StackPanel><Button OnClick={() => Bump()}>go</Button></StackPanel>", ControlCodeBehind);
 
         Assert.Empty(result.Diagnostics);
         Assert.DoesNotContain(result.Diagnostics, d =>

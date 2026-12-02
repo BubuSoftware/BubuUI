@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public class ComboBox : Panel
 {

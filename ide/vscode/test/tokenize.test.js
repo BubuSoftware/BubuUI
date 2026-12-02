@@ -89,7 +89,7 @@ function expectNotAt(doc, line, needle, delta, unexpected, hint) {
   }
 }
 
-const template = `@using BubuUI.Elements
+const template = `@using BubuUI.Controls
 <!-- html comment -->
 @* razor comment *@
 <StackPanel Gap="8" Class="card">
@@ -176,7 +176,7 @@ $accent: theme(#ffffff, #000000);
 
   // 指令与注释
   expectAt(doc, 0, '@using', 1, 'keyword.control.import.bubuui', '@using');
-  expectAt(doc, 0, 'BubuUI.Elements', 2, 'entity.name.namespace.bubuui', 'namespace');
+  expectAt(doc, 0, 'BubuUI.Controls', 2, 'entity.name.namespace.bubuui', 'namespace');
   expectAt(doc, 1, 'html comment', 0, 'comment.block.bubuui', '<!-- -->');
   expectAt(doc, 2, 'razor comment', 0, 'comment.block.bubuui', '@* *@');
 
@@ -218,7 +218,7 @@ $accent: theme(#ffffff, #000000);
   // 回归：@bind- 与 {expr} 内的标识符必须真的拿到 scope，不能只剩默认前景。
   // 曾经的 bug：@bind- 用 keyword.operator（多数主题与正文同色），表达式里的普通标识符
   // 没有任何 C# scope，整行看上去「没有代码高亮」。
-  const bindForms = `@using BubuUI.Elements
+  const bindForms = `@using BubuUI.Controls
 <TextBox @bind-p={model.Name} />
 <CheckBox @bind-Checked={showButton} />
 @code {
@@ -298,7 +298,7 @@ $accent: theme(#ffffff, #000000);
   expectAt(styleDoc, 7, '$accent', 1, 'variable.other.bss', '$variable');
 
   const typedStyle = await tokenize('source.bss', [
-    '@using BubuUI.Elements',
+    '@using BubuUI.Controls',
     'Button:hover {',
     '  @transition Background {',
     '    Duration: 140ms;',
@@ -309,7 +309,7 @@ $accent: theme(#ffffff, #000000);
     '  IsVisible: false;',
     '}',
   ].join('\n'));
-  expectAt(typedStyle, 0, 'BubuUI.Elements', 2, 'entity.name.namespace.bss', 'using namespace');
+  expectAt(typedStyle, 0, 'BubuUI.Controls', 2, 'entity.name.namespace.bss', 'using namespace');
   expectAt(typedStyle, 1, 'Button', 1, 'entity.name.tag.bss', 'typed state selector');
   expectNotAt(typedStyle, 1, 'Button', 1, 'support.type.property-name.bss', 'selector is not a setter');
   expectAt(typedStyle, 1, ':hover', 2, 'entity.other.attribute-name.pseudo-class.bss', 'typed hover');
@@ -352,7 +352,7 @@ $accent: theme(#ffffff, #000000);
   // 回归：块定界符独占一行（Showcase.bui 的真实写法）。
   // 曾经的 bug：directive 的 end 要求 `) {` 同行，换行写 `{` 时规则永不结束，
   // 之后整个文件被吞进 meta.directive 里（没有任何补色）。
-  const multiline = `@using BubuUI.Elements
+  const multiline = `@using BubuUI.Controls
 
 <StackPanel>
     @foreach (var row in rows)
@@ -387,7 +387,7 @@ $accent: theme(#ffffff, #000000);
   // 回归：@switch 体的 case/default/break 是模板级关键字（生成器无逐字映射，语义着色丢弃），
   // 必须由 TextMate 上色。曾经的 bug：switch-directive 只管头部，体内这几个词落回文本模式
   // 没有任何 scope。同时钉住正文里的同名词不被误伤（靠冒号/分号界定）。
-  const switchTemplate = `@using BubuUI.Elements
+  const switchTemplate = `@using BubuUI.Controls
 <StackPanel>
     @switch (mode) {
         case 0:
@@ -439,7 +439,7 @@ $accent: theme(#ffffff, #000000);
       settings: { foreground: classColors.get(rule.settings.vsclassificationtype) } })),
   ] });
   const coloredSource = [
-    '@using BubuUI.Elements',
+    '@using BubuUI.Controls',
     '@namespace Gallery',
     '<Grid Grid.Row="1" Width="320" OnClick={HandleClick} @bind-Width={width}>',
     '    <TextBlock Style="FontSize: 14;">Hello</TextBlock>',
@@ -471,7 +471,7 @@ $accent: theme(#ffffff, #000000);
   }
   expectClass(0, '@using', 'BubuUI directive');
   expectClass(0, 'using', 'BubuUI directive');
-  expectClass(0, 'BubuUI.Elements', 'BubuUI type');
+  expectClass(0, 'BubuUI.Controls', 'BubuUI type');
   expectClass(1, 'namespace', 'BubuUI directive');
   expectClass(1, 'Gallery', 'BubuUI type');
   expectClass(2, '<', 'BubuUI punctuation');

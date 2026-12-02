@@ -28,7 +28,7 @@ public sealed class DecompiledFileTests
     [Fact]
     public async Task RiderDefinitionReturnsReadableFileWithTheOriginalSymbolRange()
     {
-        var (service, uri, _) = TestHost.Open("@namespace Demo\n@using BubuUI.Elements\n<Button La|bel=\"ok\" />");
+        var (service, uri, _) = TestHost.Open("@namespace Demo\n@using BubuUI.Controls\n<Button La|bel=\"ok\" />");
         var catalog = new CatalogProvider(new CatalogOptions { RuntimePath = Path.Combine(AppContext.BaseDirectory, "BubuUI.Runtime.dll") });
         var host = new LanguageServerHost(new JsonRpcConnection(new MemoryStream(), new MemoryStream()), service, catalog)
         {

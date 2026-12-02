@@ -1,5 +1,5 @@
 @namespace BubuUI.Headless.Tests
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <StackPanel>
     <Button Grid.Row="1" Grid.Column={extraCol}>ok</Button>

@@ -13,7 +13,7 @@ public sealed class FocusManager
     private ModalFocusState? _modal;
     private Element? _modalRestore;
     private bool _closingModalChildren;
-    private sealed record ModalFocusState(Elements.Popup Popup, long Order, WeakReference<Element>? Previous, ModalFocusState? Parent);
+    private sealed record ModalFocusState(Controls.Popup Popup, long Order, WeakReference<Element>? Previous, ModalFocusState? Parent);
     internal bool IsDispatchingInput => _inputDepth > 0;
     internal event Action? ModalScopeChanged;
     private FocusOrigin _dispatchOrigin = FocusOrigin.Programmatic;
@@ -44,7 +44,7 @@ public sealed class FocusManager
     {
         if (element is null || element.IsDisposed || !element.IsFocusable || !element.IsEffectiveEnabled || !element.IsEffectivelyVisible ||
             _root.IsDisposed || _root.Parent is not null || !ReferenceEquals(_root._focusManager, this)) return false;
-        if (Elements.Popup.TopModal(_root) is { } modal && !modal.IsInModalScope(element)) return false;
+        if (Controls.Popup.TopModal(_root) is { } modal && !modal.IsInModalScope(element)) return false;
         for (var e = element; e is not null; e = e.Parent) if (ReferenceEquals(e, _root)) return true;
         return false;
     }
@@ -94,14 +94,14 @@ public sealed class FocusManager
     {
         UiThreadGuard.AssertUiThread(_root, nameof(EnsureModalFocus));
         UpdateModalScope();
-        if (Elements.Popup.TopModal(_root) is not null && !IsValid(Focused)) _refresh = true;
+        if (Controls.Popup.TopModal(_root) is not null && !IsValid(Focused)) _refresh = true;
         Drain();
     }
 
     private void UpdateModalScope()
     {
         CloseOrphanedModalChildren();
-        var popup = Elements.Popup.TopModal(_root);
+        var popup = Controls.Popup.TopModal(_root);
         if (ReferenceEquals(_modal?.Popup, popup) && (popup is null || _modal!.Order == popup.OpenOrder)) return;
         var previous = _modal;
         ModalFocusState? returning = null;
@@ -135,7 +135,7 @@ public sealed class FocusManager
 
     private void CloseOrphanedModalChildrenCore()
     {
-        var abandoned = new List<Elements.Popup>();
+        var abandoned = new List<Controls.Popup>();
         for (var state = _modal; state is not null; state = state.Parent)
         {
             var attachedToRoot = false;
@@ -145,7 +145,7 @@ public sealed class FocusManager
                 abandoned.Add(state.Popup);
         }
         if (abandoned.Count == 0) return;
-        var owned = _root.Descendants().Prepend(_root).OfType<Elements.Popup>()
+        var owned = _root.Descendants().Prepend(_root).OfType<Controls.Popup>()
             .Where(p => p.IsOpen && !p.IsDisposed && abandoned.Any(owner =>
                 !ReferenceEquals(owner, p) && owner.IsInModalScope(p))).OrderByDescending(p => p.OpenOrder).ToArray();
         _closingModalChildren = true;
@@ -190,7 +190,7 @@ public sealed class FocusManager
                 {
                     _refresh = false;
                     var target = IsValid(_modalRestore) ? _modalRestore : IsValid(Focused) ? Focused :
-                        Elements.Popup.TopModal(_root) is not null ? Focusables.FirstOrDefault() : null;
+                        Controls.Popup.TopModal(_root) is not null ? Focusables.FirstOrDefault() : null;
                     _modalRestore = null;
                     try { Commit(target, LastFocusOrigin, _dispatchModifiers); }
                     catch (Exception error) { (failures ??= []).Add(error); }

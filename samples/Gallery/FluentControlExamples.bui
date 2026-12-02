@@ -1,7 +1,7 @@
 @namespace Gallery
 @styles GalleryStyles
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 @using Gallery.Services
 
 <StackPanel Padding="24" Gap="0" MaxWidth="640" HorizontalAlignment="Left">

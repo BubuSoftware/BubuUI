@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>A reusable, lazy visual-tree browser. The inspected elements are never reparented.</summary>
 public class ElementTreeView : TreeView

@@ -3,7 +3,7 @@
     "prefix": "uisurface",
     "body": [
       "@namespace ${1:Gallery}",
-      "@using BubuUI.Elements",
+      "@using BubuUI.Controls",
       "",
       "<${2:StackPanel} Gap=\"8\">",
       "    ${0}",
@@ -19,7 +19,7 @@
     "prefix": "uicomponent",
     "body": [
       "@namespace ${1:Gallery}",
-      "@using BubuUI.Elements",
+      "@using BubuUI.Controls",
       "",
       "<${2:StackPanel}>",
       "    ${0}",

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BubuUI;
 using BubuUI.Compiler;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.TestKit;
 using Xunit;
 
@@ -32,7 +32,7 @@ public class G4AttachedPropertyTests
     public void AttachedLiteral_IsResolvedAndConverted()
     {
         var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Row=\"3\" />");
+            "@using BubuUI.Controls\n<Button Grid.Row=\"3\" />");
         Assert.Empty(diags);
         var attr = SingleElement(doc).Attributes.Single();
         var attached = attr.AttachedDef;
@@ -47,7 +47,7 @@ public class G4AttachedPropertyTests
     public void AttachedExpression_IsResolvedWithoutConversion()
     {
         var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Row={row} />");
+            "@using BubuUI.Controls\n<Button Grid.Row={row} />");
         Assert.Empty(diags);
         var attr = SingleElement(doc).Attributes.Single();
         Assert.NotNull(attr.AttachedDef);
@@ -58,7 +58,7 @@ public class G4AttachedPropertyTests
     public void AttachedNegativeLiteral_Converts()
     {
         var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Row=\"-2\" />");
+            "@using BubuUI.Controls\n<Button Grid.Row=\"-2\" />");
         Assert.Empty(diags);
         Assert.Equal("-2", SingleElement(doc).Attributes.Single().ConvertedLiteral);
     }
@@ -67,7 +67,7 @@ public class G4AttachedPropertyTests
     public void AttachedLiteral_FormatError_IsEUI003()
     {
         var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Row=\"x\" />");
+            "@using BubuUI.Controls\n<Button Grid.Row=\"x\" />");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.LiteralFormat, diag.Code);
         Assert.Contains("attached property 'Grid.Row'", diag.Message);
@@ -77,7 +77,7 @@ public class G4AttachedPropertyTests
     public void UnknownAttachedProperty_IsEUI002_WithNearestHint()
     {
         var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Ro=\"1\" />");
+            "@using BubuUI.Controls\n<Button Grid.Ro=\"1\" />");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.UnknownProperty, diag.Code);
         Assert.Contains("unknown attached property 'Grid.Ro'", diag.Message);
@@ -88,7 +88,7 @@ public class G4AttachedPropertyTests
     public void UnknownOwner_IsEUI002_WithoutHint()
     {
         var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button MissingHost.Row=\"1\" />");
+            "@using BubuUI.Controls\n<Button MissingHost.Row=\"1\" />");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.UnknownProperty, diag.Code);
         Assert.Contains("unknown attached property 'MissingHost.Row'", diag.Message);
@@ -99,7 +99,7 @@ public class G4AttachedPropertyTests
     public void ExtraDot_IsUnknownAttachedProperty()
     {
         var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(),
-            "@using BubuUI.Elements\n<Button Grid.Row.Extra=\"1\" />");
+            "@using BubuUI.Controls\n<Button Grid.Row.Extra=\"1\" />");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.UnknownProperty, diag.Code);
         Assert.Contains("unknown attached property 'Grid.Row.Extra'", diag.Message);
@@ -118,7 +118,7 @@ public class G4AttachedPropertyTests
             Array.Empty<UiMetadataProblem>());
         var catalog = new UiCatalog(built.Elements.Append(card), built.HiddenTags, built.Problems,
             built.AttachedProperties);
-        var (doc, diags) = ParseAnalyze(catalog, "@using BubuUI.Elements\n@using Probe\n<Card Grid.Row=\"1\" />");
+        var (doc, diags) = ParseAnalyze(catalog, "@using BubuUI.Controls\n@using Probe\n<Card Grid.Row=\"1\" />");
         Assert.Empty(diags);
         Assert.NotNull(SingleElement(doc).Attributes.Single().AttachedDef);
     }

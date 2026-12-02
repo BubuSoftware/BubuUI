@@ -1,5 +1,5 @@
 @namespace __NAMESPACE__
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template Button
 
 <Border Background={Owner.Background} CornerRadius={Owner.CornerRadius}>

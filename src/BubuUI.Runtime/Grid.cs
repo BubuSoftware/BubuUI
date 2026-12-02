@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>轨道尺寸单位（解析 <see cref="Grid.RowDefinitions"/> 紧凑串用）。</summary>
 internal enum GridUnitType : byte

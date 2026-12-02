@@ -1,5 +1,5 @@
 @class ControlThemeStyles
-@using BubuUI.Elements
+@using BubuUI.Controls
 @using BubuUI.Headless.Tests.Fixtures
 
 @theme TestButton for Button {

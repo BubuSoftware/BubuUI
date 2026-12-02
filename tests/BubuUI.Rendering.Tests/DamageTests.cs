@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Xunit;
 

@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>Displays an editor's text, selection, caret and composition using explicit brushes.
 /// It supplies no control chrome and forwards input ownership to the editor.</summary>

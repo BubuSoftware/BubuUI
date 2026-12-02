@@ -1,6 +1,6 @@
 @namespace Gallery
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 @* 画廊主窗口（design/20 P2 模板化）：根节点 <Window> 声明窗口本体（标题/尺寸是 live 面，
    尺寸通过公开属性从应用侧传入），页面全部 5 个分区由模板组合——GalleryScene 的手工

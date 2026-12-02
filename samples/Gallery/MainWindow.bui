@@ -1,6 +1,6 @@
 @namespace Gallery
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Window Title="BubuUI Gallery" Width={W} Height={H}>
     <FluentGalleryPage Ref={Page} InitialTheme={InitialTheme} ApplyTheme={ApplyTheme} />

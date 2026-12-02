@@ -8,7 +8,7 @@ namespace BubuUI.Ide.Tests;
 public class SymbolTests
 {
     private const string Template = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
 
         <StackPanel Gap="8">
             <TextBlock>You pressed {count} times</TextBlock>
@@ -70,7 +70,7 @@ public class SymbolTests
     [Fact]
     public void UnknownTagIsStillListed()
     {
-        var (service, uri, _) = TestHost.Open("@using BubuUI.Elements\n<Nope>\n</Nope>");
+        var (service, uri, _) = TestHost.Open("@using BubuUI.Controls\n<Nope>\n</Nope>");
         var root = Assert.Single(service.GetSymbols(uri));
         Assert.Equal("Nope", root.Name);
         Assert.Equal("unknown tag", root.Detail);
@@ -80,7 +80,7 @@ public class SymbolTests
 /// <summary>诊断走的是编译器前端，断言码而不是文案（文案会随消息打磨变化）。</summary>
 public class DiagnosticTests
 {
-    private const string Using = "@using BubuUI.Elements\n\n";
+    private const string Using = "@using BubuUI.Controls\n\n";
 
     private static string[] Codes(LanguageService service, string uri) =>
         service.GetDiagnostics(uri).Select(d => d.Code).ToArray();

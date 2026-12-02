@@ -1,6 +1,6 @@
 @class FluentCompositeStyles
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 
 @theme FluentComboBox for ComboBox {
     Template: template(FluentComboBoxTemplate);

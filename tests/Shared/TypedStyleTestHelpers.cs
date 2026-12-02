@@ -1,5 +1,5 @@
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 namespace BubuUI.Rendering;
 
 // Test construction helpers: every setter uses the production typed rule API and Element properties.

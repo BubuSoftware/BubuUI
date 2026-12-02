@@ -1123,7 +1123,7 @@ public sealed class Emitter
                 {
                     var n = _varCounter++;
                     run = $"__run{n}";
-                    _fields.Add(new FieldDecl(n, "run", "global::BubuUI.Elements.TextRun"));
+                    _fields.Add(new FieldDecl(n, "run", "global::BubuUI.Controls.TextRun"));
                     Line($"{run} = ((global::BubuUI.ITextContentHost){elementVar}).AddRun(\"\");");
                 }
                 else

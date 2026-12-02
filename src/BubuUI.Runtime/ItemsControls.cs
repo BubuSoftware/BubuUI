@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public enum SelectionMode { Single, Multiple, Extended }
 

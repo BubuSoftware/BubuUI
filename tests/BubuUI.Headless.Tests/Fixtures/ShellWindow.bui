@@ -1,5 +1,5 @@
 @namespace BubuUI.Headless.Tests
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Window Title={TitleText} Width={W} Height={H}>
     <StackPanel Gap="8">

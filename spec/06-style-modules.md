@@ -9,7 +9,7 @@
 ```bss
 @namespace Gallery.Styles
 @class ButtonStyles
-@using BubuUI.Elements
+@using BubuUI.Controls
 Button.primary { Background: #6D28D9; }
 ```
 

@@ -1,6 +1,6 @@
 @namespace Gallery
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 @* 画廊分区卡片（design/20 P2 模板化）：原 GalleryScene.Section 的模板形态——卡片背景/圆角
    与标题前景走 theme() 双色（S-C 主题资源，亮暗切换自动换色），标题文案是公开属性，

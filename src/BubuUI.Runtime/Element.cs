@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace BubuUI;
 
@@ -347,7 +347,7 @@ public abstract partial class Element : UiObject
     public static readonly UiProperty<bool> IsVisibleProperty = UiProperty<bool>.Register<Element>("IsVisible", true,
         new PropertyOptions { Invalidate = InvalidateKind.Measure });
     public bool IsVisible { get => GetValue(IsVisibleProperty); set => SetValue(IsVisibleProperty, value); }
-    public bool IsEffectivelyVisible => IsVisible && (this is not Elements.Popup popup || popup.IsOpen) && (Parent?.IsEffectivelyVisible ?? true);
+    public bool IsEffectivelyVisible => IsVisible && (this is not Controls.Popup popup || popup.IsOpen) && (Parent?.IsEffectivelyVisible ?? true);
 
     public static readonly RoutedEvent PointerPressedEvent = new RoutedEvent("PointerPressed", RoutingStrategy.Bubble);
     public static readonly RoutedEvent PointerReleasedEvent = new RoutedEvent("PointerReleased", RoutingStrategy.Bubble);
@@ -747,7 +747,7 @@ public abstract partial class Element : UiObject
     }
     internal void NotifyFocusTreeChanged()
     {
-        Elements.Popup.InvalidateModalCache();
+        Controls.Popup.InvalidateModalCache();
         FindFocusManager()?.RefreshFocusPath();
     }
 
@@ -979,7 +979,7 @@ public abstract partial class Element : UiObject
             throw new ArgumentOutOfRangeException(nameof(available), "Measure constraints must be non-negative or positive infinity.");
         EnsureInitialized();
         PrepareLayout();
-        if (!IsVisible || this is Elements.Popup { IsOpen: false })
+        if (!IsVisible || this is Controls.Popup { IsOpen: false })
         {
             _desired = _coreDesired = Size.Empty;
             _lastMeasureConstraint = available;
@@ -993,10 +993,10 @@ public abstract partial class Element : UiObject
         var inner = margin == 0
             ? available
             : new Size(Math.Max(0, available.Width - margin * 2), Math.Max(0, available.Height - margin * 2));
-        var constraint = this is Elements.Popup ? inner : ApplySizeConstraints(inner);
+        var constraint = this is Controls.Popup ? inner : ApplySizeConstraints(inner);
         var content = UsesTemplateLayout && TemplateRoot is { } template ? MeasureTemplate(template, constraint) : MeasureCore(constraint);
         ValidateMeasuredSize(content);
-        _coreDesired = this is Elements.Popup ? Size.Empty : ApplySizeConstraints(content);
+        _coreDesired = this is Controls.Popup ? Size.Empty : ApplySizeConstraints(content);
         ValidateMeasuredSize(_coreDesired);
         _desired = new Size(
             Math.Min(available.Width, Math.Max(0, _coreDesired.Width + margin * 2)),
@@ -1064,7 +1064,7 @@ public abstract partial class Element : UiObject
         _needsArrange = false;
     }
 
-    private Size ArrangeSize(Size slot, double margin) => this is Elements.Popup ? Size.Empty : ApplySizeConstraints(new Size(
+    private Size ArrangeSize(Size slot, double margin) => this is Controls.Popup ? Size.Empty : ApplySizeConstraints(new Size(
         HorizontalAlignment == HorizontalAlignment.Stretch ? slot.Width : Math.Min(slot.Width, Math.Max(0, _desired.Width - margin * 2)),
         VerticalAlignment == VerticalAlignment.Stretch ? slot.Height : Math.Min(slot.Height, Math.Max(0, _desired.Height - margin * 2))));
 
@@ -1236,12 +1236,12 @@ public abstract partial class Element : UiObject
     public void RaiseEvent(RoutedEventArgs args)
     {
         if (args.Source is null) args.Source = this;
-        Elements.Popup? modalBoundary = null;
-        if (args is not FocusEventArgs && args.RoutedEvent != Elements.Popup.OpenedEvent &&
-            args.RoutedEvent != Elements.Popup.ClosedEvent && FindFocusManager() is { IsDispatchingInput: true })
+        Controls.Popup? modalBoundary = null;
+        if (args is not FocusEventArgs && args.RoutedEvent != Controls.Popup.OpenedEvent &&
+            args.RoutedEvent != Controls.Popup.ClosedEvent && FindFocusManager() is { IsDispatchingInput: true })
         {
             var root = this; while (root.Parent is not null) root = root.Parent;
-            var modal = Elements.Popup.TopModal(root);
+            var modal = Controls.Popup.TopModal(root);
             if (modal?.IsInModalScope(args.Source) == true) modalBoundary = modal;
         }
         if (args.RoutedEvent.Strategy == RoutingStrategy.Bubble)
@@ -1316,11 +1316,11 @@ public abstract partial class Element : UiObject
     /// </summary>
     public Element? HitTest(Point point) => HitTest(point, null);
 
-    internal Element? HitTest(Point point, Elements.Popup? surface)
+    internal Element? HitTest(Point point, Controls.Popup? surface)
     {
         if (!IsHitTestVisible || !IsEffectivelyVisible) return null;
-        if (this is Elements.Popup { IsWindowHosted: true } popup && !ReferenceEquals(popup, surface)) return null;
-        if (this is Elements.Popup { IsWindowHosted: true } hosted && !hosted.ContainsRootPoint(point)) return null;
+        if (this is Controls.Popup { IsWindowHosted: true } popup && !ReferenceEquals(popup, surface)) return null;
+        if (this is Controls.Popup { IsWindowHosted: true } hosted && !hosted.ContainsRootPoint(point)) return null;
         var local = PointFromRoot(point);
         var inside = new Rect(default, FinalRect.Size).Contains(local);
         if (!inside && Parent is null && !ReferenceEquals(this, surface)) return null;

@@ -1,5 +1,5 @@
 @namespace Gallery
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <StackPanel Gap="4">
     @if (showExtra) {

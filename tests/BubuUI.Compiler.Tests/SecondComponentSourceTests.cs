@@ -62,7 +62,7 @@ public class SecondComponentSourceTests
         // 纯 .bui：输入编译里连符号都没有，目录合成一份最小形状。
         var catalog = UiCatalogFactory.Build(Compile(), new[]
         {
-            new UiTemplateDeclaration("Counter", "Gallery") { RootTag = "BubuUI.Elements.StackPanel" },
+            new UiTemplateDeclaration("Counter", "Gallery") { RootTag = "BubuUI.Controls.StackPanel" },
         });
 
         var def = Assert.IsType<UiElementDef>(Find(catalog, "Counter"));
@@ -82,7 +82,7 @@ public class SecondComponentSourceTests
         var catalog = UiCatalogFactory.Build(Compile(
                 ("Prefs.cs", "using BubuUI;\nnamespace Demo;\npublic partial class Prefs " +
                              "{ public string? Title { get; set; } }\n")),
-            new[] { new UiTemplateDeclaration("Prefs", "Demo") { RootTag = "BubuUI.Elements.StackPanel" } });
+            new[] { new UiTemplateDeclaration("Prefs", "Demo") { RootTag = "BubuUI.Controls.StackPanel" } });
 
         var def = Assert.IsType<UiElementDef>(Find(catalog, "Prefs"));
         Assert.True(def.IsEmbeddable);
@@ -106,7 +106,7 @@ public class SecondComponentSourceTests
     {
         // 显式派生自 Element 的类型即使配了同 .bui 也仍是控件：清单只补「没写基类」这一条。
         var catalog = UiCatalogFactory.Build(Compile(
-                ("Widget.cs", "namespace Demo;\npublic class Widget : BubuUI.Elements.StackPanel { }\n")),
+                ("Widget.cs", "namespace Demo;\npublic class Widget : BubuUI.Controls.StackPanel { }\n")),
             new[] { new UiTemplateDeclaration("Widget", "Demo") });
 
         var def = Assert.IsType<UiElementDef>(Find(catalog, "Widget"));
@@ -116,9 +116,9 @@ public class SecondComponentSourceTests
     [Fact]
     public void Declaration_IsIdempotentForExplicitComponent()
     {
-        // 显式 : global::BubuUI.Elements.StackPanel + 清单 → 与只靠基类时同形，不因为清单多出一份重复项。
+        // 显式 : global::BubuUI.Controls.StackPanel + 清单 → 与只靠基类时同形，不因为清单多出一份重复项。
         var catalog = UiCatalogFactory.Build(Compile(
-                ("Card.cs", "namespace Demo;\npublic partial class Card : BubuUI.Elements.StackPanel { }\n")),
+                ("Card.cs", "namespace Demo;\npublic partial class Card : BubuUI.Controls.StackPanel { }\n")),
             new[] { new UiTemplateDeclaration("Card", "Demo") });
 
         var def = Assert.IsType<UiElementDef>(Find(catalog, "Card"));
@@ -182,7 +182,7 @@ public class SecondComponentSourceTests
     }
 
     private const string CounterUi = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
             <TextBlock FontSize="12">0</TextBlock>
         </StackPanel>
@@ -194,7 +194,7 @@ public class SecondComponentSourceTests
     // 标签可见性：K33 起「@namespace 链隐式可见」——Showcase 与 Counter 同在 Gallery，
     // 所以 Showcase 不需要 `@using Gallery`（C# 里也没这条规矩）。
     private const string ShowcaseUi = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
             <Counter />
         </StackPanel>
@@ -213,7 +213,7 @@ public class SecondComponentSourceTests
 
         var counter = GeneratedSource(result, "Counter");
         Assert.Contains("namespace Gallery", counter);
-        Assert.Contains("partial class Counter : global::BubuUI.Elements.StackPanel", counter);
+        Assert.Contains("partial class Counter : global::BubuUI.Controls.StackPanel", counter);
 
         Assert.Contains("new global::Gallery.Counter()", GeneratedSource(result, "Showcase"));
 
@@ -241,7 +241,7 @@ public class SecondComponentSourceTests
         // 模板 @code 与 code-behind 合并到同一符号视图，公开属性作为对外参数。
         const string ui = """
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @namespace Gallery
             @code {
@@ -268,7 +268,7 @@ public class SecondComponentSourceTests
         // EUI057 的原始理由仍然成立。
         const string ui = """
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @namespace Gallery
             @code {
@@ -290,7 +290,7 @@ public class SecondComponentSourceTests
     private const string CodeMemberUi = """
         @using System
         @using BubuUI
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel />
         @namespace Gallery
         @code {
@@ -345,7 +345,7 @@ public class SecondComponentSourceTests
     {
         const string ui = """
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @namespace Gallery
             @code {
@@ -368,7 +368,7 @@ public class SecondComponentSourceTests
     {
         const string ui = """
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @namespace Gallery
             @code {
@@ -395,7 +395,7 @@ public class SecondComponentSourceTests
         const string cardUi = """
             @using System
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <TextBlock>{Title}</TextBlock>
             </StackPanel>
@@ -407,7 +407,7 @@ public class SecondComponentSourceTests
             }
             """;
         const string showcaseUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <Card Title="hello" @bind-Count={n} />
             </StackPanel>
@@ -437,7 +437,7 @@ public class SecondComponentSourceTests
     public void CodeBlockOrdinaryMembers_DoNotWarn()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @namespace Gallery
             @code {

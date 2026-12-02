@@ -5,10 +5,10 @@ namespace BubuUI.Ide.Tests;
 
 public class ControlThemeLanguageTests
 {
-    private const string Imports = "@using BubuUI.Elements;\n@using Demo\n";
+    private const string Imports = "@using BubuUI.Controls;\n@using Demo\n";
     private const string Skin = """
         @namespace Demo
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         @template Button
         <Border Class="chrome" Background={Owner.Background}>
             <ContentPresenter Part="PART_Content" Content={Owner.Content} />
@@ -145,7 +145,7 @@ public class ControlThemeLanguageTests
     [Fact]
     public void TemplateTargetHasCompletionHoverAndDefinition()
     {
-        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI.Elements\n@template But|ton\n<Border />");
+        var (service, uri, offset) = TestHost.Open("@namespace Demo\n@using BubuUI.Controls\n@template But|ton\n<Border />");
         Assert.Contains(service.Complete(uri, offset).Items, i => i.Label == "Button");
         Assert.DoesNotContain(service.Complete(uri, offset).Items, i => i.Label == "Border");
         Assert.Contains("Button", service.Hover(uri, offset)!.Markdown);
@@ -168,10 +168,10 @@ public class ControlThemeLanguageTests
     public void StyleQuickFixesProduceValidImportsAndPropertyNames()
     {
         var (service, uri, _) = Open("@using Demo\nButton { Backgroun: #ffffff; }");
-        var import = Assert.Single(service.CodeActions(uri), a => a.Title == "Add @using BubuUI.Elements");
+        var import = Assert.Single(service.CodeActions(uri), a => a.Title == "Add @using BubuUI.Controls");
         var doc = service.Documents.All.Single(d => d.Uri == uri);
         var edit = Assert.Single(import.Edits);
-        Assert.Equal("@using BubuUI.Elements\n", edit.NewText);
+        Assert.Equal("@using BubuUI.Controls\n", edit.NewText);
         var text = doc.Text.Insert(edit.Span.Start, edit.NewText);
         service.Documents.Change(uri, text, 2);
         var fix = Assert.Single(service.CodeActions(uri), a => a.Title == "Replace with 'Background'");
@@ -188,7 +188,7 @@ public class ControlThemeLanguageTests
         var (service, uri, offset) = Open("@using Demo" + newline + "But|ton { Background: #ffffff; }");
         var item = Assert.Single(service.Complete(uri, offset).Items, i => i.Label == "Button");
         var edit = Assert.Single(item.AdditionalEdits!);
-        Assert.Equal("@using BubuUI.Elements" + newline, edit.NewText);
+        Assert.Equal("@using BubuUI.Controls" + newline, edit.NewText);
         var doc = service.Documents.All.Single(d => d.Uri == uri);
         service.Documents.Change(uri, doc.Text.Insert(edit.Span.Start, edit.NewText), 2);
         Assert.Empty(service.GetDiagnostics(uri));
@@ -201,7 +201,7 @@ public class ControlThemeLanguageTests
     {
         var (service, uri, _) = Open(Imports + "Button.primary { Background: #ffffff; }");
         var uiUri = service.Documents.All.Single(d => d.FileName == "ButtonSkin.bui").Uri;
-        var ui = "@namespace Demo\n@using BubuUI.Elements\n<Button Class=\"primary\" />";
+        var ui = "@namespace Demo\n@using BubuUI.Controls\n<Button Class=\"primary\" />";
         service.Documents.Change(uiUri, ui, 2);
         var definition = service.Definition(uiUri, ui.IndexOf("primary", StringComparison.Ordinal) + 2);
         Assert.NotNull(definition);
@@ -216,8 +216,8 @@ public class ControlThemeLanguageTests
     [InlineData("Button { Theme: resource(ThemeStyles.Rou|", "ThemeStyles.Rounded")]
     [InlineData("@theme NewTheme for Button { Template: template(But|", "ButtonSkin")]
     [InlineData("@theme NewTheme for Button { &:hover /template/ Bor|", "Border")]
-    [InlineData("@us|ing BubuUI.Elements", "@using")]
-    [InlineData("@using BubuUI.El|ements", "BubuUI.Elements")]
+    [InlineData("@us|ing BubuUI.Controls", "@using")]
+    [InlineData("@using BubuUI.Co|ntrols", "BubuUI.Controls")]
     public void IncompleteInputStillOffersUsefulCandidates(string marked, string expected)
     {
         var (service, uri, offset) = Open(Imports + marked);
@@ -229,7 +229,7 @@ public class ControlThemeLanguageTests
     {
         var (service, uri, offset) = Open(Imports + "@theme NewTheme for Button { Template: template(But|tonSkin); }");
         var template = service.Documents.All.Single(d => d.FileName == "ButtonSkin.bui");
-        service.Documents.Change(template.Uri, Skin.Replace("@template Button", "@using Btn = BubuUI.Elements.Button\n@template Btn"), 2);
+        service.Documents.Change(template.Uri, Skin.Replace("@template Button", "@using Btn = BubuUI.Controls.Button\n@template Btn"), 2);
         Assert.Contains(service.Complete(uri, offset).Items, item => item.Label == "ButtonSkin");
         Assert.Empty(service.GetDiagnostics(uri));
         var uiText = service.Documents.All.Single(d => d.Uri == template.Uri).Text;

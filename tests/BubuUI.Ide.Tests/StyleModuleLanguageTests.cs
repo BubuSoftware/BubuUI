@@ -6,7 +6,7 @@ namespace BubuUI.Ide.Tests;
 
 public sealed class StyleModuleLanguageTests
 {
-    private const string Sheet = "@namespace Demo.Styles\n@class ButtonStyles\n@using BubuUI.Elements\nButton.primary { Background: #123456; }";
+    private const string Sheet = "@namespace Demo.Styles\n@class ButtonStyles\n@using BubuUI.Controls\nButton.primary { Background: #123456; }";
     private static (LanguageService Service, string SheetUri, string PageUri, int Offset) Open(string marked)
     {
         var service = TestHost.Service();
@@ -14,7 +14,7 @@ public sealed class StyleModuleLanguageTests
         var sheet = DocumentStore.PathToUri(Path.Combine(root, "buttons.bss"));
         var page = DocumentStore.PathToUri(Path.Combine(root, "Page.bui"));
         service.Documents.Open(sheet, Sheet, 1);
-        var text = "@namespace Demo\n@using Demo.Styles\n@using BubuUI.Elements\n" + marked;
+        var text = "@namespace Demo\n@using Demo.Styles\n@using BubuUI.Controls\n" + marked;
         var offset = text.IndexOf('|');
         service.Documents.Open(page, text.Replace("|", ""), 1);
         return (service, sheet, page, offset);

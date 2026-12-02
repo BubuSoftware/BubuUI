@@ -78,7 +78,7 @@ public class WindowTemplateTests
     public void WindowTemplate_GeneratesRootTypeBase()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="BubuUI Gallery" Width={W}>
                 <StackPanel Gap="8" />
             </Window>
@@ -91,7 +91,7 @@ public class WindowTemplateTests
 
         Assert.Contains("partial class Shell : global::BubuUI.Window", code);
         // 内容根按普通根发射：局部变量构造并返回
-        Assert.Contains("var el1 = new global::BubuUI.Elements.StackPanel();", code);
+        Assert.Contains("var el1 = new global::BubuUI.Controls.StackPanel();", code);
         Assert.Contains("this.Content = el1;", code);
         Assert.DoesNotContain("return el0;", code);
         // 字面量 build-once；表达式一次性求值（无缓存字段——守卫基准是基类属性）
@@ -105,7 +105,7 @@ public class WindowTemplateTests
     public void WindowTemplate_LiveProperties_PushViaRender()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title={TitleText} Width={W} Height={H}>
                 <StackPanel Gap="8" />
             </Window>
@@ -134,7 +134,7 @@ public class WindowTemplateTests
     public void WindowTemplate_StaticOnly_KeepsRenderForHotReload()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Static" CloseOnEscape="false">
                 <StackPanel Gap="8" />
             </Window>
@@ -151,7 +151,7 @@ public class WindowTemplateTests
     public void WindowTemplate_AllValueExpressionsUseSharedUpdatePipeline()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window MaxFramesPerSecond={fps} AlwaysRender={always}>
                 <StackPanel Gap="8" />
             </Window>
@@ -176,13 +176,13 @@ public class WindowTemplateTests
     public void WindowTemplate_UsedAsComponentTag_ReportsEUI060()
     {
         const string shell = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Shell">
                 <StackPanel Gap="8" />
             </Window>
             """;
         const string app = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="8">
                 <Shell />
             </StackPanel>
@@ -200,7 +200,7 @@ public class WindowTemplateTests
     public void WindowTag_NonRootPosition_ReportsEUI060()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="8">
                 <Window Title="Nested">
                     <StackPanel Gap="8" />
@@ -220,7 +220,7 @@ public class WindowTemplateTests
     public void WindowTemplate_WithoutChild_IsValidSingleContentObject()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Empty" />
             """;
 
@@ -233,7 +233,7 @@ public class WindowTemplateTests
     public void WindowTemplate_WithTwoChildren_ReportsContentTypeError()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Two">
                 <StackPanel Gap="8" />
                 <StackPanel Gap="8" />
@@ -250,7 +250,7 @@ public class WindowTemplateTests
     public void WindowTemplate_WithBlockContent_UsesOrdinaryElementContent()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Block">
                 @if (flag) {
                     <StackPanel Gap="8" />
@@ -270,7 +270,7 @@ public class WindowTemplateTests
     public void WindowRoot_ElementOnlyAttribute_ReportsTargetTypeError()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="A" Class="fancy">
                 <StackPanel Gap="8" />
             </Window>
@@ -286,7 +286,7 @@ public class WindowTemplateTests
     public void WindowRoot_UnknownAttribute_SuggestsNearest()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Ttile="Oops">
                 <StackPanel Gap="8" />
             </Window>
@@ -302,7 +302,7 @@ public class WindowTemplateTests
     public void WindowRoot_ThemeLiteral_RequiresExpression()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Theme="Dark">
                 <StackPanel Gap="8" />
             </Window>
@@ -321,14 +321,14 @@ public class WindowTemplateTests
     public void WindowTemplate_CodeBehindDerivingComponent_ReportsBaseMismatch()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Shell">
                 <StackPanel Gap="8" />
             </Window>
             """;
 
         var result = RunFiles(("/templates/Shell.bui", ui,
-            "public partial class Shell : global::BubuUI.Elements.StackPanel { }"));
+            "public partial class Shell : global::BubuUI.Controls.StackPanel { }"));
 
         Assert.True(HasDiagnostic(result, "EUI045"),
             string.Join("\n", result.Diagnostics.Select(d => $"{d.Id}: {d.GetMessage()}")));
@@ -338,7 +338,7 @@ public class WindowTemplateTests
     public void NormalTemplate_CodeBehindDerivingWindow_ReportsBaseMismatch()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="8" />
             """;
 
@@ -353,7 +353,7 @@ public class WindowTemplateTests
     public void WindowTemplate_CodeBehindDerivingWindow_IsAccepted()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Shell">
                 <StackPanel Gap="8" />
             </Window>
@@ -372,7 +372,7 @@ public class WindowTemplateTests
     public void Catalog_UsesRootTypeAndContentAssignability()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Shell">
                 <StackPanel Gap="8" />
             </Window>
@@ -403,7 +403,7 @@ public class WindowTemplateTests
     public void Catalog_WindowRootValueEquality_IsStable()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Window Title="Shell">
                 <StackPanel Gap="8" />
             </Window>

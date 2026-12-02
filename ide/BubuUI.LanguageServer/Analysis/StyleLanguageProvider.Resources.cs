@@ -83,7 +83,7 @@ internal sealed partial class StyleLanguageProvider
     }
     private UiDefinition? ResourceDefinition(IFieldSymbol field)
     {
-        var analysis = DocumentAnalysis.Create("@namespace __StyleProbe\n@using BubuUI.Elements\n<Border />", "StyleProbe.bui", _catalog, _compilation,
+        var analysis = DocumentAnalysis.Create("@namespace __StyleProbe\n@using BubuUI.Controls\n<Border />", "StyleProbe.bui", _catalog, _compilation,
             project: _project, workspace: _workspace, documentPath: _document.Path);
         return DefinitionProvider.SymbolDefinition(analysis, field);
     }

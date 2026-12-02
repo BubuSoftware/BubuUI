@@ -135,10 +135,10 @@ public class CursorScannerTests
     [Fact]
     public void UsingDirectiveArgument_IsItsOwnContext()
     {
-        var context = At("@using BubuUI.Ele|");
+        var context = At("@using BubuUI.Con|");
         Assert.Equal(CursorKind.DirectiveArgument, context.Kind);
         Assert.Equal("using", context.Directive);
-        Assert.Equal("BubuUI.Ele", context.Prefix);
+        Assert.Equal("BubuUI.Con", context.Prefix);
     }
 
     [Fact]

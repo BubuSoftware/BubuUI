@@ -2,7 +2,7 @@ using Path = System.IO.Path;
 using System;
 using System.IO;
 using System.Linq;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Text;
 using BubuUI.Text.Shaping;
 using Xunit;

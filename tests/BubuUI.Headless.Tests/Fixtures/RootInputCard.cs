@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace BubuUI.Headless.Tests;
 

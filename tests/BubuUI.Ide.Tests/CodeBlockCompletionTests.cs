@@ -26,7 +26,7 @@ public class CodeBlockCompletionTests
 
     private const string Prefix = """
         @namespace Gallery
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
             <TextBlock />
         </StackPanel>
@@ -48,7 +48,7 @@ public class CodeBlockCompletionTests
     public async Task PropertyInitializerAndFollowingCodeKeepCompletionAndExactMappings(bool inInitializer)
     {
         var fixture = Create("rea|");
-        var marked = "@namespace Gallery\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code {\n" +
+        var marked = "@namespace Gallery\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code {\n" +
             "private const string Seed = \"hello\";\n" +
             "[UiProperty] public string Caption { get; set; } = " + (inInitializer ? "See|" : "Seed") + ";\n" +
             "private string Read() => " + (inInitializer ? "Caption" : "Cap|") + ";\n}";
@@ -207,7 +207,7 @@ public class CodeBlockCompletionTests
         var generated = editor.GeneratedDocumentFor(fixture.Path);
         Assert.NotNull(generated);
         var csText = """
-            using BubuUI.Elements;
+            using BubuUI.Controls;
             namespace Gallery;
             public class CsParity
             {

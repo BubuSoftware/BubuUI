@@ -26,7 +26,7 @@ Write-Source 'Smoke.csproj' @"
 "@
 Write-Source 'Program.cs' @'
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using System.Globalization;
 using System.Text.Json;
@@ -44,14 +44,14 @@ while (!File.Exists("stop")) {
 '@
 Write-Source 'Skin.bui' @'
 @namespace Smoke
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template Button
 <Border />
 '@
 $page = @'
 @namespace Smoke
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 @styles SmokeStyles
 <StackPanel>
     <Border Ref={Box} Class="mark" />
@@ -66,7 +66,7 @@ $page = @'
 $bss = @'
 @namespace Smoke
 @class SmokeStyles
-@using BubuUI.Elements
+@using BubuUI.Controls
 Border.mark { Width: 40; }
 @theme Round for Button { Template: template(Skin); CornerRadius: 5; }
 '@

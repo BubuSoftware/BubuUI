@@ -119,7 +119,7 @@ public class SourceMappingTests
 
     private const string ComprehensiveUi = """
         @namespace ProbeApp
-        @using BubuUI.Elements
+        @using BubuUI.Controls
 
         <StackPanel Gap="8">
             <TextBlock FontSize={size}>Hello {name}, you have {count} items</TextBlock>
@@ -165,7 +165,7 @@ public class SourceMappingTests
     [Fact]
     public void IncrementalSessionRetainsUnchangedMappingsAndDropsRemovedOrInvalidFiles()
     {
-        const string first = "@namespace ProbeApp\n@using BubuUI.Elements\n<TextBlock>{1 + 2}</TextBlock>";
+        const string first = "@namespace ProbeApp\n@using BubuUI.Controls\n<TextBlock>{1 + 2}</TextBlock>";
         var baseline = Run(first);
         var input = baseline.Compilation.RemoveSyntaxTrees(baseline.GeneratedTrees);
         var session = new GeneratorHost.Session();

@@ -1,6 +1,6 @@
 @namespace __NAMESPACE__
 @using BubuUI
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Window Title="__NAME__" Width="800" Height="600">
     <StackPanel Padding="24" Gap="12">

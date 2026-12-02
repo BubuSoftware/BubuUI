@@ -1,6 +1,6 @@
 @namespace __NAMESPACE__
 @class __NAME__
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 // Reference with Style="Theme: resource(__NAME__.Primary);".
 @theme Primary for Button {

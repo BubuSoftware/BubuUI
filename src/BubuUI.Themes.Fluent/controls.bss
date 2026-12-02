@@ -1,6 +1,6 @@
 @class FluentControlStyles
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 
 @theme FluentButton for Button {
     Template: template(FluentButtonTemplate);

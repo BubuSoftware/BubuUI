@@ -64,7 +64,7 @@ public class EditingCSharpCompletionTests
     public async Task InvalidMarkupDoesNotRemoveCSharpMemberCompletion(string newline)
     {
         var text = string.Join(newline,
-            "@namespace Demo", "@using BubuUI.Elements", "<StackPanel MissingProperty=\"1\" />",
+            "@namespace Demo", "@using BubuUI.Controls", "<StackPanel MissingProperty=\"1\" />",
             "@code {", "    string value = \"\";", "    void Tick() { value. }", "}");
         var (analysis, snapshot, path) = Create(text);
         Assert.Contains(analysis.Diagnostics, diagnostic => diagnostic.Code == "EUI002");
@@ -81,7 +81,7 @@ public class EditingCSharpCompletionTests
         Assert.Contains(completions!.ItemsList, item => item.DisplayText == "Length");
         var model = await editing.Document.GetSemanticModelAsync();
         Assert.NotNull(model);
-        Assert.Equal("BubuUI.Elements.StackPanel", model!.Compilation
+        Assert.Equal("BubuUI.Controls.StackPanel", model!.Compilation
             .GetTypeByMetadataName("Demo.EditingProbe")!.BaseType!.ToDisplayString());
 
         // Completion's recovery document must not turn failed build output into a success.
@@ -95,7 +95,7 @@ public class EditingCSharpCompletionTests
     [Fact]
     public async Task InvalidControlTemplateRetainsTypedOwnerInCodeCompletion()
     {
-        const string text = "@namespace Demo\n@using BubuUI.Elements\n@template Button\n<Border MissingProperty=\"1\" />\n@code { void Tick() { Owner. } }";
+        const string text = "@namespace Demo\n@using BubuUI.Controls\n@template Button\n<Border MissingProperty=\"1\" />\n@code { void Tick() { Owner. } }";
         var (analysis, _, path) = Create(text);
         var editing = Assert.IsType<EditingCSharpDocument>(EditingCSharpDocument.For(analysis, path));
         var offset = text.IndexOf("Owner.", StringComparison.Ordinal) + "Owner.".Length;
@@ -111,7 +111,7 @@ public class EditingCSharpCompletionTests
     {
         const string text = """
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel MissingProperty="1" />
             @code { public int value; }
             @code { public int value; }
@@ -138,7 +138,7 @@ public class EditingCSharpCompletionTests
     [Fact]
     public void EmptyCodeBlockKeepsAnInsertionMapping()
     {
-        const string text = "@namespace Demo\n@using BubuUI.Elements\n<StackPanel MissingProperty=\"1\" />\n@code {}";
+        const string text = "@namespace Demo\n@using BubuUI.Controls\n<StackPanel MissingProperty=\"1\" />\n@code {}";
         var (analysis, _, path) = Create(text);
         var editing = EditingCSharpDocument.For(analysis, path);
 
@@ -163,7 +163,7 @@ public class EditingCSharpCompletionTests
 
     [Theory]
     [InlineData("System.Exception", "")]
-    [InlineData("ClosedControl", "namespace Demo { public sealed class ClosedControl : BubuUI.Elements.StackPanel { } }")]
+    [InlineData("ClosedControl", "namespace Demo { public sealed class ClosedControl : BubuUI.Controls.StackPanel { } }")]
     [InlineData("StaticRoot", "namespace Demo { public static class StaticRoot { } }")]
     public void InvalidRootSemanticsDoNotProduceARecoveryDocument(string root, string source)
     {
@@ -180,7 +180,7 @@ public class EditingCSharpCompletionTests
     [Fact]
     public async Task MissingNamespaceUsesProjectNamespaceOnlyForEditing()
     {
-        const string text = "@using BubuUI.Elements\n<StackPanel MissingProperty=\"1\" />\n@code { public string value; }";
+        const string text = "@using BubuUI.Controls\n<StackPanel MissingProperty=\"1\" />\n@code { public string value; }";
         var (analysis, snapshot, path) = Create(text);
         var editing = EditingCSharpDocument.For(analysis, path);
 

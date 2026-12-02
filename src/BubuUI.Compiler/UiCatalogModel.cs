@@ -481,7 +481,7 @@ public sealed class UiCatalog : IEquatable<UiCatalog>
 
     /// <summary>
     /// K22（D85）+ K33（D111）：按「<c>@namespace</c> 链（隐式可见、内层独占）→ <c>@using</c>
-    /// 导入命名空间（或全局命名空间）」过滤标签解析，内置控件（BubuUI.Elements）无豁免。
+    /// 导入命名空间（或全局命名空间）」过滤标签解析，内置控件（BubuUI.Controls）无豁免。
     /// 链上与导入命名空间都不可见时返回 NotFound 并携带完整类型名列表（供「缺失 @using」建议）；
     /// 导入后同名多类型仍是 Ambiguous。
     /// </summary>

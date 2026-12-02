@@ -1,5 +1,5 @@
 @namespace Gallery
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 @* 控件展示区（G4 布局切片）：Grid 行列布局（Auto/固定/星号轨道 + 附加属性落格）、WrapPanel
    流式换行、ScrollViewer 滚动、VirtualizingStackPanel 列表虚拟化。这个组件没有 .cs——

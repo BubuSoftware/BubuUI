@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>Shared colors for the inspector diagram and the application overlay.</summary>
 public static class BoxModelColors

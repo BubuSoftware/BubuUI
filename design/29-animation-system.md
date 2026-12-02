@@ -53,7 +53,7 @@ class 样式背景两端均为静态颜色时可过渡；两端均为 `theme(dar
 
 ```csharp
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 Transitions.Set(card, Border.BackgroundProperty,
     new TransitionSpec(TimeSpan.FromMilliseconds(150), Easings.CubicOut));

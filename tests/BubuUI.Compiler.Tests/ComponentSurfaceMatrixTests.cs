@@ -25,7 +25,7 @@ public class ComponentSurfaceMatrixTests
         using System;
         using System.Collections.Generic;
         using BubuUI;
-        using BubuUI.Elements;
+        using BubuUI.Controls;
 
         namespace Matrix
         {
@@ -67,7 +67,7 @@ public class ComponentSurfaceMatrixTests
 
     /// <summary>每一种用法各出现一次；顺序无关，但都写进同一个模板才能真正验证「组合」。</summary>
     private const string Ui = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         @namespace Matrix
 
         @style {

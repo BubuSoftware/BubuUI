@@ -521,7 +521,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
     private void OnTextComposition(object? sender, TextCompositionEventArgs e)
     {
         if (IsClosed) return;
-        if (Input.Focus.Focused is BubuUI.Elements.TextBox editor && _popups?.OwnsEditor(editor) != true)
+        if (Input.Focus.Focused is BubuUI.Controls.TextBox editor && _popups?.OwnsEditor(editor) != true)
         {
             var rect = editor.CaretRect; var zero = editor.PointFromRoot(Point.Zero);
             _window.SetImeCaret(new(rect.X - zero.X, rect.Y - zero.Y, rect.Width, rect.Height));
@@ -530,7 +530,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
     }
     private void UpdateTextInput()
     {
-        var editor = Input.Focus.Focused as BubuUI.Elements.TextBox;
+        var editor = Input.Focus.Focused as BubuUI.Controls.TextBox;
         if (editor is not null && _popups?.OwnsEditor(editor) == true) editor = null;
         _window.SetTextInputEnabled(editor is { IsReadOnly: false });
         if (editor is null) return;

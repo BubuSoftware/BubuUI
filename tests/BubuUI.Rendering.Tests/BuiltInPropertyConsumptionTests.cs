@@ -1,6 +1,6 @@
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
-using Calendar = BubuUI.Elements.Calendar;
+using Calendar = BubuUI.Controls.Calendar;
 
 namespace BubuUI.Rendering.Tests;
 

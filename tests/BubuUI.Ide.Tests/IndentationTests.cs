@@ -19,7 +19,7 @@ public class IndentationTests
     [InlineData(4, false)]
     public void Formatting_HandlesInlineTagsLoopsAndMultilineAttributes(int size, bool spaces)
     {
-        const string text = "@namespace Demo\n@using BubuUI.Elements\n<StackPanel>\n<TextBlock>Hello</TextBlock>\n@for (var i=0; i<2; i++) {\n<Button\nLabel={i.ToString()}\n/>\n}\n@do {\n<TextBlock />\n} while (false);\n</StackPanel>\n";
+        const string text = "@namespace Demo\n@using BubuUI.Controls\n<StackPanel>\n<TextBlock>Hello</TextBlock>\n@for (var i=0; i<2; i++) {\n<Button\nLabel={i.ToString()}\n/>\n}\n@do {\n<TextBlock />\n} while (false);\n</StackPanel>\n";
         var (analysis, _) = TestHost.Analyze(text);
         var formatted = Apply(text, EmbeddedCSharpService.Format(analysis, size, spaces));
         string unit = spaces ? new string(' ', size) : "\t";
@@ -38,7 +38,7 @@ public class IndentationTests
     {
         const string source = """"
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
             <!-- hello
             preserve this indentation <Panel> { }
@@ -68,7 +68,7 @@ public class IndentationTests
     [Fact]
     public void CodeFormatting_HonorsTabsAndCrLfAndIsIdempotent()
     {
-        const string text = "@namespace Demo\r\n@using BubuUI.Elements\r\n<StackPanel />\r\n@code {\r\npublic int Value;\r\npublic void M() {\r\nValue++;\r\n}\r\n}\r\n";
+        const string text = "@namespace Demo\r\n@using BubuUI.Controls\r\n<StackPanel />\r\n@code {\r\npublic int Value;\r\npublic void M() {\r\nValue++;\r\n}\r\n}\r\n";
         var (analysis, _) = TestHost.Analyze(text);
         var formatted = Apply(text, EmbeddedCSharpService.Format(analysis, 2, false));
         Assert.Contains("\r\n\tpublic int Value;", formatted);

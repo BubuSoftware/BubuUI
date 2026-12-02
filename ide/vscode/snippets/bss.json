@@ -44,7 +44,7 @@
     "body": [
       "@namespace ${1:Gallery.Styles}",
       "@class ${2:ButtonStyles}",
-      "@using BubuUI.Elements",
+      "@using BubuUI.Controls",
       "",
       "${3:Button}.${4:primary} {",
       "    $0",

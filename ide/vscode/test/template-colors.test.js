@@ -11,7 +11,7 @@ async function main() {
   const definitions = [];
   let onChange, onVisible, listenerDisposals = 0;
   const lines = [
-    '@using BubuUI.Elements', '@namespace Gallery',
+    '@using BubuUI.Controls', '@namespace Gallery',
     '<Grid Grid.Row="1" OnClick={CycleTheme}>',
     '<TextBlock Style="FontSize: 14;">Text</TextBlock>',
     '<!-- comment -->', '</Grid>', '@code {',

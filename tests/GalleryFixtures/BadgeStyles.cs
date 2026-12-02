@@ -14,7 +14,7 @@ public enum BadgeTone
 /// A custom control exposes real styled properties for numeric, enum and string values.
 /// Typed selectors and inline Style bind these same fields on BadgeStyles instances.
 /// </summary>
-public class BadgeStyles : BubuUI.Elements.Button
+public class BadgeStyles : BubuUI.Controls.Button
 {
     /// <summary>裸数字形态：<c>Glow: 6</c>。属性名缺省 = 字段名去 Property 后缀。</summary>
     public static readonly UiProperty<double> GlowProperty =

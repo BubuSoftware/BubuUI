@@ -33,7 +33,7 @@ public class OverrideCompletionTests
         projects.ApplyBuffer(DocumentStore.PathToUri(modelPath), File.ReadAllText(modelPath) + "\n" + baseCode);
         var path = Path.Combine(directory, "Counter.bui");
         var uri = DocumentStore.PathToUri(path);
-        var marked = "@namespace Gallery\n@using BubuUI.Elements\n<" + root + " />\n@code {\n"
+        var marked = "@namespace Gallery\n@using BubuUI.Controls\n<" + root + " />\n@code {\n"
             + otherMembers + "    " + declaration + "|\n}\n";
         var offset = marked.IndexOf('|');
         var text = marked.Remove(offset, 1);
@@ -74,7 +74,7 @@ public class OverrideCompletionTests
     {
         var fixture = Create("override ", "OverrideBase", """
 
-            public class OverrideBase : BubuUI.Elements.StackPanel
+            public class OverrideBase : BubuUI.Controls.StackPanel
             {
                 private void PrivateMethod() { }
                 public static void StaticMethod() { }
@@ -93,7 +93,7 @@ public class OverrideCompletionTests
     {
         var fixture = Create("protected override ", "OverrideBase", """
 
-            public class OverrideBase : BubuUI.Elements.StackPanel
+            public class OverrideBase : BubuUI.Controls.StackPanel
             {
                 protected virtual T Transform<T>(ref T value, out int count) where T : class
                 { count = 1; return value; }
@@ -116,7 +116,7 @@ public class OverrideCompletionTests
     {
         var fixture = Create("public override ", "OverrideBase", """
 
-            public class OverrideBase : BubuUI.Elements.StackPanel
+            public class OverrideBase : BubuUI.Controls.StackPanel
             {
                 public virtual string Label { get; set; } = "base";
             }
@@ -133,7 +133,7 @@ public class OverrideCompletionTests
     {
         var fixture = Create("public override ", "OverrideBase", """
 
-            public abstract class OverrideBase : BubuUI.Elements.StackPanel
+            public abstract class OverrideBase : BubuUI.Controls.StackPanel
             {
                 public abstract int Required { get; set; }
             }

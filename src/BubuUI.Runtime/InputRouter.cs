@@ -31,7 +31,7 @@ public sealed class InputRouter
     }
 
     private bool AllowsModalInput(Element target)
-        => Elements.Popup.TopModal(_root) is not { } modal || modal.IsInModalScope(target);
+        => Controls.Popup.TopModal(_root) is not { } modal || modal.IsInModalScope(target);
 
 
     public FocusManager Focus { get; }
@@ -63,7 +63,7 @@ public sealed class InputRouter
         finally
         {
             for (var ancestor = target.Parent; ancestor is not null; ancestor = ancestor.Parent)
-                if (ancestor is Elements.Button or Elements.CheckBox or Elements.ListBoxItem or Elements.TreeViewItem) ancestor.IsPressed = false;
+                if (ancestor is Controls.Button or Controls.CheckBox or Controls.ListBoxItem or Controls.TreeViewItem) ancestor.IsPressed = false;
             target.IsPressed = false;
         }
     }
@@ -116,7 +116,7 @@ public sealed class InputRouter
 
     public Element? HitTest(Point point) => HitTest(point, null);
 
-    internal Element? HitTest(Point point, Elements.Popup? surface)
+    internal Element? HitTest(Point point, Controls.Popup? surface)
     {
         Focus.EnsureModalFocus();
         foreach (var popup in OpenPopups().OrderByDescending(p => p.OpenOrder))
@@ -124,13 +124,13 @@ public sealed class InputRouter
         var target = (surface as Element ?? _root).HitTest(point, surface);
         return target is not null && AllowsModalInput(target) ? target : null;
     }
-    private static bool IsOnSurface(Elements.Popup popup, Elements.Popup? surface)
+    private static bool IsOnSurface(Controls.Popup popup, Controls.Popup? surface)
     {
         for (Element? node = popup; node is not null; node = node.Parent)
-            if (node is Elements.Popup { IsWindowHosted: true } hosted) return ReferenceEquals(hosted, surface);
+            if (node is Controls.Popup { IsWindowHosted: true } hosted) return ReferenceEquals(hosted, surface);
         return surface is null;
     }
-    private IEnumerable<Elements.Popup> OpenPopups() => _root.Descendants().Prepend(_root).OfType<Elements.Popup>()
+    private IEnumerable<Controls.Popup> OpenPopups() => _root.Descendants().Prepend(_root).OfType<Controls.Popup>()
         .Where(p => p.IsOpen && p.IsEffectivelyVisible);
 
 
@@ -144,20 +144,20 @@ public sealed class InputRouter
     public void PointerPress(Point point, KeyModifiers modifiers = KeyModifiers.None, PointerButton button = PointerButton.Left)
         => PointerPress(point, modifiers, button, null);
 
-    internal void PointerPress(Point point, KeyModifiers modifiers, PointerButton button, Elements.Popup? surface)
+    internal void PointerPress(Point point, KeyModifiers modifiers, PointerButton button, Controls.Popup? surface)
     {
         using var scope = Focus.EnterInput(FocusOrigin.Pointer, modifiers);
         Focus.NotifyInput(FocusOrigin.Pointer);
         Focus.EnsureModalFocus();
         CancelPointerCapture();
-        var modal = Elements.Popup.TopModal(_root);
+        var modal = Controls.Popup.TopModal(_root);
         var popups = OpenPopups().OrderByDescending(p => p.OpenOrder).ToArray();
         var hit = popups.Length > 0 ? HitTest(point, surface) : null;
         foreach (var popup in popups)
             if (!popup.IsModal && (modal is null || modal.IsInModalScope(popup)) && !popup.StaysOpen && !popup.ContainsRootPoint(point)
                 && !(button == PointerButton.Left && hit is { IsEffectiveEnabled: true } && popup.IsLightDismissExcluded(hit))
-                && !popup.Descendants().OfType<Elements.Popup>().Any(p => p.IsOpen && p.ContainsRootPoint(point))) popup.Close();
-        if (!ReferenceEquals(modal, Elements.Popup.TopModal(_root)))
+                && !popup.Descendants().OfType<Controls.Popup>().Any(p => p.IsOpen && p.ContainsRootPoint(point))) popup.Close();
+        if (!ReferenceEquals(modal, Controls.Popup.TopModal(_root)))
         {
             UpdateHover(null);
             return; // A dismissal callback changed modality; do not click through the new boundary.
@@ -183,7 +183,7 @@ public sealed class InputRouter
         if (preview.Handled || !ReferenceEquals(Captured, pressed) || !CanRoutePointer(pressed)) { Captured = null; return; }
         Captured.IsPressed = true;
         for (var ancestor = Captured.Parent; ancestor is not null; ancestor = ancestor.Parent)
-            if (ancestor is Elements.Button or Elements.CheckBox or Elements.ListBoxItem or Elements.TreeViewItem) ancestor.IsPressed = true;
+            if (ancestor is Controls.Button or Controls.CheckBox or Controls.ListBoxItem or Controls.TreeViewItem) ancestor.IsPressed = true;
         Captured.RaiseEvent(new PointerEventArgs(Element.PointerPressedEvent, point, modifiers, button) { Source = Captured });
     }
 
@@ -193,7 +193,7 @@ public sealed class InputRouter
     public void PointerRelease(Point point)
         => PointerRelease(point, null);
 
-    internal void PointerRelease(Point point, Elements.Popup? surface)
+    internal void PointerRelease(Point point, Controls.Popup? surface)
     {
         using var scope = Focus.EnterInput(FocusOrigin.Pointer, _modifiers);
         var target = Captured ?? HitTest(point, surface);
@@ -213,7 +213,7 @@ public sealed class InputRouter
     public void PointerMove(Point point)
         => PointerMove(point, null);
 
-    internal void PointerMove(Point point, Elements.Popup? surface)
+    internal void PointerMove(Point point, Controls.Popup? surface)
     {
         using var scope = Focus.EnterInput(FocusOrigin.Pointer, _modifiers);
         Focus.EnsureModalFocus();
@@ -249,7 +249,7 @@ public sealed class InputRouter
     private static Element? HoverOwner(Element? target)
     {
         for (var node = target; node is not null; node = node.Parent)
-            if (node is Elements.Button or Elements.CheckBox or Elements.ListBoxItem or Elements.TreeViewItem) return node;
+            if (node is Controls.Button or Controls.CheckBox or Controls.ListBoxItem or Controls.TreeViewItem) return node;
         return null;
     }
 
@@ -260,7 +260,7 @@ public sealed class InputRouter
     public void PointerWheel(Point point, double delta, KeyModifiers modifiers = KeyModifiers.None)
         => PointerWheel(point, delta, modifiers, null);
 
-    internal void PointerWheel(Point point, double delta, KeyModifiers modifiers, Elements.Popup? surface)
+    internal void PointerWheel(Point point, double delta, KeyModifiers modifiers, Controls.Popup? surface)
     {
         using var scope = Focus.EnterInput(FocusOrigin.Pointer, modifiers);
         var target = HitTest(point, surface);
@@ -289,7 +289,7 @@ public sealed class InputRouter
         }
         (_pressedKeys ??= []).Add(key);
         if (key == Key.Escape && TryDismissPopup(isRepeat)) return;
-        var target = Focus.Focused ?? Elements.Popup.TopModal(_root) ?? _root;
+        var target = Focus.Focused ?? Controls.Popup.TopModal(_root) ?? _root;
         if (!CanRouteInput(target)) return;
         var preview = new KeyEventArgs(Element.PreviewKeyDownEvent, key, modifiers, isRepeat) { Source = target };
         target.RaiseEvent(preview);
@@ -315,7 +315,7 @@ public sealed class InputRouter
             _suppressEscapeRelease = false;
             _suppressedKeyReleases?.Remove(Key.Escape);
         }
-        var modal = Elements.Popup.TopModal(_root);
+        var modal = Controls.Popup.TopModal(_root);
         var popup = OpenPopups().Where(p => !p.StaysOpen &&
             (modal is null || modal.IsInModalScope(p))).OrderByDescending(p => p.OpenOrder)
             .FirstOrDefault(p => modal is null || !p.IsModal);
@@ -336,7 +336,7 @@ public sealed class InputRouter
         if (key == Key.Escape && _suppressEscapeRelease) { _suppressEscapeRelease = false; return; }
         using var scope = Focus.EnterInput(FocusOrigin.Keyboard, modifiers);
         Focus.EnsureModalFocus();
-        var target = Focus.Focused ?? Elements.Popup.TopModal(_root) ?? _root;
+        var target = Focus.Focused ?? Controls.Popup.TopModal(_root) ?? _root;
         if (CanRouteInput(target))
             target.RaiseEvent(new KeyEventArgs(Element.KeyUpEvent, key, modifiers));
     }

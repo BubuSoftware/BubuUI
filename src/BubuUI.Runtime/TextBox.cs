@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 [UiContent(UiContentKind.Text, Target = nameof(Text))]
 public class TextBox : Element, IFrameAnimation

@@ -375,9 +375,9 @@ public class S6SyntaxTests
     public void Using_Directives_AreRootLevel_OrderPreserved_AndMayRepeat()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Collections.Generic
-            @using BubuUI.Elements
+            @using BubuUI.Controls
 
             <StackPanel>
                 <TextBlock>{text}</TextBlock>
@@ -388,7 +388,7 @@ public class S6SyntaxTests
 
         Assert.Empty(diags);
         Assert.Equal(
-            new[] { "BubuUI.Elements", "System.Collections.Generic", "BubuUI.Elements" },
+            new[] { "BubuUI.Controls", "System.Collections.Generic", "BubuUI.Controls" },
             doc.Nodes.OfType<UiUsingDirective>().Select(u => u.Namespace));
     }
 

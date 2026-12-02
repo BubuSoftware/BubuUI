@@ -37,12 +37,12 @@ public class ProjectSystemTests
         stylePath = snapshot.Evaluation.AdditionalFiles.First(p => p.EndsWith("app.bss", StringComparison.OrdinalIgnoreCase));
         var skinUri = DocumentStore.PathToUri(skinPath);
         var styleUri = DocumentStore.PathToUri(stylePath);
-        var skin = "@namespace Gallery\n@using BubuUI.Elements\n@template Button\n<Border Class=\"newChrome\" Background={Owner.Background} />";
-        var style = "@namespace Gallery\n@class ProjectStyles\n@using BubuUI.Elements\n@using Gallery\n@theme ProjectButton for Button { Template: template(Counter); }\nButton /template/ Border.newChrome { BorderThickness: 2; }";
+        var skin = "@namespace Gallery\n@using BubuUI.Controls\n@template Button\n<Border Class=\"newChrome\" Background={Owner.Background} />";
+        var style = "@namespace Gallery\n@class ProjectStyles\n@using BubuUI.Controls\n@using Gallery\n@theme ProjectButton for Button { Template: template(Counter); }\nButton /template/ Border.newChrome { BorderThickness: 2; }";
         fixture.Service.Documents.Open(skinUri, skin, 1); fixture.Service.ApplyBuffer(skinUri, skin);
         fixture.Service.Documents.Open(styleUri, style, 1); fixture.Service.ApplyBuffer(styleUri, style);
         var foreign = DocumentStore.PathToUri(Path.Combine(fixture.Root, "src/BubuUI.Themes.Fluent/controls.bss"));
-        fixture.Service.Documents.Open(foreign, "@using BubuUI.Elements\n@theme ProjectButton for Button { }", 1);
+        fixture.Service.Documents.Open(foreign, "@using BubuUI.Controls\n@theme ProjectButton for Button { }", 1);
         fixture.Service.ApplyBuffer(foreign, fixture.Service.Documents.All.Single(d => d.Uri == foreign).Text);
         Assert.Empty(fixture.Service.GetDiagnostics(styleUri));
         var offset = style.IndexOf("Counter", StringComparison.Ordinal) + 3;
@@ -57,7 +57,7 @@ public class ProjectSystemTests
         var consumerPath = fixture.Gallery("Showcase.bui");
         Assert.Contains(consumerPath, snapshot.Evaluation.AdditionalFiles);
         var consumerUri = DocumentStore.PathToUri(consumerPath);
-        var consumer = "@namespace Gallery\n@using BubuUI.Elements\n<Button Theme={ProjectStyles.ProjectButton} />";
+        var consumer = "@namespace Gallery\n@using BubuUI.Controls\n<Button Theme={ProjectStyles.ProjectButton} />";
         fixture.Service.Documents.Open(consumerUri, consumer, 1); fixture.Service.ApplyBuffer(consumerUri, consumer);
         var resourceOffset = consumer.IndexOf("ProjectButton", StringComparison.Ordinal) + 3;
         Assert.Equal(stylePath, fixture.Service.Definition(consumerUri, resourceOffset)!.Uri);
@@ -111,7 +111,7 @@ public class ProjectSystemTests
         var fixture = Create(logs.Add);
         var path = fixture.Gallery("Counter.bui");
         var uri = DocumentStore.PathToUri(path);
-        const string text = "@namespace Gallery\n@using BubuUI.Elements\n<TextBlock Width=\"1\">{MissingCompletionProbe}</TextBlock>";
+        const string text = "@namespace Gallery\n@using BubuUI.Controls\n<TextBlock Width=\"1\">{MissingCompletionProbe}</TextBlock>";
         fixture.Service.Documents.Open(uri, text, 1);
         fixture.Service.ApplyBuffer(uri, text);
         fixture.Service.GetDiagnostics(uri, includeTier2: false);
@@ -167,7 +167,7 @@ public class ProjectSystemTests
         var gallery = Path.Combine(FindRepositoryRoot(), "tests", "GalleryFixtures");
         var projects = new ProjectWorkspace(new CatalogOptions { ProbeRoot = gallery });
         Assert.True(projects.HasProjects);
-        Assert.Contains(projects.FindSourceTypes("BubuUI.Elements.Button"),
+        Assert.Contains(projects.FindSourceTypes("BubuUI.Controls.Button"),
             t => t.Locations.Any(l => l.IsInSource));
 
         var counter = Path.Combine(gallery, "Counter.bui");
@@ -195,11 +195,11 @@ public class ProjectSystemTests
     {
         var fixture = Shared.Value;
         var uri = DocumentStore.PathToUri(fixture.Gallery("Counter.bui"));
-        const string completing = "@using BubuUI.Elements\n@using Alt = Gallery.Counter\n\n<Al";
+        const string completing = "@using BubuUI.Controls\n@using Alt = Gallery.Counter\n\n<Al";
         fixture.Service.Documents.Open(uri, completing, 1);
         Assert.Contains(fixture.Service.Complete(uri, completing.Length).Items, i => i.Label == "Alt");
 
-        const string hovering = "@using BubuUI.Elements\n@using Alt = Gallery.Counter\n\n<Alt />\n";
+        const string hovering = "@using BubuUI.Controls\n@using Alt = Gallery.Counter\n\n<Alt />\n";
         fixture.Service.Documents.Open(uri, hovering, 2);
         var offset = hovering.IndexOf("Alt />", StringComparison.Ordinal) + 1;
         Assert.NotNull(fixture.Service.Hover(uri, offset));
@@ -211,7 +211,7 @@ public class ProjectSystemTests
     {
         var fixture = Shared.Value;
         var uri = DocumentStore.PathToUri(fixture.Gallery("TaskList.bui"));
-        const string text = "@using BubuUI.Elements\n\n<Button ";
+        const string text = "@using BubuUI.Controls\n\n<Button ";
         fixture.Service.Documents.Open(uri, text, 1);
         var items = fixture.Service.Complete(uri, text.Length).Items;
         var labels = items.Select(i => i.Label).ToHashSet(StringComparer.Ordinal);
@@ -259,7 +259,7 @@ public class ProjectSystemTests
         var fixture = Shared.Value;
         var path = fixture.Gallery("Showcase.bui");
         var uri = DocumentStore.PathToUri(path);
-        var text = "@namespace Gallery\n@using BubuUI.Elements\n" + markup;
+        var text = "@namespace Gallery\n@using BubuUI.Controls\n" + markup;
         fixture.Service.Documents.Open(uri, text, 1);
         var offset = text.IndexOf(attribute + "=", StringComparison.Ordinal);
 
@@ -374,7 +374,7 @@ public class ProjectSystemTests
         var uiPath = fixture.Gallery("Prefs.bui");
         var uiUri = DocumentStore.PathToUri(uiPath);
         const string uiText =
-            "@using BubuUI.Elements\n<TextBlock FontSize={notDeclaredAnywhere} />\n@namespace Gallery\n";
+            "@using BubuUI.Controls\n<TextBlock FontSize={notDeclaredAnywhere} />\n@namespace Gallery\n";
         fixture.Service.Documents.Open(uiUri, uiText, 1);
         fixture.Service.ApplyBuffer(uiUri, uiText);
         Assert.Contains(fixture.Service.GetDiagnostics(uiUri), d => d.Code == "CS0103");
@@ -469,7 +469,7 @@ public class ProjectSystemTests
         var uri = DocumentStore.PathToUri(path);
 
         // ① 缺声明 → EUI055
-        const string missing = "@using BubuUI.Elements\n<TextBlock>hi</TextBlock>\n";
+        const string missing = "@using BubuUI.Controls\n<TextBlock>hi</TextBlock>\n";
         fixture.Service.Documents.Open(uri, missing, 1);
         fixture.Service.ApplyBuffer(uri, missing);
         Assert.Contains(fixture.Service.GetDiagnostics(uri), d => d.Code == "EUI055");
@@ -477,14 +477,14 @@ public class ProjectSystemTests
         // ② 没有同名 .cs 时没有可比对的对象：不报 EUI056，声明值直接生效（spec/02 §2.7）。
         //    EUI056 的「不一致」路径由 Compiler.Tests 的 NamespaceDirectiveTests 覆盖。
         const string renamed =
-            "@using BubuUI.Elements\n@namespace NotGallery\n<TextBlock>hi</TextBlock>\n";
+            "@using BubuUI.Controls\n@namespace NotGallery\n<TextBlock>hi</TextBlock>\n";
         fixture.Service.Documents.Change(uri, renamed, 2);
         fixture.Service.ApplyBuffer(uri, renamed);
         Assert.DoesNotContain(fixture.Service.GetDiagnostics(uri), d => d.Code is "EUI055" or "EUI056");
 
         // ③ 写对 → 目录里就是这个命名空间下的组件（声明值而非文件名猜的）
         const string right =
-            "@using BubuUI.Elements\n@namespace Gallery\n<TextBlock>hi</TextBlock>\n";
+            "@using BubuUI.Controls\n@namespace Gallery\n<TextBlock>hi</TextBlock>\n";
         fixture.Service.Documents.Change(uri, right, 3);
         fixture.Service.ApplyBuffer(uri, right);
         var diagnostics = fixture.Service.GetDiagnostics(uri);

@@ -1,5 +1,5 @@
 @namespace BubuUI.Headless.Tests
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <StackPanel>
     <TextBlock>{count}</TextBlock>

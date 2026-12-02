@@ -423,7 +423,7 @@ public static class CompletionProvider
                 "@switch (${1:value}) {\n\tcase ${2:1}:\n\t\t$0\n\t\tbreak;\n}", IsSnippet: true),
             new("@using", UiCompletionKind.Directive, "import a namespace",
                 "tags resolve only inside imported namespaces (K22)",
-                "@using ${1:BubuUI.Elements}", IsSnippet: true),
+                "@using ${1:BubuUI.Controls}", IsSnippet: true),
             new("@inject", UiCompletionKind.Directive, "inject a service into the generated class",
                 "resolved from Application.Current.Services at the top of InitializeUi; unregistered services fail fast (K37)",
                 "@inject ${1:TypeName} ${2:Name}", IsSnippet: true),

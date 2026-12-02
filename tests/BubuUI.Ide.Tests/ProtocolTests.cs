@@ -28,7 +28,7 @@ public class ProtocolTests
         bool advertise, bool snippets, bool adjust, string newline, string prefix, int indentSize, int tabSize, bool spaces, bool plainText)
     {
         const string uri = "file:///workspace/DirectiveIndent.bui";
-        var text = "@namespace Demo" + newline + "@using BubuUI.Elements" + newline
+        var text = "@namespace Demo" + newline + "@using BubuUI.Controls" + newline
             + "<StackPanel>" + newline + prefix + "@" + newline + "</StackPanel>";
         var initialization = new JsonObject();
         if (advertise)
@@ -97,7 +97,7 @@ public class ProtocolTests
     public async Task Session_PlainTextCompletionDoesNotChangeNegotiatedCapabilities(bool explicitFalse)
     {
         const string uri = "file:///workspace/Directive.bui";
-        const string text = "@using BubuUI.Elements\n<StackPanel>\n    @fo\n</StackPanel>";
+        const string text = "@using BubuUI.Controls\n<StackPanel>\n    @fo\n</StackPanel>";
         var initialization = JsonNode.Parse("""
             {"capabilities":{"textDocument":{"completion":{"completionItem":{
                 "snippetSupport":true,"insertTextModeSupport":{"valueSet":[1,2]}
@@ -129,7 +129,7 @@ public class ProtocolTests
         Assert.Contains("${", before["textEdit"]!["newText"]!.GetValue<string>());
         Assert.Equal(1, plain["insertTextFormat"]!.GetValue<int>());
         Assert.Equal(1, plain["insertTextMode"]!.GetValue<int>());
-        Assert.Equal("@using BubuUI.Elements\n<StackPanel>\n    @for (var i = 0; i < count; i++) {\n      \n    }\n</StackPanel>",
+        Assert.Equal("@using BubuUI.Controls\n<StackPanel>\n    @for (var i = 0; i < count; i++) {\n      \n    }\n</StackPanel>",
             ApplyCompletion(text, plain));
         Assert.True(JsonNode.DeepEquals(before, after),
             "A plain-text request must not change snippet or indentation capabilities for subsequent requests.");
@@ -139,7 +139,7 @@ public class ProtocolTests
     public async Task Session_StylesheetFeaturesUseRealLspRanges()
     {
         const string uri = "file:///workspace/control-theme.bss";
-        const string text = "@using BubuUI.Elements\nButton { Background: #ffffff; }";
+        const string text = "@using BubuUI.Controls\nButton { Background: #ffffff; }";
         var transcript = await RunSession(
             Request(1, "initialize"), Notification("initialized", new JsonObject()), DidOpen(uri, text),
             Request(2, "textDocument/completion", Position(uri, 1, 14)),
@@ -161,7 +161,7 @@ public class ProtocolTests
     public async Task Formatting_UsesClientOptionsAndOnTypeOnlyEditsTheCurrentLine()
     {
         const string uri = "file:///workspace/Indent.bui";
-        const string text = "@namespace Demo\n@using BubuUI.Elements\n<StackPanel>\n\n<TextBlock />\n</StackPanel>";
+        const string text = "@namespace Demo\n@using BubuUI.Controls\n<StackPanel>\n\n<TextBlock />\n</StackPanel>";
         var parameters = Position(uri, 3, 0);
         parameters["ch"] = "\n";
         parameters["options"] = new JsonObject { ["tabSize"] = 2, ["insertSpaces"] = false };
@@ -310,7 +310,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n\n<Buton />\n"));
+            DidOpen(uri, "@using BubuUI.Controls\n\n<Buton />\n"));
 
         var published = transcript.Single(m => m["method"]?.GetValue<string>() == "textDocument/publishDiagnostics");
         var diagnostics = published["params"]!["diagnostics"]!.AsArray();
@@ -328,7 +328,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n<StackPanel />\n"),
+            DidOpen(uri, "@using BubuUI.Controls\n<StackPanel />\n"),
             Notification("textDocument/didChange", new JsonObject
             {
                 ["textDocument"] = new JsonObject { ["uri"] = uri, ["version"] = 2 },
@@ -383,7 +383,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n\n<But\n"),
+            DidOpen(uri, "@using BubuUI.Controls\n\n<But\n"),
             Request(2, "textDocument/completion", Position(uri, 2, 4)));
 
         var items = transcript.Single(m => m["id"]?.GetValue<int>() == 2)["result"]!["items"]!.AsArray();
@@ -418,10 +418,10 @@ public class ProtocolTests
         Assert.Equal(4, edit["range"]!["end"]!["character"]!.GetValue<int>());
 
         var import = Assert.Single(button["additionalTextEdits"]!.AsArray())!;
-        Assert.Contains("@using BubuUI.Elements" + newline, import["newText"]!.GetValue<string>());
+        Assert.Contains("@using BubuUI.Controls" + newline, import["newText"]!.GetValue<string>());
         var applied = ApplyCompletion(text, button);
         Assert.Contains("<Button" + newline, applied);
-        Assert.Equal(1, applied.Split("@using BubuUI.Elements", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, applied.Split("@using BubuUI.Controls", StringSplitOptions.None).Length - 1);
         if (newline == "\n") Assert.DoesNotContain('\r', applied);
         else Assert.DoesNotContain('\n', applied.Replace("\r\n", "", StringComparison.Ordinal));
     }
@@ -430,7 +430,7 @@ public class ProtocolTests
     public async Task Session_AlreadyImportedTagCompletionDoesNotRepeatUsing()
     {
         const string uri = "file:///workspace/ExistingImport.bui";
-        const string text = "@namespace Gallery\n@using BubuUI.Elements\n<But";
+        const string text = "@namespace Gallery\n@using BubuUI.Controls\n<But";
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
@@ -486,7 +486,7 @@ public class ProtocolTests
         var items = transcript.Single(m => m["id"]?.GetValue<int>() == 2)["result"]!["items"]!.AsArray();
         var usingItem = Assert.Single(items, i => i!["label"]!.GetValue<string>() == "@using")!;
         Assert.Equal(1, usingItem["insertTextFormat"]!.GetValue<int>());
-        Assert.Equal("@using BubuUI.Elements", ApplyCompletion(text, usingItem));
+        Assert.Equal("@using BubuUI.Controls", ApplyCompletion(text, usingItem));
     }
 
     [Theory]
@@ -499,7 +499,7 @@ public class ProtocolTests
         var uri = DocumentStore.PathToUri(path);
         const string marked = """
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @code {
                 public System.Collections.Generic.List<TaskItem> tasks = new();
@@ -593,7 +593,7 @@ public class ProtocolTests
         var uri = DocumentStore.PathToUri(path);
         const string marked = """
             @namespace Gallery
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @code {
                 public System.Collections.Generic.List<TaskItem> tasks = new();
@@ -809,7 +809,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n\n<Button>+1</Button>\n"),
+            DidOpen(uri, "@using BubuUI.Controls\n\n<Button>+1</Button>\n"),
             Request(2, "textDocument/hover", Position(uri, 2, 3)),
             Request(3, "textDocument/documentSymbol", new JsonObject
             {
@@ -817,7 +817,7 @@ public class ProtocolTests
             }));
 
         var hover = transcript.Single(m => m["id"]?.GetValue<int>() == 2)["result"]!;
-        Assert.Contains("BubuUI.Elements.Button", hover["contents"]!["value"]!.GetValue<string>());
+        Assert.Contains("BubuUI.Controls.Button", hover["contents"]!["value"]!.GetValue<string>());
 
         var symbols = transcript.Single(m => m["id"]?.GetValue<int>() == 3)["result"]!.AsArray();
         Assert.Equal("Button", symbols[0]!["name"]!.GetValue<string>());
@@ -831,7 +831,7 @@ public class ProtocolTests
     public async Task Session_AttributeStartSupportsCtrlHoverAndDefinition(string attribute, string value)
     {
         const string uri = "file:///workspace/AttributeNavigation.bui";
-        var text = "@using BubuUI.Elements\n<Button " + attribute + "=" + value + " />";
+        var text = "@using BubuUI.Controls\n<Button " + attribute + "=" + value + " />";
         var offset = text.IndexOf(attribute + "=", StringComparison.Ordinal);
         var (line, character) = new PositionMap(text).ToPosition(offset);
         var transcript = await RunSession(
@@ -868,7 +868,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n\n<Buton />\n"),
+            DidOpen(uri, "@using BubuUI.Controls\n\n<Buton />\n"),
             Notification("textDocument/didClose", new JsonObject
             {
                 ["textDocument"] = new JsonObject { ["uri"] = uri },
@@ -968,10 +968,10 @@ public class ProtocolTests
             }));
 
         var actions = transcript.Single(m => m["id"]?.GetValue<int>() == 2)["result"]!.AsArray();
-        Assert.Contains(actions, a => a!["title"]!.GetValue<string>().Contains("@using BubuUI.Elements"));
+        Assert.Contains(actions, a => a!["title"]!.GetValue<string>().Contains("@using BubuUI.Controls"));
         var fix = actions.Single(a => a!["title"]!.GetValue<string>().Contains("@using"))!;
         var edit = fix["edit"]!["changes"]![uri]![0]!;
-        Assert.Equal("@using BubuUI.Elements" + Environment.NewLine, edit["newText"]!.GetValue<string>());
+        Assert.Equal("@using BubuUI.Controls" + Environment.NewLine, edit["newText"]!.GetValue<string>());
     }
 
     /// <summary>P8 格式化 / 区间格式化：同一批编辑，range 只按请求区间过滤。</summary>
@@ -979,7 +979,7 @@ public class ProtocolTests
     public async Task Session_FormattingAndRangeFormattingAgree()
     {
         const string uri = "file:///workspace/Format.bui";
-        const string text = "@using BubuUI.Elements\n<StackPanel>\n   <Button />\n</StackPanel>\n";
+        const string text = "@using BubuUI.Controls\n<StackPanel>\n   <Button />\n</StackPanel>\n";
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
@@ -1048,7 +1048,7 @@ public class ProtocolTests
         var transcript = await RunSession(
             Request(1, "initialize"),
             Notification("initialized", new JsonObject()),
-            DidOpen(uri, "@using BubuUI.Elements\n<Buton />\n"),
+            DidOpen(uri, "@using BubuUI.Controls\n<Buton />\n"),
             Notification("workspace/didChangeWatchedFiles", new JsonObject
             {
                 ["changes"] = new JsonArray

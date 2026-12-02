@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Themes.Fluent;
 using Xunit;
 
@@ -108,7 +108,7 @@ public class ControlCatalogTests
     [Fact]
     public void CalendarHandlesLeapYearsAndRejectsDatesOutsideRange()
     {
-        var calendar = new BubuUI.Elements.Calendar { SelectedDate = new(2024, 2, 28), MinimumDate = new(2024, 2, 1), MaximumDate = new(2024, 2, 29) };
+        var calendar = new BubuUI.Controls.Calendar { SelectedDate = new(2024, 2, 28), MinimumDate = new(2024, 2, 1), MaximumDate = new(2024, 2, 29) };
         using var host = new HeadlessRoot(calendar); host.UpdateLayout(); host.Focus.Focus(calendar);
         host.KeyPress(Key.Right); Assert.Equal(new DateTime(2024, 2, 29), calendar.SelectedDate); host.KeyPress(Key.Right); Assert.Equal(new DateTime(2024, 2, 29), calendar.SelectedDate);
     }
@@ -120,7 +120,7 @@ public class ControlCatalogTests
         picker.SetThemeDefaults(FluentTheme.Light);
         using var host = new HeadlessRoot(picker); host.UpdateLayout();
         Assert.Equal("2026-11-14", picker.Descendants().OfType<TextBox>().Single().Text);
-        var calendar = picker.Descendants().OfType<BubuUI.Elements.Calendar>().Single(); calendar.SelectDate(new(2026, 12, 1)); Assert.Equal(new DateTime(2026, 12, 1), picker.SelectedDate);
+        var calendar = picker.Descendants().OfType<BubuUI.Controls.Calendar>().Single(); calendar.SelectDate(new(2026, 12, 1)); Assert.Equal(new DateTime(2026, 12, 1), picker.SelectedDate);
     }
     [Fact]
     public void ObservableSourcesReleaseSubscriptionsOnDispose()

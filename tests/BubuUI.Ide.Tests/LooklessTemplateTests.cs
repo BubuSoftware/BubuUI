@@ -16,12 +16,12 @@ public class LooklessTemplateTests
         });
         var analysis = DocumentAnalysis.Create("""
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @template Button
             <Border Background={Owner.Background} />
             """, "ButtonSkin.bui", provider.Catalog, provider.Compilation, null);
         var probe = Assert.IsType<BubuUI.Compiler.Probe.ExpressionProbe>(analysis.Probe);
-        Assert.Equal("BubuUI.Elements.Button", probe.InferType("Owner", [])!.ToDisplayString());
+        Assert.Equal("BubuUI.Controls.Button", probe.InferType("Owner", [])!.ToDisplayString());
         Assert.Equal("BubuUI.UiColor", probe.InferType("Owner.Background", [])!.ToDisplayString());
     }
 }

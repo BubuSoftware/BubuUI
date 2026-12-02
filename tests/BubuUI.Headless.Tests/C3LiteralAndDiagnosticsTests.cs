@@ -147,7 +147,7 @@ public class C3LiteralAndDiagnosticsTests
     public void DuplicatePlainAttribute_IsDuplicateAttribute()
     {
         var catalog = CatalogWithProbe();
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Padding="1" Padding="2" />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Padding="1" Padding="2" />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.DuplicateAttribute, diag.Code);
         Assert.Contains("Padding", diag.Message);
@@ -157,7 +157,7 @@ public class C3LiteralAndDiagnosticsTests
     public void DuplicateBindVsPlain_SameTarget_IsSameTargetDuplicate()
     {
         // S2 语义保持：名称相同但任一侧是绑定 → EUI033（目标级），不是 EUI025。
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<CheckBox Checked={x} @bind-Checked={y}>c</CheckBox>""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<CheckBox Checked={x} @bind-Checked={y}>c</CheckBox>""");
         Assert.Contains(diags, d => d.Code == UiDiagnostics.SameTargetDuplicate);
     }
 
@@ -167,7 +167,7 @@ public class C3LiteralAndDiagnosticsTests
         // E2 转正（design/17 §4.8）：Class= 是合法属性。无目录语境（本测试直调 Analyzer、
         // styleClasses=null）宽松不校验类名——生成器语境传真实目录，未知类名报 EUI031
         // （见 BssTests 的管线用例）。这里只验证解析与回写。
-        var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Class="elevated flat-card" />""");
+        var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Class="elevated flat-card" />""");
         Assert.Empty(diags);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.NotNull(attr.ClassNames);
@@ -179,7 +179,7 @@ public class C3LiteralAndDiagnosticsTests
     {
         // E2 转正：Style= 是合法属性入口，但值必须是声明序列（prop: value; ...）——
         // 旧保留语义的裸词 "flat" 现在按样式语法解析报 EUI050。
-        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Style="flat" />""");
+        var (_, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Style="flat" />""");
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.StyleSyntax, diag.Code);
         Assert.Contains("flat", diag.Message);
@@ -190,7 +190,7 @@ public class C3LiteralAndDiagnosticsTests
     {
         // G4 前 Grid.Row 报 EUI031（保留语法）；附加属性落地后已注册的 Owner.Prop 走正常解析，
         // 未知点号名改报 EUI002（见 G4AttachedPropertyTests）。
-        var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Elements\n" + """<StackPanel Grid.Row="1" />""");
+        var (doc, diags) = ParseAnalyze(UiTestCatalogs.BuiltIn(), "@using BubuUI.Controls\n" + """<StackPanel Grid.Row="1" />""");
         Assert.Empty(diags);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.NotNull(attr.AttachedDef);

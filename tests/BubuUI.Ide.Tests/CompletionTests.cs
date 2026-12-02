@@ -10,7 +10,7 @@ namespace BubuUI.Ide.Tests;
 /// </summary>
 public class CompletionTests
 {
-    private const string Using = "@using BubuUI.Elements\n\n";
+    private const string Using = "@using BubuUI.Controls\n\n";
 
     private static UiCompletionItem Item(UiCompletionList list, string label)
     {
@@ -74,7 +74,7 @@ public class CompletionTests
     {
         var (service, uri, offset) = TestHost.Open("<|");
         var detail = Item(service.Complete(uri, offset), "Button").Detail;
-        Assert.Contains("needs @using BubuUI.Elements", detail);
+        Assert.Contains("needs @using BubuUI.Controls", detail);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public class CompletionTests
     {
         var (service, uri, offset) = TestHost.Open("@using |");
         var list = service.Complete(uri, offset);
-        Assert.Contains(list.Items, i => i.Label == "BubuUI.Elements" && i.Kind == UiCompletionKind.Namespace);
+        Assert.Contains(list.Items, i => i.Label == "BubuUI.Controls" && i.Kind == UiCompletionKind.Namespace);
     }
 
     [Fact]

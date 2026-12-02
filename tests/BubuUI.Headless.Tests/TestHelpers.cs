@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace BubuUI.Headless.Tests;
 

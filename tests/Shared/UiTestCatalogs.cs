@@ -18,7 +18,7 @@ namespace BubuUI.TestKit;
 public static class UiTestCatalogs
 {
     /// <summary>内置控件所在程序集；扫描锚点。</summary>
-    public static readonly Assembly RuntimeAssembly = typeof(BubuUI.Elements.Button).Assembly;
+    public static readonly Assembly RuntimeAssembly = typeof(BubuUI.Controls.Button).Assembly;
 
     private static readonly Lazy<UiCatalog> Built = new(() => ScanRuntime());
 
@@ -31,7 +31,7 @@ public static class UiTestCatalogs
     /// </summary>
     public static CSharpCompilation ProbeCompilation(string source = "", string assemblyName = "CatalogProbe")
     {
-        const string preamble = "using System;\nusing BubuUI;\nusing BubuUI.Elements;\n";
+        const string preamble = "using System;\nusing BubuUI;\nusing BubuUI.Controls;\n";
         return CSharpCompilation.Create(assemblyName,
             new[] { CSharpSyntaxTree.ParseText(preamble + source) },
             ReferenceFiles(),

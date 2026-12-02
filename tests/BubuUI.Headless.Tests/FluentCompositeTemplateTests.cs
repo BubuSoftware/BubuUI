@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Themes.Fluent;
 using Xunit;
 
@@ -347,11 +347,11 @@ public class FluentCompositeTemplateTests
         picker.SetThemeDefaults(FluentTheme.Light);
         using var host = new HeadlessRoot(picker); host.UpdateLayout();
         var editor = Assert.Single(picker.Descendants().OfType<TextBox>());
-        var calendar = Assert.Single(picker.Descendants().OfType<BubuUI.Elements.Calendar>());
+        var calendar = Assert.Single(picker.Descendants().OfType<BubuUI.Controls.Calendar>());
         Assert.Equal("2026-11-14", editor.Text);
         Assert.Equal(picker.MinimumDate, calendar.MinimumDate);
         picker.Template = new FluentDatePickerTemplate(); host.UpdateLayout();
-        var replacement = Assert.Single(picker.Descendants().OfType<BubuUI.Elements.Calendar>());
+        var replacement = Assert.Single(picker.Descendants().OfType<BubuUI.Controls.Calendar>());
         Assert.True(editor.IsDisposed);
         Assert.True(calendar.IsDisposed);
         replacement.SelectDate(new(2026, 12, 1));

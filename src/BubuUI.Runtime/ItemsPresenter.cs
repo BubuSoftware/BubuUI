@@ -1,4 +1,4 @@
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 /// <summary>Projects a panel's behavior-owned items into a template without transferring their lifetime.</summary>
 public class ItemsPresenter : Element

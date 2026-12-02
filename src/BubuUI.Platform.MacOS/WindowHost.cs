@@ -476,7 +476,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
 
     private void UpdateTextInput()
     {
-        var editor = Input.Focus.Focused as BubuUI.Elements.TextBox;
+        var editor = Input.Focus.Focused as BubuUI.Controls.TextBox;
         if (_popups?.OwnsEditor(editor) == true) editor = null;
         _window.SetTextInputEnabled(editor is { IsReadOnly: false });
         if (editor is null) return;

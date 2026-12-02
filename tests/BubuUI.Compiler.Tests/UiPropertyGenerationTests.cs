@@ -1,4 +1,4 @@
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
@@ -12,7 +12,7 @@ public class UiPropertyGenerationTests
         var code = BssTests.Success(ui: """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @code {
                 [UiProperty] public int Count { get; set; }
@@ -33,7 +33,7 @@ public class UiPropertyGenerationTests
     [InlineData("[UiProperty] public static int Bad { get; set; }")]
     public void TemplateShorthandStillRejectsUnsupportedAccessors(string member)
     {
-        var ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code { " + member + " }";
+        var ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code { " + member + " }";
         Assert.Contains(BssTests.Compile(ui: ui).Result.Diagnostics, d => d.Id == "EUI080");
     }
 
@@ -47,7 +47,7 @@ public class UiPropertyGenerationTests
         var (result, output, _) = BssTests.Compile(parseOptions: options, ui: """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @code {
             #if DEBUG
@@ -67,7 +67,7 @@ public class UiPropertyGenerationTests
         const string ui = """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Collections.Generic
             <StackPanel><TextBlock>{Title}</TextBlock><TextBox Ref={Editor} @bind-Text={Title} /></StackPanel>
             @code {
@@ -135,7 +135,7 @@ public class UiPropertyGenerationTests
         BssTests.Success(ui: """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel />
             @code {
                 [UiProperty] public System.Collections.Generic.List<string> Items { get; set; } = [];
@@ -154,7 +154,7 @@ public class UiPropertyGenerationTests
     [InlineData("[UiProperty] public int Bad { get; set; } = 2; private int __buiDefault_Bad;", "initializer")]
     public void InvalidTemplateInitializersReportAtTheAuthoredProperty(string member, string message)
     {
-        var ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code { " + member + " }";
+        var ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code { " + member + " }";
         var diagnostic = Assert.Single(BssTests.Compile(ui: ui).Result.Diagnostics, d => d.Id == "EUI080");
         Assert.Contains(message, diagnostic.GetMessage());
         Assert.Equal("Bad", ui.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
@@ -163,7 +163,7 @@ public class UiPropertyGenerationTests
     [Fact]
     public void InitializerExpressionErrorsMapBackToTheTemplate()
     {
-        const string ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code { [UiProperty] public int Value { get; set; } = Missing(); }";
+        const string ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code { [UiProperty] public int Value { get; set; } = Missing(); }";
         var (_, output, _) = BssTests.Compile(ui: ui);
         var error = Assert.Single(output.GetDiagnostics(), d => d.Id == "CS0103");
         var mapped = error.Location.GetMappedLineSpan();
@@ -175,7 +175,7 @@ public class UiPropertyGenerationTests
     private const string Source = """
         #nullable enable
         using BubuUI;
-        using BubuUI.Elements;
+        using BubuUI.Controls;
         namespace Example;
         public partial class Input : StackPanel {
             [UiProperty(DefaultValue = "")]
@@ -193,7 +193,7 @@ public class UiPropertyGenerationTests
     {
         var code = BssTests.Success(source: Source, ui: """
             @namespace Example
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <Input @bind-Text={name} Style="Amount: 2" />
             @code { public string name = "initial"; }
             """);
@@ -208,7 +208,7 @@ public class UiPropertyGenerationTests
         var (result, output, _) = BssTests.Compile(ui: """
             @namespace Example
             @using BubuUI
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel><TextBlock>{Name}</TextBlock></StackPanel>
             @code {
                 [UiProperty(DefaultValue = "before")]
@@ -285,7 +285,7 @@ public class UiPropertyGenerationTests
     [Fact]
     public void CodeBlockDeclarationDiagnosticUsesAuthoredOffsets()
     {
-        const string ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Elements\n<StackPanel />\n@code { [UiProperty] public partial string Missing { get; set; } }";
+        const string ui = "@namespace Example\n@using BubuUI\n@using BubuUI.Controls\n<StackPanel />\n@code { [UiProperty] public partial string Missing { get; set; } }";
         var diagnostic = Assert.Single(BssTests.Compile(ui: ui).Result.Diagnostics, d => d.Id == "EUI080");
         Assert.Equal("Missing", ui.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
     }

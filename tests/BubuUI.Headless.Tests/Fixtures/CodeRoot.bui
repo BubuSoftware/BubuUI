@@ -1,4 +1,4 @@
 @namespace BubuUI.Headless.Tests
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <CodeCard Gap="13" />

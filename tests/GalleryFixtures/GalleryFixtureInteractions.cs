@@ -1,5 +1,5 @@
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace Gallery;
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BubuUI.Elements;
+namespace BubuUI.Controls;
 
 public readonly record struct TextMetrics(double Width, double Height);
 

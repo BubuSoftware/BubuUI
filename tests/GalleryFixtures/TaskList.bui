@@ -1,5 +1,5 @@
 @namespace Gallery
-@using BubuUI.Elements
+@using BubuUI.Controls
 @using System.Collections.Generic
 
 <StackPanel Gap="4">

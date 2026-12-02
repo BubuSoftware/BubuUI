@@ -8,7 +8,7 @@
 
 ```xml
 @namespace MyApp.Themes
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template Button
 
 <Border Class="chrome" Background={Owner.Background}
@@ -24,7 +24,7 @@
 `controls.bss` 定义命名主题及应用规则：
 
 ```scss
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 @using MyApp.Themes;
 
 @theme RoundedButton for Button {

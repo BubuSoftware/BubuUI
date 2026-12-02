@@ -101,7 +101,7 @@ public class GeneratorContractTests
         };
         foreach (var template in templates)
         {
-            var code = Generated(Run("Probe.bui", "@using BubuUI.Elements\n" + template));
+            var code = Generated(Run("Probe.bui", "@using BubuUI.Controls\n" + template));
             var tree = CSharpSyntaxTree.ParseText(code, CSharpParseOptions.Default.WithPreprocessorSymbols("DEBUG"));
             var fields = tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.FieldDeclarationSyntax>().ToArray();
             Assert.Equal("__euiValues", Assert.Single(fields).Declaration.Variables.Single().Identifier.ValueText);
@@ -112,7 +112,7 @@ public class GeneratorContractTests
     [Fact]
     public void SupplementaryCharacters_AreReconstructedWithoutSurrogatesInGeneratedSource()
     {
-        var code = Generated(Run("Probe.bui", "@using BubuUI.Elements\n<StackPanel><TextBlock>🐻</TextBlock><Button>👩‍💻 {message}</Button></StackPanel>"));
+        var code = Generated(Run("Probe.bui", "@using BubuUI.Controls\n<StackPanel><TextBlock>🐻</TextBlock><Button>👩‍💻 {message}</Button></StackPanel>"));
         Assert.DoesNotContain(code, char.IsSurrogate);
         Assert.Contains("Char.ConvertFromUtf32(128059)", code);
         Assert.Contains("Char.ConvertFromUtf32(128105)", code);
@@ -125,7 +125,7 @@ public class GeneratorContractTests
     [InlineData("@do { <TextBlock /> } while (42);")]
     public void InvalidLoopHeaders_HaveTemplateDiagnostics(string loop)
     {
-        var result = Run("Probe.bui", "@using BubuUI.Elements\n<StackPanel>" + loop + "</StackPanel>");
+        var result = Run("Probe.bui", "@using BubuUI.Controls\n<StackPanel>" + loop + "</StackPanel>");
         Assert.Null(result.Exception);
         Assert.Contains(result.Diagnostics, d => d.Id == UiDiagnostics.Syntax);
         Assert.Empty(result.GeneratedSources);
@@ -135,7 +135,7 @@ public class GeneratorContractTests
     public void Generation_IsDeterministic_WithStableHint()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap={gap}>
                 <TextBlock>{message}</TextBlock>
             </StackPanel>
@@ -155,7 +155,7 @@ public class GeneratorContractTests
     public void RootDynamic_PromotesFields_AndEmitsRenderWithLineMapping()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap={gap}>
                 <TextBlock>{message}</TextBlock>
             </StackPanel>
@@ -163,9 +163,9 @@ public class GeneratorContractTests
 
         var code = Generated(Run("/templates/Probe.bui", ui));
 
-        Assert.Contains("partial class Probe : global::BubuUI.Elements.StackPanel", code);
-        Assert.DoesNotContain("new global::BubuUI.Elements.StackPanel()", code);
-        Assert.Contains("private global::BubuUI.Elements.TextRun __run2 = null!;", code);
+        Assert.Contains("partial class Probe : global::BubuUI.Controls.StackPanel", code);
+        Assert.DoesNotContain("new global::BubuUI.Controls.StackPanel()", code);
+        Assert.Contains("private global::BubuUI.Controls.TextRun __run2 = null!;", code);
         Assert.Contains("protected override void Render()", code);
         Assert.Contains("private void U0()", code);
         Assert.Contains("private void U1()", code);
@@ -180,7 +180,7 @@ public class GeneratorContractTests
     {
         const string uiPath = "/templates/Probe.bui";
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap={gap}>
                 <TextBlock>{message}</TextBlock>
             </StackPanel>
@@ -226,14 +226,14 @@ public class GeneratorContractTests
     [Fact]
     public void ControlEvent_EmitsHandlerLocal_AndInvalidateWrapper()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><Button OnClick={() => Bump()}>go</Button></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><Button OnClick={() => Bump()}>go</Button></StackPanel>";
         const string codeBehind = "public partial class Probe { private void Bump() { } }";
 
         var code = Generated(Run("/templates/Probe.bui", ui, codeBehind));
 
         Assert.Contains("var h2 = (global::System.Action)(() => Bump());", code);
         Assert.Contains(
-            "AddHandler(global::BubuUI.Elements.Button.ClickEvent, () => { h2(); Invalidate(); });",
+            "AddHandler(global::BubuUI.Controls.Button.ClickEvent, () => { h2(); Invalidate(); });",
             code);
         Assert.Contains("__euiConstruction.Track(el1);", code);
         Assert.DoesNotContain(".Subscribe(", code);
@@ -243,7 +243,7 @@ public class GeneratorContractTests
     public void TextRuns_UseContentHost_AndPromoteDynamicRun()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="8">
                 <TextBlock>Hi {message}</TextBlock>
             </StackPanel>
@@ -252,18 +252,18 @@ public class GeneratorContractTests
         var code = Generated(Run("/templates/Probe.bui", ui));
 
         Assert.Contains("((global::BubuUI.ITextContentHost)el1).AddRun(\"Hi \");", code);
-        Assert.Contains("private global::BubuUI.Elements.TextRun __run2 = null!;", code);
+        Assert.Contains("private global::BubuUI.Controls.TextRun __run2 = null!;", code);
         Assert.Contains("__run2 = ((global::BubuUI.ITextContentHost)el1).AddRun(\"\");", code);
         Assert.Contains("private void U0()", code);
         Assert.Contains("__run2.Text = $\"{(message)}\";", code);
-        Assert.DoesNotContain("new global::BubuUI.Elements.TextRun", code);
+        Assert.DoesNotContain("new global::BubuUI.Controls.TextRun", code);
     }
 
     [Fact]
     public void IfBlock_EmitsCoordinatorShape_WithLocalRenderAction()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @if (show) {
                     <TextBlock>{message}</TextBlock>
@@ -297,7 +297,7 @@ public class GeneratorContractTests
     [Fact]
     public void IfBlock_EmptyBranch_OmitsSetContent()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel>@if (show) { }</StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel>@if (show) { }</StackPanel>";
         const string codeBehind = """
             public partial class Probe
             {
@@ -317,7 +317,7 @@ public class GeneratorContractTests
     public void ForeachBlock_InfersItemType_AndEmitsKeyedTemplate()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in items) {
                     <TextBlock Key={t.Id}>{t.Name}</TextBlock>
@@ -357,7 +357,7 @@ public class GeneratorContractTests
     public void ForeachBlock_WithoutKey_OmitsKeySelector()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in items) {
                     <TextBlock>{t.Name}</TextBlock>
@@ -383,7 +383,7 @@ public class GeneratorContractTests
     public void ForeachBlock_InfersItemType_FromArrayDictionaryValuesAndLinq()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in items) {
                     <TextBlock>{t.Name}</TextBlock>
@@ -424,7 +424,7 @@ public class GeneratorContractTests
     public void NestedForeach_InjectsOuterItemIntoInferenceEnvironment()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var group in groups) {
                     @foreach (var t in group.Items) {
@@ -460,7 +460,7 @@ public class GeneratorContractTests
     [Fact]
     public void Binding_EmitsUiBinding_WithNamedDelegates()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><CheckBox @bind-Checked={flag}>x</CheckBox></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><CheckBox @bind-Checked={flag}>x</CheckBox></StackPanel>";
         const string codeBehind = """
             public partial class Probe
             {
@@ -473,7 +473,7 @@ public class GeneratorContractTests
         Assert.Contains("private global::BubuUI.UiBinding __bind2 = null!;", code);
         Assert.Contains(
             "__bind2 = global::BubuUI.UiBinding.TwoWay(el1, " +
-            "global::BubuUI.Elements.CheckBox.CheckedProperty, " +
+            "global::BubuUI.Controls.CheckBox.CheckedProperty, " +
             "readTarget: () => el1.Checked, writeTarget: v => el1.Checked = v, " +
             "readSource: () => flag, writeSource: v => flag = v, invalidate: Invalidate);",
             code);
@@ -489,7 +489,7 @@ public class GeneratorContractTests
     public void Binding_InBlock_UsesScopeDisposable_AndRenderAction()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @if (show) {
                     <CheckBox @bind-Checked={flag}>x</CheckBox>
@@ -508,7 +508,7 @@ public class GeneratorContractTests
 
         Assert.Contains(
             "var bind4 = global::BubuUI.UiBinding.TwoWay(el3, " +
-            "global::BubuUI.Elements.CheckBox.CheckedProperty,", code);
+            "global::BubuUI.Controls.CheckBox.CheckedProperty,", code);
         Assert.Contains("scope2.AddDisposable(bind4);", code);
         Assert.Contains("void R0()", code);
         Assert.Contains("bind4.Refresh();", code);
@@ -519,7 +519,7 @@ public class GeneratorContractTests
     [Fact]
     public void Foreach_NonEnumerableCollection_ReportsEUI007()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel>@foreach (var x in count) { <TextBlock>{message}</TextBlock> }</StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel>@foreach (var x in count) { <TextBlock>{message}</TextBlock> }</StackPanel>";
         const string codeBehind = """
             public partial class Probe
             {
@@ -558,7 +558,7 @@ public class GeneratorContractTests
 
     private static void AssertBindRejected(string expression)
     {
-        var ui = "@using BubuUI.Elements\n" + $"<StackPanel><CheckBox @bind-Checked={{{expression}}}>x</CheckBox></StackPanel>";
+        var ui = "@using BubuUI.Controls\n" + $"<StackPanel><CheckBox @bind-Checked={{{expression}}}>x</CheckBox></StackPanel>";
         var result = RunWithReferences("/templates/Probe.bui", ui, BindFixtures);
 
         Assert.Empty(result.GeneratedSources);
@@ -591,7 +591,7 @@ public class GeneratorContractTests
     [InlineData("StructCell.Done")] // 中间段是 struct 字段：合法
     public void Bind_WritableSource_GeneratesBinding(string expression)
     {
-        var ui = "@using BubuUI.Elements\n" + $"<StackPanel><CheckBox @bind-Checked={{{expression}}}>x</CheckBox></StackPanel>";
+        var ui = "@using BubuUI.Controls\n" + $"<StackPanel><CheckBox @bind-Checked={{{expression}}}>x</CheckBox></StackPanel>";
         var code = Generated(RunWithReferences("/templates/Probe.bui", ui, BindFixtures));
 
         Assert.Contains($"writeSource: v => {expression} = v", code);
@@ -601,7 +601,7 @@ public class GeneratorContractTests
     public void BindNewSyntax_IsDiagnosticFree()
     {
         var modern = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><CheckBox @bind-Checked={flag}>x</CheckBox></StackPanel>", BindFixtures);
+            "@using BubuUI.Controls\n<StackPanel><CheckBox @bind-Checked={flag}>x</CheckBox></StackPanel>", BindFixtures);
 
         Assert.Matches(@"#line \(\d+, \d+\) - \(\d+, \d+\)", Generated(modern));
         Assert.Empty(modern.Diagnostics);
@@ -612,7 +612,7 @@ public class GeneratorContractTests
     {
         // K27（Q7-B）：P:bind 本波移除——EUI046 Error，且错误诊断阻断生成输出。
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><CheckBox Checked:bind={flag}>x</CheckBox></StackPanel>", BindFixtures);
+            "@using BubuUI.Controls\n<StackPanel><CheckBox Checked:bind={flag}>x</CheckBox></StackPanel>", BindFixtures);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI046");
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, diag.Severity);
@@ -624,7 +624,7 @@ public class GeneratorContractTests
     public void LegacyValue_ReportsEUI046Error_AndGeneratesNothing()
     {
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel Gap:value=\"8\" />", BindFixtures);
+            "@using BubuUI.Controls\n<StackPanel Gap:value=\"8\" />", BindFixtures);
 
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI046");
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, diag.Severity);
@@ -636,7 +636,7 @@ public class GeneratorContractTests
     public void Bind_InvalidTarget_ReportsEUI040_AndGeneratesNothing()
     {
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><Button @bind-OnClick={() => flag}>x</Button></StackPanel>", BindFixtures);
+            "@using BubuUI.Controls\n<StackPanel><Button @bind-OnClick={() => flag}>x</Button></StackPanel>", BindFixtures);
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
@@ -647,7 +647,7 @@ public class GeneratorContractTests
     public void Bind_OnItemMember_IsEntryScopedAndWritesThroughItem()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in rows) {
                     <CheckBox @bind-Checked={t.Done}>x</CheckBox>
@@ -676,7 +676,7 @@ public class GeneratorContractTests
     public void Bind_OnValueTypeItemMember_ReportsEUI037()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var t in cells) {
                     <CheckBox @bind-Checked={t.Done}>x</CheckBox>
@@ -701,7 +701,7 @@ public class GeneratorContractTests
     public void InheritedStyledProperties_AreTemplateUsable_LiteralAndExpression()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Padding="12" ClipToBounds={clip}>
                 <TextBlock Padding={pad} IsHitTestVisible="false" />
             </StackPanel>
@@ -729,8 +729,8 @@ public class GeneratorContractTests
     /// 控件自有事件，生成的 <c>AddHandler</c> 必须引用**声明类型**的字段（继承事件即 <c>Element.XxxEvent</c>）。
     /// </summary>
     [Theory]
-    [InlineData("Button", "OnClick", "global::BubuUI.Elements.Button.ClickEvent")]
-    [InlineData("CheckBox", "OnCheckedChanged", "global::BubuUI.Elements.CheckBox.CheckedChangedEvent")]
+    [InlineData("Button", "OnClick", "global::BubuUI.Controls.Button.ClickEvent")]
+    [InlineData("CheckBox", "OnCheckedChanged", "global::BubuUI.Controls.CheckBox.CheckedChangedEvent")]
     [InlineData("StackPanel", "OnPointerPressed", "global::BubuUI.Element.PointerPressedEvent")]
     [InlineData("StackPanel", "OnPointerReleased", "global::BubuUI.Element.PointerReleasedEvent")]
     [InlineData("StackPanel", "OnPointerMoved", "global::BubuUI.Element.PointerMovedEvent")]
@@ -741,7 +741,7 @@ public class GeneratorContractTests
     public void EventAttribute_EmitsTrackedRootHandlerAgainstTheDeclaringType(
         string tag, string attribute, string fieldReference)
     {
-        var ui = "@using BubuUI.Elements\n" + $"<{tag} {attribute}={{() => Bump()}} />";
+        var ui = "@using BubuUI.Controls\n" + $"<{tag} {attribute}={{() => Bump()}} />";
         const string codeBehind = "public partial class Probe { private void Bump() { } }";
 
         var result = RunWithReferences("/templates/Probe.bui", ui, codeBehind);
@@ -774,7 +774,7 @@ public class GeneratorContractTests
     public void Incremental_TemplateOnlyChange_KeepsCatalogInput_AndUpdatesSource()
     {
         var uiPath = Path.Combine(AppContext.BaseDirectory, "Probe.bui");
-        var initial = new UiAdditionalText(uiPath, "@using BubuUI.Elements\n<StackPanel Gap=\"4\" />");
+        var initial = new UiAdditionalText(uiPath, "@using BubuUI.Controls\n<StackPanel Gap=\"4\" />");
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new[] { new TemplateGenerator().AsSourceGenerator() },
             new AdditionalText[] { initial },
@@ -782,7 +782,7 @@ public class GeneratorContractTests
         var compilation = CreateCompilation($"namespace {Fx}; public partial class Probe {{ public int a = 1; }}");
 
         var first = driver.RunGenerators(compilation).GetRunResult().Results.Single();
-        driver = driver.ReplaceAdditionalText(initial, new UiAdditionalText(uiPath, "@using BubuUI.Elements\n<StackPanel Gap=\"9\" />"));
+        driver = driver.ReplaceAdditionalText(initial, new UiAdditionalText(uiPath, "@using BubuUI.Controls\n<StackPanel Gap=\"9\" />"));
         var second = driver.RunGenerators(compilation).GetRunResult().Results.Single();
 
         Assert.Empty(first.Diagnostics);
@@ -805,8 +805,8 @@ public class GeneratorContractTests
     [Fact]
     public void Incremental_UnrelatedSourceChange_KeepsPerFileOutputsCached()
     {
-        var uiA = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "A.bui"), "@using BubuUI.Elements\n<StackPanel Gap=\"4\" />");
-        var uiB = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "B.bui"), "@using BubuUI.Elements\n<StackPanel Gap=\"7\" />");
+        var uiA = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "A.bui"), "@using BubuUI.Controls\n<StackPanel Gap=\"4\" />");
+        var uiB = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "B.bui"), "@using BubuUI.Controls\n<StackPanel Gap=\"7\" />");
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new[] { new TemplateGenerator().AsSourceGenerator() },
             new AdditionalText[] { uiA, uiB },
@@ -835,7 +835,7 @@ public class GeneratorContractTests
     [Fact]
     public void Incremental_UnrelatedSourceChange_KeepsTypedStyleOutputsCached()
     {
-        var ui = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "Probe.bui"), "@using BubuUI.Elements\n@style { Border { CornerRadius: 4; } }\n<Border Style=\"Background: theme(#111111, #ffffff)\" />");
+        var ui = new UiAdditionalText(Path.Combine(AppContext.BaseDirectory, "Probe.bui"), "@using BubuUI.Controls\n@style { Border { CornerRadius: 4; } }\n<Border Style=\"Background: theme(#111111, #ffffff)\" />");
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new[] { new TemplateGenerator().AsSourceGenerator() }, new AdditionalText[] { ui },
             driverOptions: new GeneratorDriverOptions(default, trackIncrementalGeneratorSteps: true));
@@ -856,8 +856,8 @@ public class GeneratorContractTests
     {
         var pathA = Path.Combine(AppContext.BaseDirectory, "A.bui");
         var pathB = Path.Combine(AppContext.BaseDirectory, "B.bui");
-        var uiA = new UiAdditionalText(pathA, "@using BubuUI.Elements\n<StackPanel Gap=\"4\" />");
-        var uiB = new UiAdditionalText(pathB, "@using BubuUI.Elements\n<StackPanel Gap=\"7\" />");
+        var uiA = new UiAdditionalText(pathA, "@using BubuUI.Controls\n<StackPanel Gap=\"4\" />");
+        var uiB = new UiAdditionalText(pathB, "@using BubuUI.Controls\n<StackPanel Gap=\"7\" />");
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new[] { new TemplateGenerator().AsSourceGenerator() },
             new AdditionalText[] { uiA, uiB },
@@ -867,7 +867,7 @@ public class GeneratorContractTests
 
         driver = driver.RunGenerators(compilation);
         var first = driver.GetRunResult().Results.Single();
-        driver = driver.ReplaceAdditionalText(uiA, new UiAdditionalText(pathA, "@using BubuUI.Elements\n<StackPanel Gap=\"9\" />"));
+        driver = driver.ReplaceAdditionalText(uiA, new UiAdditionalText(pathA, "@using BubuUI.Controls\n<StackPanel Gap=\"9\" />"));
         var second = driver.RunGenerators(compilation).GetRunResult().Results.Single();
 
         Assert.Empty(second.Diagnostics);
@@ -895,7 +895,7 @@ public class GeneratorContractTests
                 public void Store(int i) { }
                 public void Close() { }
             }
-            public class ProbeCard : global::BubuUI.Elements.StackPanel
+            public class ProbeCard : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public string? Title { get; set; }
@@ -907,7 +907,7 @@ public class GeneratorContractTests
                 [UiContent]
                 public Element? Body { get; set; }
             }
-            public class Group : global::BubuUI.Elements.StackPanel
+            public class Group : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 [UiContent]
@@ -919,7 +919,7 @@ public class GeneratorContractTests
     public void ComponentRoot_Lifecycle_UnderTheFrozenOrder()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <ProbeCard Count={gap} Title="Hi" Picked={i => Store(i)} @bind-Color={color}>
                     <StackPanel />
@@ -946,7 +946,7 @@ public class GeneratorContractTests
     [Fact]
     public void ComponentRoot_DynamicParameterPush_UsesEqualityComparerGuard()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} Title=\"Hi\" /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><ProbeCard Count={gap} Title=\"Hi\" /></StackPanel>";
 
         var code = Generated(RunWithReferences("/templates/Probe.bui", ui, ComponentFixtures));
 
@@ -962,7 +962,7 @@ public class GeneratorContractTests
     [Fact]
     public void ComponentRoot_BindProperty_UsesUnifiedBinding()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} @bind-Color={color} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><ProbeCard Count={gap} @bind-Color={color} /></StackPanel>";
 
         var code = Generated(RunWithReferences("/templates/Probe.bui", ui, ComponentFixtures));
 
@@ -976,7 +976,7 @@ public class GeneratorContractTests
     public void ComponentInBlockScope_AdoptsAndPushesWithLocalR()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="4">
                 @foreach (var t in items)
                 {
@@ -994,7 +994,7 @@ public class GeneratorContractTests
                 public List<Item> items = new();
                 public void Store(int i) { }
             }
-            public class ProbeCard : global::BubuUI.Elements.StackPanel
+            public class ProbeCard : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
                 public string? Title { get; set; }
@@ -1019,7 +1019,7 @@ public class GeneratorContractTests
     public void ComponentContent_TracksChildComponentsOnReceiver()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <Group Count="1">
                     <StackPanel />
@@ -1041,7 +1041,7 @@ public class GeneratorContractTests
     [Fact]
     public void ComponentDelegateParameter_WrapsHandlerAndInvalidatesParent()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} Closed={() => Close()} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><ProbeCard Count={gap} Closed={() => Close()} /></StackPanel>";
 
         var code = Generated(RunWithReferences("/templates/Probe.bui", ui, ComponentFixtures));
 
@@ -1053,7 +1053,7 @@ public class GeneratorContractTests
     public void ComponentBindWithoutChanged_EUI040_BlocksGeneration()
     {
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} @bind-Title={color} /></StackPanel>", ComponentFixtures);
+            "@using BubuUI.Controls\n<StackPanel><ProbeCard Count={gap} @bind-Title={color} /></StackPanel>", ComponentFixtures);
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI040");
@@ -1064,7 +1064,7 @@ public class GeneratorContractTests
     public void OmittedOrdinaryParameter_DoesNotBlockGeneration()
     {
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><ProbeCard Title=\"x\" /></StackPanel>", ComponentFixtures);
+            "@using BubuUI.Controls\n<StackPanel><ProbeCard Title=\"x\" /></StackPanel>", ComponentFixtures);
 
         Assert.NotEmpty(result.GeneratedSources);
         Assert.Empty(result.Diagnostics);
@@ -1074,7 +1074,7 @@ public class GeneratorContractTests
     public void ComponentContentViaAttribute_EUI021_BlocksGeneration()
     {
         var result = RunWithReferences("/templates/Probe.bui",
-            "@using BubuUI.Elements\n<StackPanel><ProbeCard Count={gap} Body={color} /></StackPanel>", ComponentFixtures);
+            "@using BubuUI.Controls\n<StackPanel><ProbeCard Count={gap} Body={color} /></StackPanel>", ComponentFixtures);
 
         Assert.Empty(result.GeneratedSources);
         Assert.Contains(result.Diagnostics, d => d.Id == "EUI021");
@@ -1094,7 +1094,7 @@ public class GeneratorContractTests
     public void ComponentDynamicParameterContentContext_IsBuildOnceSnapshot()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 <ProbeCard Count={gap}>
                     <StackPanel Gap={color} />
@@ -1128,13 +1128,13 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_OnElement_AssignsCodeBehindFieldAtBuildTime()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel Ref={savePanel} />";
+        const string ui = "@using BubuUI.Controls\n<StackPanel Ref={savePanel} />";
         var result = Run("/templates/Probe.bui", ui,
-            "public partial class Probe { public global::BubuUI.Elements.StackPanel savePanel = null!; }");
+            "public partial class Probe { public global::BubuUI.Controls.StackPanel savePanel = null!; }");
 
         Assert.Empty(result.Diagnostics);
         var code = Generated(result);
-        Assert.DoesNotContain("new global::BubuUI.Elements.StackPanel()", code);
+        Assert.DoesNotContain("new global::BubuUI.Controls.StackPanel()", code);
         Assert.Contains("savePanel = this;", code);
         Assert.DoesNotContain("__el", code);                // 无动态属性 → 不提升字段
     }
@@ -1142,11 +1142,11 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_OnComponent_AssignsComponentInstance()
     {
-        const string ui = "@using BubuUI.Elements\n<ProbeCard Count=\"1\" Ref={card} />";
+        const string ui = "@using BubuUI.Controls\n<ProbeCard Count=\"1\" Ref={card} />";
         const string codeBehind = """
             using BubuUI;
             public partial class Probe { public ProbeCard card = null!; }
-            public class ProbeCard : global::BubuUI.Elements.StackPanel
+            public class ProbeCard : global::BubuUI.Controls.StackPanel
             {
                 public int Count { get; set; }
             }
@@ -1163,7 +1163,7 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_MissingField_EUI029_BlocksGeneration()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref={nowhere} />");
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref={nowhere} />");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
@@ -1174,19 +1174,19 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_TypeMismatch_EUI029_BlocksGeneration()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref={size} />",
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref={size} />",
             "public partial class Probe { public int size = 4; }");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
-        Assert.Contains("BubuUI.Elements.StackPanel", diag.GetMessage());
+        Assert.Contains("BubuUI.Controls.StackPanel", diag.GetMessage());
     }
 
     [Fact]
     public void Ref_ReadonlyField_EUI029_BlocksGeneration()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref={locked} />",
-            "public partial class Probe { public readonly global::BubuUI.Elements.StackPanel locked = null!; }");
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref={locked} />",
+            "public partial class Probe { public readonly global::BubuUI.Controls.StackPanel locked = null!; }");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
@@ -1196,8 +1196,8 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_StaticField_EUI029_BlocksGeneration()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref={shared} />",
-            "public partial class Probe { public static global::BubuUI.Elements.StackPanel shared = null!; }");
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref={shared} />",
+            "public partial class Probe { public static global::BubuUI.Controls.StackPanel shared = null!; }");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
@@ -1205,7 +1205,7 @@ public class GeneratorContractTests
     }    [Fact]
     public void Ref_NonIdentifier_EUI029_AnalyzerLevel()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref={handler.Do} />");
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref={handler.Do} />");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
@@ -1215,7 +1215,7 @@ public class GeneratorContractTests
     [Fact]
     public void Ref_QuotedLiteral_EUI029_AnalyzerLevel()
     {
-        var result = Run("/templates/Probe.bui", "@using BubuUI.Elements\n<StackPanel Ref=\"savePanel\" />");
+        var result = Run("/templates/Probe.bui", "@using BubuUI.Controls\n<StackPanel Ref=\"savePanel\" />");
 
         Assert.Empty(result.GeneratedSources);
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "EUI029");
@@ -1230,14 +1230,14 @@ public class GeneratorContractTests
         var lib = EmitLibrary("ProbeBrokenProp", """
             using BubuUI;
             namespace ProbeLib;
-            public class BrokenBox : global::BubuUI.Elements.StackPanel
+            public class BrokenBox : global::BubuUI.Controls.StackPanel
             {
                 public double Size { get => 0; set { } }
                 public static readonly UiProperty<int> SizeProperty = UiProperty<int>.Register<BrokenBox>("Size", 0, options: new PropertyOptions());
             }
             """);
 
-        var result = Run("/templates/Probe.bui", "@using ProbeLib\n@using BubuUI.Elements\n<BrokenBox Size=\"4\" />",
+        var result = Run("/templates/Probe.bui", "@using ProbeLib\n@using BubuUI.Controls\n<BrokenBox Size=\"4\" />",
             referencedLibrary: lib);
 
         Assert.Empty(result.GeneratedSources);
@@ -1252,13 +1252,13 @@ public class GeneratorContractTests
         var lib = EmitLibrary("ProbeBrokenEvent", """
             using BubuUI;
             namespace ProbeLib;
-            public class FaultyBox : global::BubuUI.Elements.StackPanel
+            public class FaultyBox : global::BubuUI.Controls.StackPanel
             {
                 public static readonly UiProperty<int> ClickEvent = UiProperty<int>.Register<FaultyBox>("Click", 0, options: new PropertyOptions());
             }
             """);
 
-        var result = Run("/templates/Probe.bui", "@using ProbeLib\n@using BubuUI.Elements\n<FaultyBox OnClick={Handle} />",
+        var result = Run("/templates/Probe.bui", "@using ProbeLib\n@using BubuUI.Controls\n<FaultyBox OnClick={Handle} />",
             referencedLibrary: lib);
 
         Assert.Empty(result.GeneratedSources);
@@ -1273,14 +1273,14 @@ public class GeneratorContractTests
         var lib = EmitLibrary("ProbeBrokenContent", """
             using BubuUI;
             namespace ProbeLib;
-            public class BrokenCard : global::BubuUI.Elements.StackPanel
+            public class BrokenCard : global::BubuUI.Controls.StackPanel
             {
                 [UiContent] public string Body { get; set; } = "";
             }
             """);
 
         var result = Run("/templates/Probe.bui",
-            "@using ProbeLib\n@using BubuUI.Elements\n<StackPanel><BrokenCard><StackPanel /></BrokenCard></StackPanel>",
+            "@using ProbeLib\n@using BubuUI.Controls\n<StackPanel><BrokenCard><StackPanel /></BrokenCard></StackPanel>",
             referencedLibrary: lib);
 
         Assert.Empty(result.GeneratedSources);
@@ -1295,14 +1295,14 @@ public class GeneratorContractTests
         var lib = EmitLibrary("ProbeBrokenContentClean", """
             using BubuUI;
             namespace ProbeLib;
-            public class BrokenCard : global::BubuUI.Elements.StackPanel
+            public class BrokenCard : global::BubuUI.Controls.StackPanel
             {
                 [UiContent] public string Body { get; set; } = "";
             }
             """);
 
         var result = Run("/templates/Probe.bui",
-            "@using ProbeLib\n@using BubuUI.Elements\n<StackPanel><BrokenCard /></StackPanel>",
+            "@using ProbeLib\n@using BubuUI.Controls\n<StackPanel><BrokenCard /></StackPanel>",
             referencedLibrary: lib);
 
         Assert.NotEmpty(result.GeneratedSources);            // 无内容 → 不触发 EUI021
@@ -1317,7 +1317,7 @@ public class GeneratorContractTests
     [Fact]
     public void Event_ParenthesizedAsyncLambda_NoParams_IsAction()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><Button OnClick={(async () => Say())} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><Button OnClick={(async () => Say())} /></StackPanel>";
 
         var code = Generated(Run("/templates/Probe.bui", ui, TokenizerCodeBehind));
 
@@ -1329,24 +1329,24 @@ public class GeneratorContractTests
     [Fact]
     public void Event_ParenthesizedLambda_SingleParam_IsRouteArgs()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><Button OnClick={(e => Say())} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><Button OnClick={(e => Say())} /></StackPanel>";
 
         var code = Generated(Run("/templates/Probe.bui", ui, TokenizerCodeBehind));
 
         Assert.Contains("(global::System.Action<global::BubuUI.RoutedEventArgs>)", code);
-        Assert.Contains("AddHandler(global::BubuUI.Elements.Button.ClickEvent, e => { h2(e); Invalidate(); });", code);
+        Assert.Contains("AddHandler(global::BubuUI.Controls.Button.ClickEvent, e => { h2(e); Invalidate(); });", code);
     }
 
     /// <summary>匿名方法：`delegate { }` → Action；`delegate (e) { }` → RouteArgs（旧正则整串失败）。</summary>
     [Fact]
     public void Event_AnonymousMethod_ParamsDecideHandlerType()
     {
-        const string withoutParams = "@using BubuUI.Elements\n<StackPanel><Button OnClick={delegate { Say(); }} /></StackPanel>";
+        const string withoutParams = "@using BubuUI.Controls\n<StackPanel><Button OnClick={delegate { Say(); }} /></StackPanel>";
         var code = Generated(Run("/templates/Probe.bui", withoutParams, TokenizerCodeBehind));
         Assert.Contains("(global::System.Action)", code);
         Assert.DoesNotContain("RoutedEventArgs>", code);
 
-        const string withParams = "@using BubuUI.Elements\n<StackPanel><Button OnClick={delegate (global::BubuUI.RoutedEventArgs e) { Say(); }} /></StackPanel>";
+        const string withParams = "@using BubuUI.Controls\n<StackPanel><Button OnClick={delegate (global::BubuUI.RoutedEventArgs e) { Say(); }} /></StackPanel>";
         var code2 = Generated(Run("/templates/Probe.bui", withParams, TokenizerCodeBehind));
         Assert.Contains("(global::System.Action<global::BubuUI.RoutedEventArgs>)", code2);
     }
@@ -1355,7 +1355,7 @@ public class GeneratorContractTests
     [Fact]
     public void Event_NestedLambdaInsideObjectCreation_FallsBackToAction()
     {
-        const string ui = "@using BubuUI.Elements\n<StackPanel><Button OnClick={new global::System.Action(() => Say())} /></StackPanel>";
+        const string ui = "@using BubuUI.Controls\n<StackPanel><Button OnClick={new global::System.Action(() => Say())} /></StackPanel>";
 
         var code = Generated(Run("/templates/Probe.bui", ui, TokenizerCodeBehind));
 
@@ -1377,7 +1377,7 @@ public class GeneratorContractTests
             [UiSlot("Rows")] public System.Collections.Generic.IReadOnlyList<Element> Rows { get; set; } = [];
         }
 
-        public sealed class SlotChip : global::BubuUI.Elements.StackPanel
+        public sealed class SlotChip : global::BubuUI.Controls.StackPanel
         {
             public string? Title { get; set; }
             [UiContent] public Element? Body { get; set; }
@@ -1408,7 +1408,7 @@ public class GeneratorContractTests
     public void SlotFill_SingleSlot_EmitsListAndAssignsFirstRoot()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
               <SlotChip>
                 <Slot Name="Header"><TextBlock FontSize="10">a</TextBlock></Slot>
@@ -1429,7 +1429,7 @@ public class GeneratorContractTests
     public void SlotFill_MultipleSlot_ConcatenatesFills()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
               <SlotChip>
                 <Slot Name="Rows"><TextBlock FontSize="10">r1</TextBlock></Slot>
@@ -1442,18 +1442,18 @@ public class GeneratorContractTests
 
         var assignments = System.Text.RegularExpressions.Regex.Matches(code, @"el\d+\.Rows = slot\d+;");
         Assert.Single(assignments); // 同槽多填充共享一个列表，一次赋值
-        Assert.Matches(@"slot\d+\.Add\(el\d+\);\r?\n\W*var el\d+ = new global::BubuUI\.Elements\.Button", code);
+        Assert.Matches(@"slot\d+\.Add\(el\d+\);\r?\n\W*var el\d+ = new global::BubuUI\.Controls\.Button", code);
     }
 
     /// <summary>宿主侧 Single：Build 内联 `if (Header is { } s) parent.Children.Add(s)`——无运行时宿主元素。</summary>
     [Fact]
     public void ContentSlot_HostTemplate_SplicesSingleProperty()
     {
-        const string ui = "@using BubuUI.Elements\n" + """<StackPanel><ContentSlot Name="Header" /></StackPanel>""";
+        const string ui = "@using BubuUI.Controls\n" + """<StackPanel><ContentSlot Name="Header" /></StackPanel>""";
 
         var code = Generated(Run("/templates/Probe.bui", ui, SlotFixtures));
 
-        Assert.Contains("partial class Probe : global::BubuUI.Elements.StackPanel", code);
+        Assert.Contains("partial class Probe : global::BubuUI.Controls.StackPanel", code);
         Assert.Matches(@"if \(Header is \{ \} slot\d+\)", code);
         Assert.Matches(@"this\.Children\.Add\(slot\d+\);", code);
         Assert.DoesNotContain("ContentSlot", code);
@@ -1463,7 +1463,7 @@ public class GeneratorContractTests
     [Fact]
     public void ContentSlot_HostTemplate_SplicesMultipleProperty()
     {
-        const string ui = "@using BubuUI.Elements\n" + """<StackPanel><ContentSlot Name="Rows" /></StackPanel>""";
+        const string ui = "@using BubuUI.Controls\n" + """<StackPanel><ContentSlot Name="Rows" /></StackPanel>""";
 
         var code = Generated(Run("/templates/Probe.bui", ui, SlotFixtures));
 
@@ -1476,7 +1476,7 @@ public class GeneratorContractTests
     public void SlotFill_UnknownSlot_ReportsEUI022_AndGeneratesNothing()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
               <SlotChip>
                 <Slot Name="Heade"><TextBlock FontSize="10">a</TextBlock></Slot>
@@ -1496,7 +1496,7 @@ public class GeneratorContractTests
     [Fact]
     public void ContentSlot_UnknownSlot_ReportsEUI022_AndGeneratesNothing()
     {
-        const string ui = "@using BubuUI.Elements\n" + """<StackPanel><ContentSlot Name="Heade" /></StackPanel>""";
+        const string ui = "@using BubuUI.Controls\n" + """<StackPanel><ContentSlot Name="Heade" /></StackPanel>""";
 
         var result = Run("/templates/Probe.bui", ui, SlotFixtures);
 
@@ -1510,7 +1510,7 @@ public class GeneratorContractTests
     [Fact]
     public void ContentSlot_MissingName_ReportsEUI022()
     {
-        const string ui = "@using BubuUI.Elements\n" + """<StackPanel><ContentSlot /></StackPanel>""";
+        const string ui = "@using BubuUI.Controls\n" + """<StackPanel><ContentSlot /></StackPanel>""";
 
         var result = Run("/templates/Probe.bui", ui, SlotFixtures);
 
@@ -1523,7 +1523,7 @@ public class GeneratorContractTests
 
     [Theory]
     [InlineData("""
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
           <SlotChip>
             <Slot Name="Header"><TextBlock FontSize="10">a</TextBlock></Slot>
@@ -1532,10 +1532,10 @@ public class GeneratorContractTests
           </SlotChip>
         </StackPanel>
         """)]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><ContentSlot Name=\"Header\" /></StackPanel>")]
-    [InlineData("@using BubuUI.Elements\n<StackPanel><ContentSlot Name=\"Rows\" /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><ContentSlot Name=\"Header\" /></StackPanel>")]
+    [InlineData("@using BubuUI.Controls\n<StackPanel><ContentSlot Name=\"Rows\" /></StackPanel>")]
     [InlineData("""
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel>
           <ContentSlot Name="Header" />
           <ContentSlot Name="Rows" />
@@ -1555,7 +1555,7 @@ public class GeneratorContractTests
     public void SlotFill_ContentSlotInsideFill_IsEUI022_AndGeneratesNothing()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
               <SlotChip Title="t">
                 <Slot Name="Rows"><ContentSlot Name="Rows" /></Slot>
@@ -1574,7 +1574,7 @@ public class GeneratorContractTests
     public void SlotFill_AssignsAfterParametersAndContent_BeforeMount()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
               <SlotChip Title="t">
                 <Button Label="body" />
@@ -1610,7 +1610,7 @@ public class GeneratorContractTests
     public void Switch_MultiSection_GeneratesSwitchBlockWithEveryCaseAndDefault()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @switch (mode) {
                     case 1:
@@ -1644,7 +1644,7 @@ public class GeneratorContractTests
     public void Switch_NonConstantMemberLabel_ReportsEUI047_AndGeneratesNothing()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @switch (mode) {
                     case Mode:
@@ -1666,7 +1666,7 @@ public class GeneratorContractTests
     {
         const string ui = """
             @using System.Text
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using System.Text
 
             <StackPanel>
@@ -1678,7 +1678,7 @@ public class GeneratorContractTests
 
         var nullable = code.IndexOf("#nullable enable", StringComparison.Ordinal);
         var first = code.IndexOf("using System.Text;", StringComparison.Ordinal);
-        var second = code.IndexOf("using BubuUI.Elements;", StringComparison.Ordinal);
+        var second = code.IndexOf("using BubuUI.Controls;", StringComparison.Ordinal);
         var ns = code.IndexOf("namespace ", StringComparison.Ordinal);
 
         Assert.True(nullable >= 0 && first > nullable, "using 组必须紧跟在 #nullable 之后");
@@ -1691,13 +1691,13 @@ public class GeneratorContractTests
     public void Using_OnlyTemplateDeclaredNamespaces_AreEmitted()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel><TextBlock>x</TextBlock></StackPanel>
             """;
 
         var code = Generated(Run("/templates/Probe.bui", ui));
 
-        Assert.Contains("using BubuUI.Elements;", code);
+        Assert.Contains("using BubuUI.Controls;", code);
         Assert.DoesNotContain("using System;", code);
         Assert.DoesNotContain("global using", code);
         Assert.DoesNotContain("using static", code);
@@ -1708,7 +1708,7 @@ public class GeneratorContractTests
     // ------------------------------------------------------------------
 
     private const string AltButtonCodeBehind = $$"""
-        namespace Alt.Controls { public class Button : BubuUI.Elements.StackPanel { } }
+        namespace Alt.Controls { public class Button : BubuUI.Controls.StackPanel { } }
         namespace {{Fx}} { public partial class Probe { } }
         """;
 
@@ -1716,7 +1716,7 @@ public class GeneratorContractTests
     public void UsingAlias_EmitsFullyQualifiedAlias_AndResolvesTagToTargetType()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Button
 
             <StackPanel><Btn /></StackPanel>
@@ -1735,7 +1735,7 @@ public class GeneratorContractTests
     public void UsingAlias_OverridesCatalogTag()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Button = Alt.Controls.Button
 
             <StackPanel><Button /></StackPanel>
@@ -1744,7 +1744,7 @@ public class GeneratorContractTests
         var code = Generated(Run("/templates/Probe.bui", ui, AltButtonCodeBehind));
 
         Assert.Contains("new global::Alt.Controls.Button()", code);
-        Assert.DoesNotContain("new global::BubuUI.Elements.Button()", code);
+        Assert.DoesNotContain("new global::BubuUI.Controls.Button()", code);
     }
 
     [Fact]
@@ -1752,7 +1752,7 @@ public class GeneratorContractTests
     {
         // spec/02 §4.18 规则 5：探针树必须写入别名行，否则表达式里的别名类型被判「不可判定」
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Button
 
             <StackPanel>
@@ -1771,7 +1771,7 @@ public class GeneratorContractTests
     public void UsingAlias_UnknownTarget_ReportsEUI048_AndGeneratesNothing()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Btn = Alt.Controls.Missing
 
             <StackPanel><Btn /></StackPanel>
@@ -1788,7 +1788,7 @@ public class GeneratorContractTests
     public void CodeBlock_BelowTemplate_MembersAreVisibleToLeadingExpressions()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
 
             <StackPanel Gap={gap}>
                 <TextBlock>{message}</TextBlock>
@@ -1816,7 +1816,7 @@ public class GeneratorContractTests
     public void CodeBlock_MemberCollidingWithGeneratedName_ReportsEUI045_ButStillGenerates()
     {
         const string ui = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel><TextBlock>x</TextBlock></StackPanel>
 
             @code {

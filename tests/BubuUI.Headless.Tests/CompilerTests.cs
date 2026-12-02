@@ -9,7 +9,7 @@ namespace BubuUI.Headless.Tests;
 public class CompilerTests
 {
     private const string CounterUi = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel Gap="8">
             <TextBlock FontSize="30">You pressed {count} times</TextBlock>
             <CheckBox @bind-Checked={showButton}>Button visible</CheckBox>
@@ -62,7 +62,7 @@ public class CompilerTests
     [Fact]
     public void Lambda_WithGt_IsNotTruncated()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<Button OnClick={() => a > b}>x</Button>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<Button OnClick={() => a > b}>x</Button>""", analyze: true);
         Assert.Empty(diags);
         var button = Assert.IsType<UiElement>(doc.Nodes.OfType<UiElement>().Single());
         Assert.Equal("() => a > b", button.Attributes[0].Value);
@@ -71,14 +71,14 @@ public class CompilerTests
     [Fact]
     public void UnknownTag_ProducesSuggestion()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanl Gap="8" />""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanl Gap="8" />""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.UnknownTag && d.Message.Contains("StackPanel"));
     }
 
     [Fact]
     public void Literal_FormatError_StatesExpectedFormat()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel Gap="eight" />""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel Gap="eight" />""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.LiteralFormat, diag.Code);
         Assert.Contains("number", diag.Message);
@@ -87,7 +87,7 @@ public class CompilerTests
     [Fact]
     public void UnknownProperty_IsRejected()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel Gapx="8" />""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel Gapx="8" />""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.UnknownProperty, diag.Code);
         Assert.Contains("Gap", diag.Message); // 修复建议
@@ -96,14 +96,14 @@ public class CompilerTests
     [Fact]
     public void TextInsideContainer_IsRejected()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel>hello</StackPanel>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel>hello</StackPanel>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.TextNotAllowed);
     }
 
     [Fact]
     public void KeyOutsideForeachRoot_IsRejected()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel><TextBlock Key={x}>t</TextBlock></StackPanel>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel><TextBlock Key={x}>t</TextBlock></StackPanel>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.KeyMisuse);
     }
 
@@ -111,7 +111,7 @@ public class CompilerTests
     public void KeyInsideIf_IsRejected()
     {
         var (_, diags) = Parse(
-            "@using BubuUI.Elements\n" + """<StackPanel>@if (show) { <TextBlock Key={x}>a</TextBlock> }</StackPanel>""", analyze: true);
+            "@using BubuUI.Controls\n" + """<StackPanel>@if (show) { <TextBlock Key={x}>a</TextBlock> }</StackPanel>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.KeyMisuse);
     }
 
@@ -119,28 +119,28 @@ public class CompilerTests
     public void EmptyKey_IsRejected()
     {
         var (_, diags) = Parse(
-            "@using BubuUI.Elements\n" + """<StackPanel>@foreach (var t in ts) { <TextBlock Key={}>a</TextBlock> }</StackPanel>""", analyze: true);
+            "@using BubuUI.Controls\n" + """<StackPanel>@foreach (var t in ts) { <TextBlock Key={}>a</TextBlock> }</StackPanel>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.KeyMisuse);
     }
 
     [Fact]
     public void TextContent_AndExplicitSameTarget_IsRejected()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<Button Label="go">go</Button>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<Button Label="go">go</Button>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.SameTargetDuplicate);
     }
 
     [Fact]
     public void PlainValue_AndBind_OnSameTarget_IsRejected()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox Checked={x} @bind-Checked={x}>c</CheckBox>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox Checked={x} @bind-Checked={x}>c</CheckBox>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.SameTargetDuplicate);
     }
 
     [Fact]
     public void BindNewSyntax_AndSameTargetPlainValue_IsRejected()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox Checked={x} @bind-Checked={y}>c</CheckBox>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox Checked={x} @bind-Checked={y}>c</CheckBox>""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.SameTargetDuplicate, diag.Code);
         Assert.True(doc.Nodes.OfType<UiElement>().Single().Attributes.Where(a => a.Name == "Checked").Last().IsBind);
@@ -149,7 +149,7 @@ public class CompilerTests
     [Fact]
     public void BindNewSyntax_IsParsedAsBindingOnStrippedName()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox @bind-Checked={showButton}>c</CheckBox>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox @bind-Checked={showButton}>c</CheckBox>""", analyze: true);
         Assert.Empty(diags);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.Equal("Checked", attr.Name);
@@ -162,7 +162,7 @@ public class CompilerTests
     [Fact]
     public void LegacyBind_IsEquivalentToNewSyntax_ButWarns()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox Checked:bind={showButton}>c</CheckBox>""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox Checked:bind={showButton}>c</CheckBox>""", analyze: true);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.Equal("Checked", attr.Name);
         Assert.True(attr.IsBind);
@@ -176,7 +176,7 @@ public class CompilerTests
     [Fact]
     public void LegacyValue_IsAliasOfPlainAssignment_AndWarns()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel Gap:value="8" />""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel Gap:value="8" />""", analyze: true);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes.Single();
         Assert.Equal("Gap", attr.Name);
         Assert.False(attr.IsBind);
@@ -189,7 +189,7 @@ public class CompilerTests
     [Fact]
     public void Bind_WithLiteralValue_IsRejected()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox @bind-Checked="true">c</CheckBox>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox @bind-Checked="true">c</CheckBox>""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.BindSourceInvalid, diag.Code);
         Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
@@ -198,7 +198,7 @@ public class CompilerTests
     [Fact]
     public void Bind_OnEvent_IsRejected()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<Button @bind-OnClick={() => x()}>go</Button>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<Button @bind-OnClick={() => x()}>go</Button>""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.BindTargetInvalid, diag.Code);
         Assert.Contains("event", diag.Message);
@@ -207,7 +207,7 @@ public class CompilerTests
     [Fact]
     public void Bind_OnReservedAttribute_IsRejected()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel><TextBlock @bind-Key={x}>t</TextBlock></StackPanel>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel><TextBlock @bind-Key={x}>t</TextBlock></StackPanel>""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.BindTargetInvalid, diag.Code);
     }
@@ -215,7 +215,7 @@ public class CompilerTests
     [Fact]
     public void Bind_OnUnknownProperty_IsUnknownProperty()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel @bind-Widths={x} />""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel @bind-Widths={x} />""", analyze: true);
         var diag = Assert.Single(diags);
         Assert.Equal(UiDiagnostics.UnknownProperty, diag.Code);
     }
@@ -223,21 +223,21 @@ public class CompilerTests
     [Fact]
     public void Bind_IsCaseSensitive()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox @bind-checked={x}>c</CheckBox>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox @bind-checked={x}>c</CheckBox>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.UnknownProperty);
     }
 
     [Fact]
     public void Bind_WithBlankBeforeName_IsSyntaxError()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox @bind- Checked={x}>c</CheckBox>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox @bind- Checked={x}>c</CheckBox>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.Syntax && d.Message.Contains("@bind-"));
     }
 
     [Fact]
     public void Bind_WithLegacyModifier_IsSyntaxError()
     {
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<CheckBox @bind-Checked:bind={x}>c</CheckBox>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<CheckBox @bind-Checked:bind={x}>c</CheckBox>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.Syntax && d.Message.Contains("no legacy modifier"));
     }
 
@@ -245,14 +245,14 @@ public class CompilerTests
     public void Bind_Attribute_ScansOnlyInMarkupMode()
     {
         // 文本模式里的 @bind 仍是未知指令，不是属性形态
-        var (_, diags) = Parse("@using BubuUI.Elements\n" + """<TextBlock>@bind(Checked)</TextBlock>""", analyze: true);
+        var (_, diags) = Parse("@using BubuUI.Controls\n" + """<TextBlock>@bind(Checked)</TextBlock>""", analyze: true);
         Assert.Contains(diags, d => d.Code == UiDiagnostics.UnknownDirective);
     }
 
     [Fact]
     public void Literal_IsConvertedToTypedExpression()
     {
-        var (doc, diags) = Parse("@using BubuUI.Elements\n" + """<StackPanel Gap="8" />""", analyze: true);
+        var (doc, diags) = Parse("@using BubuUI.Controls\n" + """<StackPanel Gap="8" />""", analyze: true);
         Assert.Empty(diags);
         var attr = doc.Nodes.OfType<UiElement>().Single().Attributes[0];
         Assert.Equal("8d", attr.ConvertedLiteral);

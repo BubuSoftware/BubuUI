@@ -90,7 +90,7 @@ public class ComponentTagElementAttributesTests
             $"unexpected '{unexpected}' in generated source:\n{source}");
 
     private const string CardUi = """
-        @using BubuUI.Elements
+        @using BubuUI.Controls
         <StackPanel Gap="4">
             <TextBlock FontSize="12">card</TextBlock>
         </StackPanel>
@@ -104,7 +104,7 @@ public class ComponentTagElementAttributesTests
     {
         // 三种元素级属性一起上——它们的共同点是「写到 cmp.Root，而不是 cmp」。
         const string hostUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Gallery
             @style {
                 .wide { CornerRadius: 6; }
@@ -124,7 +124,7 @@ public class ComponentTagElementAttributesTests
         AssertContains(".ApplyClasses(new global::System.String[] { \"wide\" });", host);
         AssertDoesNotContain(".Classes = new global::System.String[] { \"wide\" }", host);
         // 附加属性：目标同样是根元素。
-        AssertContains("global::BubuUI.Elements.Grid.SetRow(el1, 1);", host);
+        AssertContains("global::BubuUI.Controls.Grid.SetRow(el1, 1);", host);
         // Style=：local 层写根元素。
         AssertContains(".ApplyLocal(el1)", host);
         AssertDoesNotContain(".Root", host);
@@ -137,7 +137,7 @@ public class ComponentTagElementAttributesTests
         // 顺序是根因的一半：Root 由 Mount() 里的 Build() 产生，发射点必须在那之后、
         // 挂父级之前（§5.1 冻结顺序）。
         const string hostUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Gallery
             <StackPanel>
                 <Card Grid.Row="1" />
@@ -161,7 +161,7 @@ public class ComponentTagElementAttributesTests
         // 根级动态形态进 U{N} 方法——U 方法读字段，所以组件变量必须提升成字段，
         // 否则生成代码报「找不到 cmp0」。附加属性的动态形态此前完全没被这个判定覆盖。
         const string hostUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Gallery
             <Card Class={outerClass} Grid.Row={row} />
             @namespace Gallery
@@ -188,7 +188,7 @@ public class ComponentTagElementAttributesTests
     {
         // 块内是局部变量 + 局部函数捕获，形态与根级不同（R{N}），同样必须写在 Root 上。
         const string hostUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Gallery
             <StackPanel>
                 @if (show) {
@@ -218,7 +218,7 @@ public class ComponentTagElementAttributesTests
         // E4：塌缩注入（`<Card>` 被 `@style` 结构选择器命中、自身没写 Class=）走同一个入口，
         // 否则这条路径生成的 `cmp0.Classes` 依旧编译不过。
         const string hostUi = """
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             @using Gallery
             @style {
                 .panel {

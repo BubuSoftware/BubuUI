@@ -31,6 +31,8 @@ dotnet run
 
 ## 类型与使用
 
+内置控件统一位于 `BubuUI.Controls`。现有项目升级后，将 C# 的 `using BubuUI.Elements;` 改为 `using BubuUI.Controls;`，并将 `.bui` / `.bss` 的 `@using BubuUI.Elements` 改为 `@using BubuUI.Controls`。底层 `UiObject`、`Element` 和 `Window` 仍位于 `BubuUI`。这是命名空间的不兼容变更，应用及引用框架的类库需要一起重新编译。
+
 ```text
 UiObject                   初始化、更新调度、资源清理
 ├─ Element                 可嵌入控件；布局、属性层、绘制和输入
@@ -43,7 +45,7 @@ UiObject                   初始化、更新调度、资源清理
 
 ```xml
 @namespace Demo
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <StackPanel Gap="8">
     <TextBlock>Count: {count}</TextBlock>
@@ -65,7 +67,7 @@ panel.Children.Add(new Counter());
 
 ```xml
 @namespace Demo
-@using BubuUI.Elements
+@using BubuUI.Controls
 
 <Window Title="Demo" Width="1000" Height="760">
     <Counter/>

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using BubuUI.Elements;
+using BubuUI.Controls;
 
 namespace BubuUI.Rendering;
 
@@ -36,7 +36,7 @@ public sealed class ElementPainter
 
     private DisplayList _list = null!;
     private DisplayList _paintList = null!;
-    private readonly List<(Elements.Popup Popup, Point Offset)> _popups = new();
+    private readonly List<(Controls.Popup Popup, Point Offset)> _popups = new();
     private FocusVisualDescriptor _focus;
     private double _aaMargin;
     private int _reusedSegments;
@@ -187,8 +187,8 @@ public sealed class ElementPainter
         {
             var modalRoot = root;
             while (modalRoot.Parent is not null) modalRoot = modalRoot.Parent;
-            var modal = Elements.Popup.TopModal(modalRoot);
-            var paintedPopups = new HashSet<Elements.Popup>();
+            var modal = Controls.Popup.TopModal(modalRoot);
+            var paintedPopups = new HashSet<Controls.Popup>();
             while (true)
             {
                 var pending = _popups.Where(entry => !paintedPopups.Contains(entry.Popup)
@@ -214,7 +214,7 @@ public sealed class ElementPainter
     private void PaintElement(Element element, Point offset, bool isRoot, DamageTracker? tracker, bool overlay = false)
     {
         if (!element.IsEffectivelyVisible) return;
-        if (element is Elements.Popup popup && !overlay)
+        if (element is Controls.Popup popup && !overlay)
         {
             if (!popup.IsWindowHosted) _popups.Add((popup, offset));
             return;

@@ -1,6 +1,6 @@
 @class FluentValueStyles
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements;
+@using BubuUI.Controls;
 
 @theme FluentCheckBox for CheckBox {
     Template: template(FluentCheckBoxTemplate);

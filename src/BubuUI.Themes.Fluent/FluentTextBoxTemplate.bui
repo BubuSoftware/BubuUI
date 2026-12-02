@@ -1,5 +1,5 @@
 @namespace BubuUI.Themes.Fluent
-@using BubuUI.Elements
+@using BubuUI.Controls
 @template TextBox
 
 <Grid IsHitTestVisible="false">

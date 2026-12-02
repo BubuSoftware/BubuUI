@@ -25,7 +25,7 @@ public class MirrorDecompileTests
                 var probe = analysis.Probe;
                 Assert.True(start.SignalAndWait(TimeSpan.FromSeconds(30)));
                 Assert.NotNull(probe);
-                var definition = DecompileProvider.Definition(analysis, "BubuUI.Elements." + name);
+                var definition = DecompileProvider.Definition(analysis, "BubuUI.Controls." + name);
                 Assert.NotNull(definition);
                 Assert.Contains("class " + name, definition.Text, StringComparison.Ordinal);
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();

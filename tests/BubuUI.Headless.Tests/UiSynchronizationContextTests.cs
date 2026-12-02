@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 // xUnit1031：这些用例必须保持同步 —— 「UI 线程」就是本测试线程，且 drain 只能在该线程调用。
@@ -23,7 +23,7 @@ public class UiSynchronizationContextTests
 {
     private static readonly TimeSpan PostTimeout = TimeSpan.FromSeconds(5);
 
-    private sealed class AsyncComponent : global::BubuUI.Elements.StackPanel
+    private sealed class AsyncComponent : global::BubuUI.Controls.StackPanel
     {
         private TextRun _run = null!;
 
@@ -87,14 +87,14 @@ public class UiSynchronizationContextTests
         private static void ThrowCore() => throw new InvalidOperationException("handler-boom");
     }
 
-    private sealed class CountingComponent : global::BubuUI.Elements.StackPanel
+    private sealed class CountingComponent : global::BubuUI.Controls.StackPanel
     {
         public int RenderCount { get; private set; }
         protected override void Render() => RenderCount++;
     }
 
     /// <summary>子控件只需进入真实内容树，即可参与子树更新。</summary>
-    private sealed class ParentWithBlockChild : global::BubuUI.Elements.StackPanel
+    private sealed class ParentWithBlockChild : global::BubuUI.Controls.StackPanel
     {
         public readonly CountingComponent Child = new();
         public int RenderCount { get; private set; }

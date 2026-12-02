@@ -442,7 +442,7 @@ internal sealed partial class StyleLanguageProvider
         if (symbol is null) return null;
         ISymbol? target = member is null ? symbol : symbol.GetMembers(member).FirstOrDefault();
         if (target is null) return null;
-        var analysis = DocumentAnalysis.Create("@namespace __StyleProbe\n@using BubuUI.Elements\n<Border />", "StyleProbe.bui", _catalog, _compilation,
+        var analysis = DocumentAnalysis.Create("@namespace __StyleProbe\n@using BubuUI.Controls\n<Border />", "StyleProbe.bui", _catalog, _compilation,
             project: _project, workspace: _workspace, documentPath: _document.Path);
         return DefinitionProvider.SymbolDefinition(analysis, target);
     }

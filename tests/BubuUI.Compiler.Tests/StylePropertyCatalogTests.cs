@@ -22,7 +22,7 @@ public class StylePropertyCatalogTests
             using BubuUI;
             namespace Demo;
             public enum Tone { Neutral, Success }
-            public class Badge : BubuUI.Elements.Button {
+            public class Badge : BubuUI.Controls.Button {
                 public static readonly UiProperty<Tone> ToneProperty = UiProperty<Tone>.Register<Badge>("Tone", Tone.Neutral, options: new PropertyOptions());
                 public Tone Tone { get => GetValue(ToneProperty); set => SetValue(ToneProperty, value); }
                 public string Ordinary { get; set; } = "";

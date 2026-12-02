@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 using Path = System.IO.Path;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -62,7 +62,7 @@ public class ThemeArchitectureTests
         {
             nameof(Button), nameof(CheckBox), nameof(RadioButton), nameof(ToggleButton), nameof(ToggleSwitch),
             nameof(Slider), nameof(ProgressBar), nameof(TextBox), nameof(PasswordBox), nameof(NumericUpDown),
-            nameof(ComboBox), nameof(DatePicker), nameof(BubuUI.Elements.Calendar), nameof(MenuItem),
+            nameof(ComboBox), nameof(DatePicker), nameof(BubuUI.Controls.Calendar), nameof(MenuItem),
             nameof(TreeViewItem), nameof(TabControl), nameof(DataGrid), nameof(ListBoxItem), nameof(ScrollViewer),
         };
         var scene = Path.Combine(RepositoryRoot(), "src", "BubuUI.Rendering", "SceneGraph");

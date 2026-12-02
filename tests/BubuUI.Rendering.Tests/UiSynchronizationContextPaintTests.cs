@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using BubuUI.Rendering;
 using Xunit;
 
@@ -17,7 +17,7 @@ public class UiSynchronizationContextPaintTests
 {
     private static readonly Size Surface = new(360, 240);
 
-    private sealed class AsyncTextComponent : global::BubuUI.Elements.StackPanel
+    private sealed class AsyncTextComponent : global::BubuUI.Controls.StackPanel
     {
         private TextRun _run = null!;
         private readonly TextBlock _output = new();

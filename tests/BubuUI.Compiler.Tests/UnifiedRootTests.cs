@@ -54,7 +54,7 @@ public class UnifiedRootTests
     {
         var (result, output) = Generate("", ("Card", """
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var ITEM in Items) {
                     <TextBlock>{ITEM}</TextBlock>
@@ -75,7 +75,7 @@ public class UnifiedRootTests
     {
         var (result, output) = Generate("", ("Card", """
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel>
                 @foreach (var item in Items) {
                     <TextBlock>{item}</TextBlock>
@@ -95,16 +95,16 @@ public class UnifiedRootTests
     {
         var (result, output) = Generate("", ("Card", """
             @namespace Demo
-            @using BubuUI.Elements
+            @using BubuUI.Controls
             <StackPanel Gap="8"><Button>OK</Button></StackPanel>
             """));
         Assert.Null(result.Exception);
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
         Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
         var code = Assert.Single(result.GeneratedSources).SourceText.ToString();
-        Assert.Contains("class Card : global::BubuUI.Elements.StackPanel", code);
+        Assert.Contains("class Card : global::BubuUI.Controls.StackPanel", code);
         Assert.Contains("InitializeUi()", code);
-        Assert.DoesNotContain("new global::BubuUI.Elements.StackPanel", code);
+        Assert.DoesNotContain("new global::BubuUI.Controls.StackPanel", code);
         Assert.DoesNotContain("global::BubuUI.Component", code);
     }
 
@@ -113,8 +113,8 @@ public class UnifiedRootTests
     {
         var files = new[]
         {
-            ("Shell", "@namespace Demo\n@using BubuUI.Elements\n<Window Title=\"Hello\"><StackPanel/></Window>"),
-            ("Host", "@namespace Demo\n@using BubuUI.Elements\n<StackPanel><Shell/></StackPanel>"),
+            ("Shell", "@namespace Demo\n@using BubuUI.Controls\n<Window Title=\"Hello\"><StackPanel/></Window>"),
+            ("Host", "@namespace Demo\n@using BubuUI.Controls\n<StackPanel><Shell/></StackPanel>"),
         };
         var declarations = files.Select(f => UiTemplateScanner.FromFile(f.Item1 + ".bui", f.Item2)!).ToArray();
         var catalog = UiCatalogFactory.Build(Compile(), declarations);
@@ -134,7 +134,7 @@ public class UnifiedRootTests
     {
         const string code = """
             namespace Demo;
-            public class CardBase : BubuUI.Elements.StackPanel
+            public class CardBase : BubuUI.Controls.StackPanel
             {
                 public string Caption { get; set; } = "";
                 [BubuUI.UiSlot("Body")] public BubuUI.Element? Body { get; set; }
@@ -143,13 +143,13 @@ public class UnifiedRootTests
         var (result, output) = Generate(code,
             ("Card", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <CardBase Gap="4"><ContentSlot Name="Body"/></CardBase>
                 @code { public int Count { get; set; } }
                 """),
             ("Host", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <StackPanel>
                     <Card Caption="Hello" Count="2" Gap="8">
                         <Slot Name="Body"><Button>OK</Button></Slot>
@@ -166,11 +166,11 @@ public class UnifiedRootTests
     {
         var (result, _) = Generate("""
             namespace Demo;
-            public sealed class SealedPanel : BubuUI.Elements.StackPanel { }
-            public partial class Card : BubuUI.Elements.WrapPanel { }
+            public sealed class SealedPanel : BubuUI.Controls.StackPanel { }
+            public partial class Card : BubuUI.Controls.WrapPanel { }
             """,
             ("Bad", "@namespace Demo\n<SealedPanel/>"),
-            ("Card", "@namespace Demo\n@using BubuUI.Elements\n<StackPanel/>"));
+            ("Card", "@namespace Demo\n@using BubuUI.Controls\n<StackPanel/>"));
         Assert.Contains(result.Diagnostics, d => d.Id == UiDiagnostics.TemplateBaseInvalid);
         Assert.Contains(result.Diagnostics, d => d.Id == UiDiagnostics.CodeBehindConflict);
     }
@@ -180,7 +180,7 @@ public class UnifiedRootTests
     {
         var (result, output) = Generate("""
             namespace Demo;
-            public class CodePanel : BubuUI.Elements.StackPanel
+            public class CodePanel : BubuUI.Controls.StackPanel
             {
                 public string Caption { get; set; } = "base";
             }
@@ -188,12 +188,12 @@ public class UnifiedRootTests
             ("BaseView", """
                 @namespace Demo
                 @using P = Demo.CodePanel
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <P><TextBlock>{Caption}</TextBlock></P>
                 """),
             ("DerivedView", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <BaseView Caption={CaptionText}><TextBlock>{Caption}</TextBlock></BaseView>
                 @code { public string CaptionText = "derived"; }
                 """));
@@ -209,14 +209,14 @@ public class UnifiedRootTests
     {
         var (result, output) = Generate("""
             namespace Demo;
-            public class CodePanel : BubuUI.Elements.StackPanel
+            public class CodePanel : BubuUI.Controls.StackPanel
             {
                 public string[] Items { get; } = ["one"];
             }
             """,
             ("Card", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <CodePanel>
                     @foreach (var item in Items) {
                         <TextBlock>{item.Length}</TextBlock>
@@ -261,7 +261,7 @@ public class UnifiedRootTests
         var (result, output) = Generate(source,
             ("SurfaceView", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <Surface><Button>OK</Button></Surface>
                 """));
         Assert.Null(result.Exception);
@@ -271,7 +271,7 @@ public class UnifiedRootTests
         Assert.Contains("this.Body =", code);
         Assert.DoesNotContain("this.Children", code);
         var (invalid, _) = Generate(source,
-            ("Host", "@namespace Demo\n@using BubuUI.Elements\n<StackPanel><Surface/></StackPanel>"));
+            ("Host", "@namespace Demo\n@using BubuUI.Controls\n<StackPanel><Surface/></StackPanel>"));
         Assert.Contains(invalid.Diagnostics, d => d.Id == UiDiagnostics.TemplateRootMisuse);
     }
 
@@ -281,14 +281,14 @@ public class UnifiedRootTests
         var (result, output) = Generate("""
             namespace Demo;
             [BubuUI.UiContent(BubuUI.UiContentKind.Children, Target = nameof(Items))]
-            public class ItemPanel : BubuUI.Elements.StackPanel
+            public class ItemPanel : BubuUI.Controls.StackPanel
             {
                 public BubuUI.ElementCollection Items => Children;
             }
             """,
             ("ItemView", """
                 @namespace Demo
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <ItemPanel><Button>OK</Button></ItemPanel>
                 """));
         Assert.Null(result.Exception);
@@ -303,7 +303,7 @@ public class UnifiedRootTests
         using var image = new System.IO.MemoryStream();
         var library = Compile("""
             namespace Referenced;
-            public class SharedPanel : BubuUI.Elements.StackPanel
+            public class SharedPanel : BubuUI.Controls.StackPanel
             {
                 public string Caption { get; set; } = "shared";
             }
@@ -314,7 +314,7 @@ public class UnifiedRootTests
             ("Card", """
                 @namespace Demo
                 @using Referenced
-                @using BubuUI.Elements
+                @using BubuUI.Controls
                 <SharedPanel Caption="hello"><TextBlock>{Caption}</TextBlock></SharedPanel>
                 """));
         Assert.Null(result.Exception);

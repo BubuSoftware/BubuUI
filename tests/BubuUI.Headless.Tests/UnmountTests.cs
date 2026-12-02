@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BubuUI;
-using BubuUI.Elements;
+using BubuUI.Controls;
 using Xunit;
 
 namespace BubuUI.Headless.Tests;
@@ -12,7 +12,7 @@ namespace BubuUI.Headless.Tests;
 /// </summary>
 public class UnmountTests
 {
-    private sealed class ProbeComponent : global::BubuUI.Elements.StackPanel
+    private sealed class ProbeComponent : global::BubuUI.Controls.StackPanel
     {
         public bool Source;
 
@@ -138,7 +138,7 @@ public class UnmountTests
         Assert.True(parent.Child.IsDisposed);
     }
 
-    private sealed class ParentProbe : global::BubuUI.Elements.StackPanel
+    private sealed class ParentProbe : global::BubuUI.Controls.StackPanel
     {
         public ProbeComponent Child = new();
 

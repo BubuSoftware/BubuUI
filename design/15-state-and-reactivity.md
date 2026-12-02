@@ -720,7 +720,7 @@ attr-name-base ::= ident ( "." ident )?          (* 附加属性 G4 预留 *)
 ```csharp
 Track(global::BubuUI.UiBinding.TwoWay(
     el0,
-    global::BubuUI.Elements.CheckBox.CheckedProperty,
+    global::BubuUI.Controls.CheckBox.CheckedProperty,
     readTarget: () => el0.Checked,
     writeTarget: v => el0.Checked = v,
     readSource: () => Vm.ShowCount,
