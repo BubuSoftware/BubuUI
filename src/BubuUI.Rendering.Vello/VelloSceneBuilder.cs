@@ -21,7 +21,7 @@ public sealed class VelloSceneBuilder : IDisposable
 {
     private readonly Dictionary<FontFace, Font> _fonts = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<FontFace> _sbixFonts = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<ImageHandle, Image> _images = new(ReferenceEqualityComparer.Instance);
+    private readonly NativeImageCache _images = new();
 
     /// <summary>把整个 display list 追加到 <paramref name="scene"/>。scene 须由调用方负责 Reset/Dispose。</summary>
     public void Build(Scene scene, DisplayList list, Size targetSize)
@@ -177,7 +177,8 @@ public sealed class VelloSceneBuilder : IDisposable
 
     private void DrawImageCommand(Scene scene, DrawImage command, Transform transform)
     {
-        var image = GetImage(command.Image);
+        using var lease = _images.Acquire(command.Image);
+        var image = lease.Image;
         var scale = Transform.Scale(
             command.Destination.Width / command.Image.Width,
             command.Destination.Height / command.Image.Height);
@@ -226,19 +227,6 @@ public sealed class VelloSceneBuilder : IDisposable
         return false;
     }
 
-    private Image GetImage(ImageHandle handle)
-    {
-        if (_images.TryGetValue(handle, out var image)) return image;
-        image = Image.FromPixels(
-            handle.Pixels.Span,
-            handle.Width,
-            handle.Height,
-            RenderFormat.Rgba8,
-            ImageAlphaMode.Straight,
-            handle.Stride);
-        _images[handle] = image;
-        return image;
-    }
 
     private static VPathBuilder RectPath(Rect rect)
     {
@@ -376,7 +364,6 @@ public sealed class VelloSceneBuilder : IDisposable
         foreach (var font in _fonts.Values) font.Dispose();
         _fonts.Clear();
         _sbixFonts.Clear();
-        foreach (var image in _images.Values) image.Dispose();
-        _images.Clear();
+        _images.Dispose();
     }
 }

@@ -51,7 +51,7 @@ public sealed class VelloSparseBackend : IRenderBackend
     private readonly Dictionary<FontFace, Font> _fonts = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<FontFace> _sbixFonts = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<FontFace> _colrFonts = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<ImageHandle, Image> _images = new(ReferenceEqualityComparer.Instance);
+    private readonly NativeImageCache _images = new();
     private readonly SparseShadowCache _shadows = new();
 
     private void Build(SparseRenderContext scene, DisplayList list, Size targetSize)
@@ -246,7 +246,8 @@ public sealed class VelloSparseBackend : IRenderBackend
 
     private void DrawImageCommand(SparseRenderContext scene, DrawImage command, Transform transform)
     {
-        var image = GetImage(command.Image);
+        using var lease = _images.Acquire(command.Image);
+        var image = lease.Image;
         var scale = Transform.Scale(
             command.Destination.Width / command.Image.Width,
             command.Destination.Height / command.Image.Height);
@@ -296,19 +297,6 @@ public sealed class VelloSparseBackend : IRenderBackend
         return false;
     }
 
-    private Image GetImage(ImageHandle handle)
-    {
-        if (_images.TryGetValue(handle, out var image)) return image;
-        image = Image.FromPixels(
-            handle.Pixels.Span,
-            handle.Width,
-            handle.Height,
-            RenderFormat.Rgba8,
-            ImageAlphaMode.Straight,
-            handle.Stride);
-        _images[handle] = image;
-        return image;
-    }
 
     private static VPathBuilder RectPath(Rect rect)
     {
@@ -419,7 +407,7 @@ public sealed class VelloSparseBackend : IRenderBackend
         _ => ExtendMode.Pad,
     };
 
-    private static VLayerBlend NoBlend() => new(LayerMix.Normal, LayerCompose.SrcOver);
+    private static VLayerBlend NoBlend() => new(LayerMix.Clip, LayerCompose.SrcOver);
 
     private static VLayerBlend MapBlend(Rendering.LayerBlend blend)
     {
@@ -449,8 +437,7 @@ public sealed class VelloSparseBackend : IRenderBackend
         _fonts.Clear();
         _sbixFonts.Clear();
         _colrFonts.Clear();
-        foreach (var image in _images.Values) image.Dispose();
-        _images.Clear();
+        _images.Dispose();
         _shadows.Dispose();
     }
 }
