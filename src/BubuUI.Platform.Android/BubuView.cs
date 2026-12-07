@@ -13,9 +13,10 @@ using Point = BubuUI.Point;
 
 namespace BubuUI.Platform.Android;
 
-/// <summary>Single-touch Android host, backed by the Vello software rasterizer.</summary>
+/// <summary>Single-touch Android host. Presents through a native Vello surface when available, with a CPU/Canvas fallback.</summary>
 public sealed class BubuView : FrameLayout, ISystemThemeProvider
 {
+    private readonly VelloSurfaceView? _surfaceView;
     private readonly AndroidTextEditor _editor;
     private readonly HeadlessRoot _host;
     private readonly HarfBuzzTextShaper? _font;
@@ -36,21 +37,26 @@ public sealed class BubuView : FrameLayout, ISystemThemeProvider
     private ScrollViewer? _viewer;
     private double _startOffset;
 
-    public BubuView(Context context, Element root, IHostTheme theme)
-        : this(context, root, theme, new HarfBuzzTextShaper("/system/fonts/Roboto-Regular.ttf"))
+    public BubuView(Context context, Element root, IHostTheme theme, ISurfaceFactory? surfaceFactory = null)
+        : this(context, root, theme, new HarfBuzzTextShaper("/system/fonts/Roboto-Regular.ttf"), surfaceFactory)
     {
     }
 
-    private BubuView(Context context, Element root, IHostTheme theme, HarfBuzzTextShaper font)
+    private BubuView(Context context, Element root, IHostTheme theme, HarfBuzzTextShaper font, ISurfaceFactory? surfaceFactory)
         : this(context, root, theme, new HarfBuzzTextPainter(font,
-            ["/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoColorEmoji.ttf"]))
+            ["/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoColorEmoji.ttf"]), surfaceFactory)
     {
         _font = font;
         _ownsText = true;
     }
 
-    /// <summary>Uses an application-owned text service; closing this view does not dispose it.</summary>
-    public BubuView(Context context, Element root, IHostTheme theme, ITextPainter textPainter) : base(context)
+    /// <summary>
+    /// Uses an application-owned text service; closing this view does not dispose it.
+    /// A surface factory enables GPU presentation; without one (or when no
+    /// wgpu device is available) frames are rasterized on CPU and drawn to the Canvas.
+    /// </summary>
+    public BubuView(Context context, Element root, IHostTheme theme, ITextPainter textPainter,
+        ISurfaceFactory? surfaceFactory = null) : base(context)
     {
         _text = textPainter ?? throw new ArgumentNullException(nameof(textPainter));
         _host = new HeadlessRoot(root);
@@ -59,6 +65,11 @@ public sealed class BubuView : FrameLayout, ISystemThemeProvider
         _touchSlop = ViewConfiguration.Get(context)!.ScaledTouchSlop;
         Clickable = true;
         SetWillNotDraw(false);
+        if (surfaceFactory is not null)
+        {
+            _surfaceView = new VelloSurfaceView(context, surfaceFactory);
+            AddView(_surfaceView, new LayoutParams(LayoutParams.MatchParent, LayoutParams.MatchParent));
+        }
         _editor = new AndroidTextEditor(context);
         AddView(_editor, new LayoutParams(1, 1));
     }
@@ -106,9 +117,14 @@ public sealed class BubuView : FrameLayout, ISystemThemeProvider
             _host.UpdateLayout();
             _host.Content.Arrange(new Rect(Point.Zero, size));
             var frame = _painter.BuildFrame(_host.Content, size, density);
-            UpdateBitmap(frame, width, height);
-            using var destination = new RectF(0, 0, Width, Height);
-            canvas.DrawBitmap(_bitmap!, null, destination, _paint);
+            if (_surfaceView?.Render(frame) != true)
+            {
+                // No live wgpu surface (or presentation failed): keep the
+                // original software rasterizer + Canvas path as fallback.
+                UpdateBitmap(frame, width, height);
+                using var destination = new RectF(0, 0, Width, Height);
+                canvas.DrawBitmap(_bitmap!, null, destination, _paint);
+            }
         }
         finally { TextMeasurer.Current = previous; }
         PostInvalidateDelayed(33);
@@ -211,6 +227,7 @@ public sealed class BubuView : FrameLayout, ISystemThemeProvider
         _editor.EndEditing();
         _closed = true;
         _host.Dispose();
+        _surfaceView?.Disable();
         _renderer.Dispose();
         _bitmap?.Dispose();
         _paint.Dispose();

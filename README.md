@@ -156,7 +156,7 @@ dotnet publish samples/Gallery.Desktop -c Release -r osx-arm64 --self-contained 
 
 ## Android 实验宿主
 
-Android arm64 样例使用与桌面相同的 Gallery 页面和 Fluent 控件模板。Activity 承载 BubuView，按屏幕密度换算布局和触摸坐标，按 Android 分配给视图的实际像素尺寸进行 CPU 光栅化。支持单指点击、拖动、纵向列表滚动和主题切换。Activity 暂停时停止刷新，返回时恢复现有页面。
+Android arm64 样例使用与桌面相同的 Gallery 页面和 Fluent 控件模板。Activity 承载 BubuView，按屏幕密度换算布局和触摸坐标。BubuView 内含原生 SurfaceView：通过 SurfaceHolder 取得 ANativeWindow*，交给 vello-csharp 建立 wgpu surface，用 vello_gpu 直接上屏；无可用 GPU 或表面失效时自动回退到 CPU 光栅化 + Android Canvas。支持单指点击、拖动、纵向列表滚动和主题切换。Activity 暂停时停止刷新，返回时恢复现有页面。
 
 Android 与桌面共用 `AppBuilder`。带 `[Application]` 的 `MainApplication` 继承 `BubuAndroidApplication<GalleryApp>`，基类在进程启动时执行 `AppBuilder.Configure<GalleryApp>().UseAndroid()`，经 `CustomizeAppBuilder` 配置后调用 `Build()`：
 
@@ -168,10 +168,11 @@ protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
             options.FontPaths = ["/system/fonts/Roboto-Regular.ttf"];
             options.FallbackFontPaths = ["/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoColorEmoji.ttf"];
         })
-        .UseFluentTheme();
+        .UseFluentTheme()
+        .UseVello(); // 注册 Vello 上屏表面工厂（GPU 优先，CPU 回退）
 ```
 
-可继续链式调用 `ConfigureServices` / `UseStyles`。共享 `GalleryApp` 在初始化回调中取得 `IActivityApplicationLifetime`，设置 `MainViewFactory`；桌面仍创建 `MainWindow`。`MainActivity` 只需继承 `BubuActivity`，基类负责创建视图、暂停/恢复和释放。Activity 重建会创建新页面，应用与服务容器保留，当前应用主题继续生效。页面内容状态尚未自动保存。Android 的生命周期由系统驱动，不调用桌面的阻塞式 `Start()`；当前视图仍使用 Vello CPU 渲染，不需要桌面的 `UseVello()` 表面工厂。
+可继续链式调用 `ConfigureServices` / `UseStyles`。共享 `GalleryApp` 在初始化回调中取得 `IActivityApplicationLifetime`，设置 `MainViewFactory`；桌面仍创建 `MainWindow`。`MainActivity` 只需继承 `BubuActivity`，基类负责创建视图、暂停/恢复和释放。Activity 重建会创建新页面，应用与服务容器保留，当前应用主题继续生效。页面内容状态尚未自动保存。Android 的生命周期由系统驱动，不调用桌面的阻塞式 `Start()`；`UseVello()` 注册的 `ISurfaceFactory` 由 `BubuActivity` 注入 `BubuView`，在 SurfaceView 的 `surfaceCreated`/`surfaceChanged`/`surfaceDestroyed` 回调中创建、调整与释放 GPU 表面。
 
 安装 .NET 11 Android 工作负载、Android SDK 和 JDK，将 ANDROID_NDK_HOME 指向解压后的 Android NDK（已验证 r28c），然后从 Android 入口项目发布样例：
 
@@ -179,7 +180,7 @@ protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
 dotnet publish samples/Gallery.Android -c Release
 ```
 
-宿主从 NDK 打包 arm64 C++ 运行库；也可通过 MSBuild 属性 AndroidCppRuntime 指定官方 arm64 libc++_shared.so 的完整路径。已在 4 KB 页 arm64 真机验证 Release 冷启动、触摸按钮、滑动和前后台切换。当前 Vello 和 HarfBuzz 原生包仍报告 16 KB 对齐警告。点击可编辑的 TextBox 会打开 Android 系统键盘。已在真机验证中文候选词提交和返回键收起键盘，输入内容同步到 TextBox 和 TextChanged 事件。惯性滚动、无障碍桥接和 GPU 上屏尚未接入。
+宿主从 NDK 打包 arm64 C++ 运行库；也可通过 MSBuild 属性 AndroidCppRuntime 指定官方 arm64 libc++_shared.so 的完整路径。GPU 上屏需要先在 vello-csharp 仓库执行 `native/vello_capi/scripts/build-android.sh arm64`，把 `libvello_capi.so` 生成到 `vendor/vello-csharp/native/vello_capi/runtimes/android-arm64/native/`；也可用 `VelloAndroidNativeDir` 指定其它目录，缺少时构建仍成功但会警告并走 CPU 回退。已在 4 KB 页 arm64 真机验证 CPU 路径的 Release 冷启动、触摸按钮、滑动和前后台切换。HarfBuzz 原生包仍报告 16 KB 对齐警告。点击可编辑的 TextBox 会打开 Android 系统键盘。已在真机验证中文候选词提交和返回键收起键盘，输入内容同步到 TextBox 和 TextChanged 事件。GPU 路径已在本机验证 APK 正确包含 `lib/arm64-v8a/libvello_capi.so`，真机渲染仍需实机验收；惯性滚动与无障碍桥接尚未接入。
 
 ## iOS 实验宿主
 

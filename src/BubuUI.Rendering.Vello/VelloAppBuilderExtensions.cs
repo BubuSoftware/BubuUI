@@ -30,7 +30,13 @@ public static class VelloAppBuilderExtensions
         private bool _disposed;
 
         public ISurfacePresenter Create(nint handle, int width, int height)
-            => Create(NativeWindowHandle.FromWin32(handle), width, height);
+        {
+            var window = OperatingSystem.IsWindows() ? NativeWindowHandle.FromWin32(handle)
+                : OperatingSystem.IsAndroid() ? NativeWindowHandle.FromAndroid(handle)
+                : OperatingSystem.IsMacOS() ? NativeWindowHandle.FromAppKit(handle)
+                : NativeWindowHandle.FromWin32(handle);
+            return Create(window, width, height);
+        }
 
         public ISurfacePresenter Create(NativeWindowHandle window, int width, int height)
         {

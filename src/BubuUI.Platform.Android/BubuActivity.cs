@@ -23,7 +23,8 @@ public class BubuActivity : global::Android.App.Activity
         {
             _content = factory() ?? throw new InvalidOperationException("MainViewFactory returned null.");
             _view = new BubuView(this, _content, app.DefaultTheme ?? ElementTheme.Light,
-                app.Services.GetService<ITextPainter>() ?? new MeasuringTextPainter());
+                app.Services.GetService<ITextPainter>() ?? new MeasuringTextPainter(),
+                app.Services.GetService<ISurfaceFactory>());
             _application.Attach(_view);
             SetContentView(_view);
         }

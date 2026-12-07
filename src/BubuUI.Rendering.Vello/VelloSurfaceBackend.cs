@@ -22,7 +22,7 @@ public sealed class VelloSurfaceOptions
     /// <summary>Preferred wgpu backend (informational; wgpu auto-selects).</summary>
     public WgpuBackend? PreferredBackend { get; init; } = OperatingSystem.IsWindows()
         ? WgpuBackend.Dx12
-        : OperatingSystem.IsMacOS() ? WgpuBackend.Metal : WgpuBackend.Vulkan;
+        : OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? WgpuBackend.Metal : WgpuBackend.Vulkan;
 
     public bool PreferVsync { get; init; } = true;
 
@@ -92,6 +92,7 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
             NativeWindowKind.Win32 => OperatingSystem.IsWindows(),
             NativeWindowKind.AppKit => OperatingSystem.IsMacOS(),
             NativeWindowKind.Xlib or NativeWindowKind.Wayland => OperatingSystem.IsLinux(),
+            NativeWindowKind.Android => OperatingSystem.IsAndroid(),
             _ => false,
         };
         if (!supported)
@@ -107,6 +108,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
                 NativeWindowKind.Win32 => global::Vello.Windowing.NativeWindowPlatform.Win32,
                 NativeWindowKind.Xlib => global::Vello.Windowing.NativeWindowPlatform.X11,
                 NativeWindowKind.Wayland => global::Vello.Windowing.NativeWindowPlatform.Wayland,
+                NativeWindowKind.Android => global::Vello.Windowing.NativeWindowPlatform.Android,
+                NativeWindowKind.AppKit => global::Vello.Windowing.NativeWindowPlatform.AppKit,
                 _ => global::Vello.Windowing.NativeWindowPlatform.Unknown,
             };
             var handle = new global::Vello.Windowing.NativeWindowHandle(

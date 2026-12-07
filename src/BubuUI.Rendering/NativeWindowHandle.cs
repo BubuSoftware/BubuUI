@@ -1,6 +1,6 @@
 namespace BubuUI.Rendering;
 
-public enum NativeWindowKind { Unknown, Win32, Xlib, Wayland, AppKit }
+public enum NativeWindowKind { Unknown, Win32, Xlib, Wayland, AppKit, Android }
 
 /// <summary>Borrowed native window and display handles. The platform owns their lifetime.</summary>
 public readonly record struct NativeWindowHandle
@@ -31,4 +31,10 @@ public readonly record struct NativeWindowHandle
 
     /// <summary>A borrowed NSView, retained by the platform until the rendering surface is disposed.</summary>
     public static NativeWindowHandle FromAppKit(nint nsView) => new(NativeWindowKind.AppKit, nsView, 0, 0);
+
+    /// <summary>
+    /// A borrowed ANativeWindow*, obtained from a SurfaceHolder and released by
+    /// the platform after the rendering surface has been disposed.
+    /// </summary>
+    public static NativeWindowHandle FromAndroid(nint nativeWindow) => new(NativeWindowKind.Android, nativeWindow, 0, 0);
 }
