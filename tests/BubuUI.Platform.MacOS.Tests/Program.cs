@@ -438,11 +438,8 @@ internal static partial class Program
         var damage = new FrameDamage(); damage.Add(new(20, 20, 30, 30));
         presenter.Render(new PaintedFrame(List(new(30, 80, 220)), damage));
         Assert.Equal(900, presenter.LastRasterizedPixels);
-        Assert.True(presenter.LastReusedSceneFragments > 0);
         presenter.Render(new PaintedFrame(List(Color.Black), new FrameDamage()));
         Assert.Equal(0, presenter.LastRasterizedPixels);
-        Assert.Equal(0, presenter.LastBuiltSceneFragments);
-        Assert.Equal(0, presenter.LastReusedSceneFragments);
         Assert.Equal(3, presenter.PresentedFrames);
         presenter.Resize(width + 20, height + 20);
         presenter.Render(new PaintedFrame(List(Color.Black), new FrameDamage()));
@@ -514,7 +511,7 @@ internal static partial class Program
             Assert.Equal("macOS 剪贴板 😀", window.Clipboard.GetText());
             using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle,
                 Math.Max(1, window.ClientWidth), Math.Max(1, window.ClientHeight));
-            Assert.Equal(VelloSharp.WgpuBackend.Metal, presenter.BackendType);
+            Assert.Equal(WgpuBackend.Metal, presenter.BackendType);
             using var editor = new TextBox();
             using var host = new WindowHost(window, presenter, editor, new() { AlwaysRender = true });
             host.FrameTicked += (_, e) =>

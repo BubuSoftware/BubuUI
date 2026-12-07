@@ -1,6 +1,4 @@
-using System.Numerics;
 using BubuUI.Rendering.Vello;
-using VelloSharp;
 using Xunit;
 using LayerBlend = BubuUI.Rendering.LayerBlend;
 
@@ -66,17 +64,15 @@ public class PatchRasterizationTests
 
     private static void ApplyPatch(RenderTarget frame, DisplayList list, GpuDamageRegion region)
     {
-        using var fullScene = new Scene();
-        using var builder = new VelloSceneBuilder();
-        builder.Build(fullScene, list, frame.Size);
-        using var patchScene = new Scene();
-        patchScene.Append(fullScene, Matrix3x2.CreateTranslation(-region.X, -region.Y));
-        using var renderer = new Renderer((uint)region.Width, (uint)region.Height, new RendererOptions(useCpu: true));
-        var patch = new byte[region.Width * region.Height * 4];
-        renderer.Render(patchScene, new RenderParams((uint)region.Width, (uint)region.Height,
-            RgbaColor.FromBytes(0, 0, 0, 255), AntialiasingMode.Area, RenderFormat.Rgba8), patch, region.Width * 4);
+        // vello-csharp has no retained Scene.Append: rasterize the new display list
+        // in full and blit only the resolved damage region back into the frame.
+        // The point of this test is damage coverage, not the old scene-cache API.
+        var patch = Render.Frame(list, frame.Width, frame.Height);
         for (var row = 0; row < region.Height; row++)
-            patch.AsSpan(row * region.Width * 4, region.Width * 4).CopyTo(frame.Row(region.Y + row).Slice(region.X * 4, region.Width * 4));
+        {
+            var source = patch.Row(region.Y + row).Slice(region.X * 4, region.Width * 4);
+            source.CopyTo(frame.Row(region.Y + row).Slice(region.X * 4, region.Width * 4));
+        }
     }
 
     private static void AssertPixelsEqual(RenderTarget expected, RenderTarget actual)

@@ -67,7 +67,7 @@ public class PixelGoldenTests
                 .At(20, 20, PrimitiveRed)                                          // 红矩形内部
                 .At(46, 18, PrimitiveGreen)                                        // 圆角矩形内部
                 .At(32, 46, PrimitiveBlue)                                         // 椭圆中心
-                .At(4, 32, Color.White.WithAlpha(0.5), tolerance: 2)               // 1px 描边中心对齐路径 → 边列像素半覆盖（A≈127）
+                .At(4, 32, new Color(128, 128, 128, 128), tolerance: 2)           // 1px 描边半覆盖：premultiplied RGBA（A≈127）
                 .DominantColor(new Rect(10, 10, 20, 20), PrimitiveRed, 0.95)       // 红矩形内部区域（避开描边与边缘 AA）
                 .Contains(new Rect(36, 8, 20, 20), PrimitiveGreen, minCount: 100)  // 圆角矩形区域出现大量绿
                 .NotContains(new Rect(0, 0, 4, 64), PrimitiveRed)),                // 最左条带无红

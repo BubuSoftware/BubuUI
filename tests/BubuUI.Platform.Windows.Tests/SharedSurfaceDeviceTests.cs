@@ -10,10 +10,10 @@ namespace BubuUI.Platform.Windows.Tests;
 public sealed class SharedSurfaceDeviceTests
 {
     [WindowsFact]
-    public void SoftwarePopupsShareDeviceAndSurviveOwnerPresenterAndFactoryDisposal() => VerifyLifetime(true);
+    public void SoftwarePopupsSurviveOwnerPresenterAndFactoryDisposal() => VerifyLifetime(true);
 
     [WindowsFact]
-    public void GpuPopupsShareDeviceAndSurviveOwnerPresenterAndFactoryDisposal() => VerifyLifetime(false);
+    public void GpuPopupsSurviveOwnerPresenterAndFactoryDisposal() => VerifyLifetime(false);
 
     private static void VerifyLifetime(bool software)
     {
@@ -25,8 +25,9 @@ public sealed class SharedSurfaceDeviceTests
         owner.Show();
         using var main = (VelloSurfaceBackend)factory.Create(owner.Handle, owner.ClientWidth, owner.ClientHeight);
         Present(main);
-        var context = main.RetainDeviceContext();
-        context.Release(); // Observe lifetime without keeping the device alive ourselves.
+        // vello-csharp owns its wgpu device per surface; there is no shared
+        // VelloDeviceContext to retain. What matters is that a popup surface
+        // keeps presenting after the owner and factory are gone.
         var windows = new Win32PopupWindowFactory(owner);
 
         for (var i = 0; i < 3; i++)
@@ -34,11 +35,8 @@ public sealed class SharedSurfaceDeviceTests
             using var popup = windows.Create(true);
             popup.SetBounds(new(20, 20, 160, 100));
             popup.Show();
-            Assert.Throws<ArgumentOutOfRangeException>(() => factory.Create(popup.SurfaceHandle, 0, 100));
+            Assert.Throws<ArgumentOutOfRangeException>(() => { factory.Create(popup.SurfaceHandle, 0, 100); });
             using var surface = (VelloSurfaceBackend)factory.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight);
-            var popupContext = surface.RetainDeviceContext();
-            try { Assert.Same(context, popupContext); }
-            finally { popupContext.Release(); }
             Present(surface);
             Present(main);
         }
@@ -49,14 +47,13 @@ public sealed class SharedSurfaceDeviceTests
         using var lastSurface = (VelloSurfaceBackend)factory.Create(lastPopup.SurfaceHandle, lastPopup.ClientWidth, lastPopup.ClientHeight);
         main.Dispose();
         services.Dispose();
-        Assert.Throws<ObjectDisposedException>(() => factory.Create(owner.Handle, 240, 180));
+        Assert.Throws<ObjectDisposedException>(() => { factory.Create(owner.Handle, 240, 180); });
         Present(lastSurface);
         lastPopup.SetBounds(new(20, 20, 200, 120));
         lastSurface.Resize(lastPopup.ClientWidth, lastPopup.ClientHeight);
         Present(lastSurface);
         lastSurface.Dispose();
         lastSurface.Dispose();
-        Assert.Throws<ObjectDisposedException>(() => context.Retain());
         Assert.True(owner.PumpMessages());
     }
 

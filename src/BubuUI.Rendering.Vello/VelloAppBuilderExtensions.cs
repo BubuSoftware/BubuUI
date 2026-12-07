@@ -27,8 +27,6 @@ public static class VelloAppBuilderExtensions
 
     private sealed class VelloSurfaceFactory(VelloSurfaceOptions options) : ISurfaceFactory, IDisposable
     {
-        private readonly object _gate = new();
-        private VelloDeviceContext? _windowsDevice;
         private bool _disposed;
 
         public ISurfacePresenter Create(nint handle, int width, int height)
@@ -36,29 +34,10 @@ public static class VelloAppBuilderExtensions
 
         public ISurfacePresenter Create(NativeWindowHandle window, int width, int height)
         {
-            lock (_gate)
-            {
-                ObjectDisposedException.ThrowIf(_disposed, this);
-                if (window.Kind != NativeWindowKind.Win32)
-                    return VelloSurfaceBackend.Create(window, width, height, options);
-
-                // Popup surfaces keep their own swapchain and frame state, but avoid
-                // enumerating adapters and creating a device on every dropdown click.
-                var surface = VelloSurfaceBackend.Create(window, width, height, options, _windowsDevice);
-                _windowsDevice ??= surface.RetainDeviceContext();
-                return surface;
-            }
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return VelloSurfaceBackend.Create(window, width, height, options);
         }
 
-        public void Dispose()
-        {
-            lock (_gate)
-            {
-                if (_disposed) return;
-                _disposed = true;
-                _windowsDevice?.Release();
-                _windowsDevice = null;
-            }
-        }
+        public void Dispose() => _disposed = true;
     }
 }

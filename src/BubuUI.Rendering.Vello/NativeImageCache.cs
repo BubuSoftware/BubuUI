@@ -1,5 +1,5 @@
 using BubuUI.Rendering;
-using VelloSharp;
+using Vello;
 
 namespace BubuUI.Rendering.Vello;
 
@@ -10,13 +10,11 @@ internal sealed class NativeImageCache(int maxEntries = 128, long maxBytes = 64 
     private readonly LinkedList<Entry> _recent = new();
     internal int Count => _entries.Count;
     internal long Bytes { get; private set; }
-    private sealed record Entry(ImageHandle Handle, Image Image, long Bytes);
+    private sealed record Entry(ImageHandle Handle, ImageBrush Image, long Bytes);
 
-    // Drawing copies the native image reference into the scene. An oversized image is
-    // owned only by this lease until drawing finishes, rather than entering the cache.
-    internal readonly struct Lease(Image image, bool owned) : IDisposable
+    internal readonly struct Lease(ImageBrush image, bool owned) : IDisposable
     {
-        internal Image Image => image;
+        internal ImageBrush Image => image;
         public void Dispose() { if (owned) image.Dispose(); }
     }
 
@@ -29,7 +27,6 @@ internal sealed class NativeImageCache(int maxEntries = 128, long maxBytes = 64 
             return new Lease(cached.Value.Image, false);
         }
 
-        // Include oversized source buffers as well as the native decoded pixel storage.
         var bytes = Math.Max(handle.Pixels.Length, (long)handle.Width * handle.Height * 4);
         var cacheable = maxEntries > 0 && bytes <= maxBytes;
         if (cacheable)
@@ -42,8 +39,21 @@ internal sealed class NativeImageCache(int maxEntries = 128, long maxBytes = 64 
                 oldest.Value.Image.Dispose();
             }
         }
-        var image = Image.FromPixels(handle.Pixels.Span, handle.Width, handle.Height,
-            RenderFormat.Rgba8, ImageAlphaMode.Straight, handle.Stride);
+
+        // Straight RGBA -> premultiplied pixmap expected by vello_cpu.
+        var pixmap = new Pixmap(handle.Width, handle.Height);
+        var premul = new byte[handle.Width * handle.Height * 4];
+        var src = handle.Pixels.Span;
+        for (var i = 0; i < premul.Length; i += 4)
+        {
+            var a = src[i + 3];
+            premul[i] = (byte)(src[i] * a / 255);
+            premul[i + 1] = (byte)(src[i + 1] * a / 255);
+            premul[i + 2] = (byte)(src[i + 2] * a / 255);
+            premul[i + 3] = a;
+        }
+        pixmap.WriteData(premul);
+        var image = ImageBrush.FromPixmap(pixmap);
         if (!cacheable) return new Lease(image, true);
         _entries.Add(handle, _recent.AddFirst(new Entry(handle, image, bytes)));
         Bytes += bytes;

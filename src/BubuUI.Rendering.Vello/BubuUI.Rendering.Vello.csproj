@@ -3,7 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>BubuUI.Rendering.Vello</RootNamespace>
-    <Description>BubuUI Vello render backend (CPU rasterizer first).</Description>
+    <Description>BubuUI Vello render backend (vello-csharp bindings, CPU raster + GPU surface).</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,13 +12,8 @@
     <InternalsVisibleTo Include="BubuUI.Rendering.Tests" />
     <ProjectReference Include="..\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <ProjectReference Include="..\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="VelloSharp" Version="0.5.0-alpha.3" />
-    <PackageReference Include="VelloSharp.Gpu" Version="0.5.0-alpha.3" />
-    <PackageReference Include="VelloSharp.Native.Vello" Version="0.5.0-alpha.3" />
-    <PackageReference Include="VelloSharp.Native.VelloSparse" Version="0.5.0-alpha.3" />
+    <!-- vello-csharp: our own .NET 11 bindings (native vello_capi.dll built via cargo). -->
+    <ProjectReference Include="..\..\..\vello-csharp\src\Vello\Vello.csproj" />
   </ItemGroup>
 
 </Project>
