@@ -22,6 +22,7 @@ public sealed partial class VelloWebSurface : ISurfacePresenter
     [SupportedOSPlatform("browser")]
     private static partial void JsRender(byte[] encoded);
 
+    private readonly WebSceneEncoder _encoder = new();
     private bool _disposed;
 
     private VelloWebSurface(string canvasId, int width, int height)
@@ -37,8 +38,7 @@ public sealed partial class VelloWebSurface : ISurfacePresenter
 
     public string Name => "Vello (GPU scene, WebGPU canvas)";
     public string Description => $"backend: {Name}, canvas=#{CanvasId}, surface={Width}x{Height}";
-    public RenderCapabilities Capabilities =>
-        RenderCapabilities.SolidFill | RenderCapabilities.Stroke | RenderCapabilities.Clip;
+    public RenderCapabilities Capabilities => RenderCapabilities.All;
     public bool IsVsync => true;
 
     public static async Task<VelloWebSurface> CreateAsync(string canvasId, int width, int height)
@@ -65,8 +65,8 @@ public sealed partial class VelloWebSurface : ISurfacePresenter
     public void Render(DisplayList list)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!WebSceneEncoder.TryEncode(list, out var encoded))
-            throw new NotSupportedException("This frame contains commands not supported by the WebGPU bridge v1 protocol.");
+        if (!_encoder.TryEncode(list, out var encoded))
+            throw new NotSupportedException("This frame contains commands not supported by the WebGPU bridge v2 protocol.");
         JsRender(encoded);
     }
 

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BubuUI Gallery · WebGPU Frame</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 24px; background: #11131a; color: #e8eaf2; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: #aeb4c6; }
+    canvas { width: min(960px, 100%); aspect-ratio: 16 / 9; border-radius: 12px; background: #0e1017; }
+    #status { margin-top: 12px; font-family: ui-monospace, monospace; font-size: 13px; }
+    .error { color: #ff8492; }
+    .ok { color: #79e6a5; }
+  </style>
+</head>
+<body>
+  <h1>BubuUI Gallery · WebGPU Frame</h1>
+  <p>由 BubuUI DisplayList 编码为 VWGP v2，经 vello-csharp WASM 桥接在 WebGPU canvas 呈现。</p>
+  <canvas id="velloCanvas" width="960" height="540"></canvas>
+  <div id="status">正在加载 frame.vwgp…</div>
+
+  <script type="module">
+    import { init, resize, render } from './vello-web.js';
+
+    const status = document.getElementById('status');
+    const canvas = document.getElementById('velloCanvas');
+
+    async function main() {
+      if (!navigator.gpu) {
+        status.textContent = '当前浏览器不支持 WebGPU。';
+        status.className = 'error';
+        return;
+      }
+      const response = await fetch('./frame.vwgp');
+      if (!response.ok) throw new Error('frame.vwgp not found; run Gallery.WebFrame first');
+      const frame = new Uint8Array(await response.arrayBuffer());
+
+      await init('velloCanvas');
+      resize(canvas.width, canvas.height);
+      render(frame);
+      status.textContent = `已渲染 BubuUI 帧：${frame.length} bytes`;
+      status.className = 'ok';
+    }
+
+    main().catch((error) => {
+      status.textContent = `失败：${error?.message ?? error}`;
+      status.className = 'error';
+    });
+  </script>
+</body>
+</html>
