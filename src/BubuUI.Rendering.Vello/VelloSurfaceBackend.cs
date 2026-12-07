@@ -47,6 +47,7 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
     private bool _disposed;
     private nint _windowHandle;
     private nint _displayHandle;
+    private int _screen;
     private global::Vello.Windowing.NativeWindowPlatform _platform;
 
     private VelloSurfaceBackend(VelloSurfaceOptions options) => _options = options;
@@ -104,11 +105,15 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
             var platform = window.Kind switch
             {
                 NativeWindowKind.Win32 => global::Vello.Windowing.NativeWindowPlatform.Win32,
+                NativeWindowKind.Xlib => global::Vello.Windowing.NativeWindowPlatform.X11,
+                NativeWindowKind.Wayland => global::Vello.Windowing.NativeWindowPlatform.Wayland,
                 _ => global::Vello.Windowing.NativeWindowPlatform.Unknown,
             };
-            var handle = new global::Vello.Windowing.NativeWindowHandle(platform, window.Handle, window.Display);
+            var handle = new global::Vello.Windowing.NativeWindowHandle(
+                platform, window.Handle, window.Display, window.Screen);
             backend._windowHandle = window.Handle;
             backend._displayHandle = window.Display;
+            backend._screen = window.Screen;
             backend._platform = platform;
 
             // GPU-first: try a real vello_gpu scene presented through the wgpu
@@ -229,7 +234,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
         _hasFrame = false;
         if (_cpuRenderer is null)
         {
-            var handle = new global::Vello.Windowing.NativeWindowHandle(_platform, _windowHandle, _displayHandle);
+            var handle = new global::Vello.Windowing.NativeWindowHandle(
+                _platform, _windowHandle, _displayHandle, _screen);
             _cpuRenderer = new CpuSurfaceRenderer(handle, Width, Height);
         }
     }
