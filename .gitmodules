@@ -1,0 +1,3 @@
+[submodule "vendor/vello-csharp"]
+	path = vendor/vello-csharp
+	url = https://github.com/BubuSoftware/vello-csharp.git

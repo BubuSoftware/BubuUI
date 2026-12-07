@@ -1,0 +1,18 @@
+name: Build vello-csharp native library
+description: Build the vello_capi cdylib from the vendored vello-csharp submodule. The submodule must already be checked out by the calling workflow.
+
+inputs:
+  profile:
+    description: Cargo profile to build (release or debug)
+    required: false
+    default: release
+
+runs:
+  using: composite
+  steps:
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Build vello_capi (${{ inputs.profile }})
+      shell: bash
+      run: cargo build --release --manifest-path vendor/vello-csharp/native/vello_capi/Cargo.toml

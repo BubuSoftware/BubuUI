@@ -13,7 +13,7 @@
     <ProjectReference Include="..\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <ProjectReference Include="..\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
     <!-- vello-csharp: our own .NET 11 bindings (native vello_capi.dll built via cargo). -->
-    <ProjectReference Include="..\..\..\vello-csharp\src\Vello\Vello.csproj" />
+    <ProjectReference Include="..\..\vendor\vello-csharp\src\Vello\Vello.csproj" />
   </ItemGroup>
 
 </Project>

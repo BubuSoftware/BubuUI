@@ -37,6 +37,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: recursive
+          token: ${{ secrets.VELLO_SUBMODULE_TOKEN || github.token }}
+
+      - name: Build vello_capi native library
+        uses: ./.github/actions/setup-vello
 
       - uses: actions/setup-dotnet@v4
         with:

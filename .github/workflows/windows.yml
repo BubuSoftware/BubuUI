@@ -1,0 +1,44 @@
+name: Windows desktop
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  win32:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.VELLO_SUBMODULE_TOKEN || github.token }}
+      - name: Build vello_capi native library
+        uses: ./.github/actions/setup-vello
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Rendering tests
+        run: dotnet test tests/BubuUI.Rendering.Tests -c Release --logger "trx;LogFileName=rendering.trx"
+
+      - name: Windows platform tests
+        run: dotnet test tests/BubuUI.Platform.Windows.Tests -c Release --logger "trx;LogFileName=windows.trx"
+
+      - name: Gallery window and offscreen snapshot
+        shell: bash
+        run: |
+          dotnet build samples/Gallery.Desktop -c Release
+          dotnet run --no-build -c Release --project samples/Gallery.Desktop -- --frames 5 --width 720 --height 960
+          dotnet run --no-build -c Release --project samples/Gallery.Desktop -- --cpu --shot out/gallery-windows.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-validation
+          path: |
+            tests/BubuUI.Rendering.Tests/TestResults/*.trx
+            tests/BubuUI.Platform.Windows.Tests/TestResults/*.trx
+            out/gallery-windows.png

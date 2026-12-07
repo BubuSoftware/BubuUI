@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.VELLO_SUBMODULE_TOKEN || github.token }}
+      - name: Build vello_capi native library
+        uses: ./.github/actions/setup-vello
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
