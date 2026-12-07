@@ -2,6 +2,8 @@
 // This is the single translation layer shared by the CPU and surface backends.
 using BubuUI.Rendering;
 using Vello;
+using Vello.Native;
+using VRect = Vello.Native.VelloRect;
 
 using VColor = Vello.VelloColor;
 using VGradient = Vello.Gradient;
@@ -36,7 +38,7 @@ public sealed class VelloSceneRenderer : IDisposable
     /// Applies a brush as the current paint. Returns a gradient that must be
     /// disposed after the draw call (null for solid/image brushes).
     /// </summary>
-    private static VGradient? ApplyPaint(RenderContext ctx, Brush brush)
+    private static VGradient? ApplyPaint(IDrawTarget ctx, Brush brush)
     {
         switch (brush)
         {
@@ -69,7 +71,15 @@ public sealed class VelloSceneRenderer : IDisposable
         }
     }
 
+    /// <summary>CPU entry point retained for offscreen backends.</summary>
     public void Render(DisplayList list, RenderContext ctx, Size targetSize)
+    {
+        using var target = new CpuDrawTarget(ctx);
+        Render(list, target, targetSize);
+    }
+
+    /// <summary>Translate the display list into either a CPU or GPU drawing target.</summary>
+    internal void Render(DisplayList list, IDrawTarget ctx, Size targetSize)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(ctx);
@@ -92,7 +102,7 @@ public sealed class VelloSceneRenderer : IDisposable
 
                 case PushClip clip:
                     ApplyTransform(ctx, transform);
-                    ctx.PushClipRect(clip.Rect.X, clip.Rect.Y, clip.Rect.X + clip.Rect.Width, clip.Rect.Y + clip.Rect.Height);
+                    ctx.PushClipRect(ToRect(clip.Rect));
                     ctx.ResetTransform();
                     break;
                 case PushClipPath clipPath:
@@ -116,7 +126,7 @@ public sealed class VelloSceneRenderer : IDisposable
                 case FillRect fill:
                     ApplyTransform(ctx, transform);
                     using (var g = ApplyPaint(ctx, fill.Brush))
-                        ctx.FillRect(fill.Rect.X, fill.Rect.Y, fill.Rect.X + fill.Rect.Width, fill.Rect.Y + fill.Rect.Height);
+                        ctx.FillRect(ToRect(fill.Rect));
                     ctx.ResetTransform();
                     break;
                 case FillRoundedRect fill:
@@ -138,7 +148,7 @@ public sealed class VelloSceneRenderer : IDisposable
                     using (var g = ApplyPaint(ctx, stroke.Brush))
                     {
                         ctx.SetStroke(new VStroke(stroke.Width));
-                        ctx.StrokeRect(stroke.Rect.X, stroke.Rect.Y, stroke.Rect.X + stroke.Rect.Width, stroke.Rect.Y + stroke.Rect.Height);
+                        ctx.StrokeRect(ToRect(stroke.Rect));
                     }
                     ctx.ResetTransform();
                     break;
@@ -175,7 +185,7 @@ public sealed class VelloSceneRenderer : IDisposable
                     ApplyTransform(ctx, transform);
                     ctx.SetPaint(ToColor(shadow.Color));
                     ctx.FillBlurredRoundedRect(
-                        new VelloRect(
+                        new VRect(
                             shadow.Rect.X + shadow.Offset.X,
                             shadow.Rect.Y + shadow.Offset.Y,
                             shadow.Rect.X + shadow.Offset.X + shadow.Rect.Width,
@@ -192,7 +202,7 @@ public sealed class VelloSceneRenderer : IDisposable
         ctx.ResetTransform();
     }
 
-    private void DrawGlyphs(RenderContext ctx, DrawGlyphs command, Transform transform)
+    private void DrawGlyphs(IDrawTarget ctx, DrawGlyphs command, Transform transform)
     {
         if (command.Glyphs.Glyphs.Count == 0) return;
         var font = GetFont(command.Font);
@@ -209,18 +219,12 @@ public sealed class VelloSceneRenderer : IDisposable
         var glyphOrigin = Transform.Translation(command.Origin.X, command.Origin.Y);
         if (command.Transform is { } local) glyphOrigin *= local;
         glyphOrigin *= transform;
-        ApplyTransform(ctx, glyphOrigin);
 
         using var g2 = ApplyPaint(ctx, command.Brush);
-        using var run = new global::Vello.GlyphRun(font);
-        run.SetFontSize((float)command.Glyphs.FontSize);
-        // Origin is already applied to the context transform above; setting a
-        // second glyph transform would translate the run twice.
-        run.Fill(ctx, glyphs, out _);
-        ctx.ResetTransform();
+        ctx.FillGlyphs(font, (float)command.Glyphs.FontSize, glyphs, ToAffine(glyphOrigin));
     }
 
-    private void DrawImage(RenderContext ctx, DrawImage command, Transform transform)
+    private void DrawImage(IDrawTarget ctx, DrawImage command, Transform transform)
     {
         var cache = GetImage(command.Image);
         var scale = Transform.Scale(
@@ -231,10 +235,11 @@ public sealed class VelloSceneRenderer : IDisposable
             * transform;
         ApplyTransform(ctx, placement);
 
+        if (!ctx.SupportsImages)
+            throw new NotSupportedException("GPU target does not support image brushes yet.");
         var alpha = (float)Math.Clamp(command.Opacity, 0, 1);
-        cache.Brush.SetAlpha(alpha);
-        ctx.SetPaint(cache.Brush);
-        ctx.FillRect(0, 0, command.Image.Width, command.Image.Height);
+        ctx.SetPaint(cache.Brush, alpha);
+        ctx.FillRect(new VRect(0, 0, command.Image.Width, command.Image.Height));
         cache.Brush.SetAlpha(1f);
         ctx.ResetTransform();
     }
@@ -276,10 +281,16 @@ public sealed class VelloSceneRenderer : IDisposable
 
     private static VColor ToColor(Color color) => new(color.R, color.G, color.B, color.A);
 
-    private static void ApplyTransform(RenderContext ctx, Transform t)
-        => ctx.SetTransform(t.M11, t.M12, t.M21, t.M22, t.M31, t.M32);
+    private static void ApplyTransform(IDrawTarget ctx, Transform t)
+        => ctx.SetTransform(ToAffine(t));
 
-    private static void SetFillRule(RenderContext ctx, FillRule rule)
+    private static VelloAffine ToAffine(Transform t)
+        => new(t.M11, t.M12, t.M21, t.M22, t.M31, t.M32);
+
+    private static VRect ToRect(Rect r)
+        => new(r.X, r.Y, r.X + r.Width, r.Y + r.Height);
+
+    private static void SetFillRule(IDrawTarget ctx, FillRule rule)
         => ctx.SetFillRule(rule == FillRule.EvenOdd ? VFillRule.EvenOdd : VFillRule.NonZero);
 
     private static VBlendMode ToBlendMode(LayerBlend blend)

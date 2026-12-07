@@ -39,13 +39,21 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
 {
     private readonly VelloSurfaceOptions _options;
     private readonly VelloSceneRenderer _sceneRenderer = new();
-    private CpuSurfaceRenderer? _renderer;
+    private CpuSurfaceRenderer? _cpuRenderer;
+    private GpuSurfaceRenderer? _gpuRenderer;
+    private GpuDrawTarget? _gpuTarget;
+    private bool _useGpu;
     private bool _hasFrame;
     private bool _disposed;
+    private nint _windowHandle;
+    private nint _displayHandle;
+    private global::Vello.Windowing.NativeWindowPlatform _platform;
 
     private VelloSurfaceBackend(VelloSurfaceOptions options) => _options = options;
 
-    public string Name => "Vello (CPU raster, GPU surface)";
+    public string Name => _useGpu
+        ? "Vello (GPU scene, wgpu surface)"
+        : "Vello (CPU raster, GPU surface)";
 
     public string Description => $"backend: {Name}, surface={Width}x{Height} px";
 
@@ -99,7 +107,32 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
                 _ => global::Vello.Windowing.NativeWindowPlatform.Unknown,
             };
             var handle = new global::Vello.Windowing.NativeWindowHandle(platform, window.Handle, window.Display);
-            backend._renderer = new CpuSurfaceRenderer(handle, width, height);
+            backend._windowHandle = window.Handle;
+            backend._displayHandle = window.Display;
+            backend._platform = platform;
+
+            // GPU-first: try a real vello_gpu scene presented through the wgpu
+            // surface. Fall back to CPU raster + GPU blit if no device is
+            // available or the GPU renderer cannot be created.
+            if (!backend._options.UseSoftwareRasterizer && GpuSurfaceRenderer.IsGpuAvailable)
+            {
+                try
+                {
+                    backend._gpuRenderer = new GpuSurfaceRenderer(handle, width, height);
+                    backend._gpuTarget = new GpuDrawTarget(
+                        backend._gpuRenderer.Scene, backend._gpuRenderer.GpuResourcesHandle);
+                    backend._useGpu = true;
+                }
+                catch (Exception)
+                {
+                    backend._gpuRenderer?.Dispose();
+                    backend._gpuRenderer = null;
+                    backend._gpuTarget = null;
+                }
+            }
+            if (!backend._useGpu)
+                backend._cpuRenderer = new CpuSurfaceRenderer(handle, width, height);
+
             backend.Width = width;
             backend.Height = height;
             return backend;
@@ -115,7 +148,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
     {
         if (width <= 0 || height <= 0) return;
         if (width == Width && height == Height) return;
-        _renderer?.Resize(width, height);
+        _cpuRenderer?.Resize(width, height);
+        _gpuRenderer?.Resize(width, height);
         Width = width;
         Height = height;
         _hasFrame = false;
@@ -129,7 +163,6 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
 
     public void Render(PaintedFrame frame, double scale = 1)
     {
-        var renderer = _renderer ?? throw new ObjectDisposedException(nameof(VelloSurfaceBackend));
         var list = frame.List ?? throw new ArgumentNullException(nameof(frame));
 
         if (_options.ValidateDisplayList)
@@ -139,18 +172,66 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
                 throw new InvalidOperationException("invalid display list: " + string.Join("; ", errors));
         }
 
-        // The CPU path always rasterizes into its retained pixmap. Resolve damage
-        // so an empty-damage frame can reuse the previously presented pixels.
         var region = GpuDamageRegion.Resolve(frame.Damage, Width, Height, scale, _hasFrame);
         LastRasterizedPixels = region.Area;
+
         if (region.Area > 0)
         {
-            _sceneRenderer.Render(list, renderer.Context, new Size(Width, Height));
-            renderer.Present();
-            _hasFrame = true;
+            if (_useGpu)
+            {
+                // DrawImage is not supported by the GPU target yet; if the list
+                // needs it, degrade to CPU for this and all later frames.
+                if (!ContainsImage(list))
+                {
+                    try
+                    {
+                        _sceneRenderer.Render(list, _gpuTarget!, new Size(Width, Height));
+                        _gpuRenderer!.Present();
+                        _hasFrame = true;
+                    }
+                    catch (Exception)
+                    {
+                        DegradeToCpu();
+                    }
+                }
+                else
+                {
+                    DegradeToCpu();
+                }
+            }
+
+            if (!_useGpu)
+            {
+                var renderer = _cpuRenderer ?? throw new ObjectDisposedException(nameof(VelloSurfaceBackend));
+                _sceneRenderer.Render(list, renderer.Context, new Size(Width, Height));
+                renderer.Present();
+                _hasFrame = true;
+            }
         }
         PresentedFrames++;
         LastTimings = new SurfaceFrameTimings(0, 0, 0);
+    }
+
+    private static bool ContainsImage(DisplayList list)
+    {
+        foreach (var command in list.Commands)
+            if (command is DrawImage) return true;
+        return false;
+    }
+
+    private void DegradeToCpu()
+    {
+        _gpuRenderer?.Dispose();
+        _gpuRenderer = null;
+        _gpuTarget?.Dispose();
+        _gpuTarget = null;
+        _useGpu = false;
+        _hasFrame = false;
+        if (_cpuRenderer is null)
+        {
+            var handle = new global::Vello.Windowing.NativeWindowHandle(_platform, _windowHandle, _displayHandle);
+            _cpuRenderer = new CpuSurfaceRenderer(handle, Width, Height);
+        }
     }
 
     public void Dispose()
@@ -158,7 +239,11 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
         if (_disposed) return;
         _disposed = true;
         _sceneRenderer.Dispose();
-        _renderer?.Dispose();
-        _renderer = null;
+        _gpuRenderer?.Dispose();
+        _gpuRenderer = null;
+        _gpuTarget?.Dispose();
+        _gpuTarget = null;
+        _cpuRenderer?.Dispose();
+        _cpuRenderer = null;
     }
 }
