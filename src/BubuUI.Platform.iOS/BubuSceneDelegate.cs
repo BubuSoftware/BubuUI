@@ -33,7 +33,8 @@ public sealed class BubuSceneDelegate : UIWindowSceneDelegate
             _content = factory() ?? throw new InvalidOperationException("MainViewFactory returned null.");
             _uiScope.Context.AttachTo(_content);
             _view = new BubuView(_content, app.DefaultTheme ?? ElementTheme.Light,
-                app.Services.GetRequiredService<ITextPainter>(), _uiScope.Context) { TranslatesAutoresizingMaskIntoConstraints = false };
+                app.Services.GetRequiredService<ITextPainter>(), _uiScope.Context,
+                app.Services.GetService<ISurfaceFactory>()) { TranslatesAutoresizingMaskIntoConstraints = false };
             _controller = new UIViewController();
             var container = _controller.View!;
             container.BackgroundColor = UIColor.SystemBackground;

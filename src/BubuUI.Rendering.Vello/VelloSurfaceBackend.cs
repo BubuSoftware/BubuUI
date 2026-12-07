@@ -93,6 +93,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
             NativeWindowKind.AppKit => OperatingSystem.IsMacOS(),
             NativeWindowKind.Xlib or NativeWindowKind.Wayland => OperatingSystem.IsLinux(),
             NativeWindowKind.Android => OperatingSystem.IsAndroid(),
+            NativeWindowKind.UIKit or NativeWindowKind.MetalLayer =>
+                OperatingSystem.IsIOS() || OperatingSystem.IsMacOS(),
             _ => false,
         };
         if (!supported)
@@ -110,6 +112,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
                 NativeWindowKind.Wayland => global::Vello.Windowing.NativeWindowPlatform.Wayland,
                 NativeWindowKind.Android => global::Vello.Windowing.NativeWindowPlatform.Android,
                 NativeWindowKind.AppKit => global::Vello.Windowing.NativeWindowPlatform.AppKit,
+                NativeWindowKind.UIKit => global::Vello.Windowing.NativeWindowPlatform.UIKit,
+                NativeWindowKind.MetalLayer => global::Vello.Windowing.NativeWindowPlatform.MetalLayer,
                 _ => global::Vello.Windowing.NativeWindowPlatform.Unknown,
             };
             var handle = new global::Vello.Windowing.NativeWindowHandle(

@@ -7,9 +7,17 @@
     <ApplicationTitle>BubuUI Gallery</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <!-- Output of vello-csharp/native/vello_capi/scripts/build-ios.sh (macOS only). -->
+    <VelloIosNativeDir Condition="'$(VelloIosNativeDir)' == ''">$(MSBuildThisFileDirectory)../../vendor/vello-csharp/native/vello_capi/runtimes/ios</VelloIosNativeDir>
+    <VelloIosStaticLib>$(VelloIosNativeDir)/libvello_capi.a</VelloIosStaticLib>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Gallery/Gallery.csproj" />
     <ProjectReference Include="../../src/BubuUI.Platform.iOS/BubuUI.Platform.iOS.csproj" />
+    <ProjectReference Include="../../src/BubuUI.Rendering.Vello/BubuUI.Rendering.Vello.csproj" />
+    <NativeReference Include="$(VelloIosStaticLib)" Kind="Static" ForceLoad="true" Condition="Exists('$(VelloIosStaticLib)')" />
   </ItemGroup>
+  <Target Name="WarnVelloIosLibraryMissing" BeforeTargets="PrepareForBuild" Condition="!Exists('$(VelloIosStaticLib)')">
+    <Warning Text="libvello_capi.a not found at $(VelloIosStaticLib). GPU presentation is unavailable; run native/vello_capi/scripts/build-ios.sh in vello-csharp on macOS or set VelloIosNativeDir. The app still builds and uses the CoreGraphics fallback." />
+  </Target>
 </Project>

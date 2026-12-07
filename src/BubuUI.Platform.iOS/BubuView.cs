@@ -15,6 +15,10 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
     private readonly ElementPainter _painter;
     private readonly IosTextEditor _editor;
     private readonly UiSynchronizationContext _context;
+    private readonly ISurfaceFactory? _surfaceFactory;
+    private ISurfacePresenter? _presenter;
+    private CAMetalLayer? _metalLayer;
+    private bool _gpuFailed;
     private ElementTheme? _chromeTheme;
     private CADisplayLink? _clock;
     private DisplayList? _frame;
@@ -26,9 +30,11 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
     private bool _horizontal;
     private bool _closed;
 
-    internal BubuView(Element content, IHostTheme theme, ITextPainter textPainter, UiSynchronizationContext context)
+    internal BubuView(Element content, IHostTheme theme, ITextPainter textPainter, UiSynchronizationContext context,
+        ISurfaceFactory? surfaceFactory = null)
     {
         _context = context;
+        _surfaceFactory = surfaceFactory;
         _theme = new ThemeBinding(theme, this);
         _painter = new ElementPainter(_theme.Current, textPainter);
         _editor = new IosTextEditor(context);
@@ -36,6 +42,44 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         _host = new HeadlessRoot(content);
         ContentMode = UIViewContentMode.Redraw;
         Opaque = true;
+        if (surfaceFactory is not null)
+        {
+            // wgpu accepts a CAMetalLayer directly; no UIView.layerClass override
+            // is required, and the layer still composites with UIKit subviews.
+            _metalLayer = new CAMetalLayer { ContentsScale = UIScreen.MainScreen.Scale };
+            Layer.AddSublayer(_metalLayer);
+        }
+    }
+
+    public override void LayoutSubviews()
+    {
+        base.LayoutSubviews();
+        if (_metalLayer is null) return;
+        var scale = UIScreen.MainScreen.Scale;
+        _metalLayer.Frame = Bounds;
+        _metalLayer.ContentsScale = scale;
+        _metalLayer.DrawableSize = new CGSize(Math.Max(1, Bounds.Width * scale), Math.Max(1, Bounds.Height * scale));
+        if (_presenter is not null)
+            _presenter.Resize((int)_metalLayer.DrawableSize.Width, (int)_metalLayer.DrawableSize.Height);
+        else
+            TryCreatePresenter();
+    }
+
+    private void TryCreatePresenter()
+    {
+        if (_surfaceFactory is null || _presenter is not null || _gpuFailed || _closed || _metalLayer is null) return;
+        var scale = UIScreen.MainScreen.Scale;
+        var width = (int)Math.Max(1, Math.Round(Bounds.Width * scale));
+        var height = (int)Math.Max(1, Math.Round(Bounds.Height * scale));
+        try
+        {
+            _presenter = _surfaceFactory.Create(NativeWindowHandle.FromMetalLayer(_metalLayer.Handle), width, height);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Vello Metal surface unavailable on this device, using CoreGraphics fallback: {ex}");
+            _gpuFailed = true;
+        }
     }
 
     ThemeVariant ISystemThemeProvider.Variant =>
@@ -51,6 +95,7 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         if (active)
         {
             _painter.ResetDamage();
+            TryCreatePresenter();
             _clock = CADisplayLink.Create(UpdateFrame);
             _clock.PreferredFrameRateRange = CAFrameRateRange.Create(30, 60, 60);
             _clock.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
@@ -90,6 +135,21 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         // UIKit's CGContext already scales points to device pixels.
         var frame = _painter.BuildFrame(_host.Content, size);
         if (frame.Damage.IsEmpty) return;
+        if (_presenter is not null)
+        {
+            try
+            {
+                _presenter.Render(frame, UIScreen.MainScreen.Scale);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Vello Metal presentation failed, using CoreGraphics fallback: {ex}");
+                _presenter.Dispose();
+                _presenter = null;
+                _gpuFailed = true;
+            }
+        }
         _frame = frame.List;
         SetNeedsDisplay();
     }
@@ -226,6 +286,11 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         SetActive(false);
         _closed = true;
         _frame = null;
+        _presenter?.Dispose();
+        _presenter = null;
+        _metalLayer?.RemoveFromSuperLayer();
+        _metalLayer?.Dispose();
+        _metalLayer = null;
         try { _host.Dispose(); }
         finally
         {

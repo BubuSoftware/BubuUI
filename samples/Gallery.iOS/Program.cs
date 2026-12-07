@@ -1,5 +1,6 @@
 using BubuUI;
 using BubuUI.Platform.iOS;
+using BubuUI.Rendering.Vello;
 using BubuUI.Themes.Fluent;
 using Foundation;
 using UIKit;
@@ -15,5 +16,5 @@ internal static class Program
 public sealed class AppDelegate : BubuAppDelegate
 {
     protected override AppBuilder CreateAppBuilder()
-        => AppBuilder.Configure<GalleryApp>().UseiOS().UseFluentTheme();
+        => AppBuilder.Configure<GalleryApp>().UseiOS().UseFluentTheme().UseVello();
 }

@@ -1,6 +1,6 @@
 namespace BubuUI.Rendering;
 
-public enum NativeWindowKind { Unknown, Win32, Xlib, Wayland, AppKit, Android }
+public enum NativeWindowKind { Unknown, Win32, Xlib, Wayland, AppKit, Android, UIKit, MetalLayer }
 
 /// <summary>Borrowed native window and display handles. The platform owns their lifetime.</summary>
 public readonly record struct NativeWindowHandle
@@ -37,4 +37,10 @@ public readonly record struct NativeWindowHandle
     /// the platform after the rendering surface has been disposed.
     /// </summary>
     public static NativeWindowHandle FromAndroid(nint nativeWindow) => new(NativeWindowKind.Android, nativeWindow, 0, 0);
+
+    /// <summary>A borrowed UIKit UIView* whose backing layer is a CAMetalLayer.</summary>
+    public static NativeWindowHandle FromUIKit(nint uiView) => new(NativeWindowKind.UIKit, uiView, 0, 0);
+
+    /// <summary>A borrowed CAMetalLayer* presented directly by wgpu/Metal.</summary>
+    public static NativeWindowHandle FromMetalLayer(nint layer) => new(NativeWindowKind.MetalLayer, layer, 0, 0);
 }

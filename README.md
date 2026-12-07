@@ -184,7 +184,7 @@ dotnet publish samples/Gallery.Android -c Release
 
 ## iOS 实验宿主
 
-`samples/Gallery.iOS` 支持 iOS / iPadOS 15 及以上。每个 UIKit 窗口场景通过 `IActivityApplicationLifetime.MainViewFactory` 加载共享页面。Core Graphics 在 Retina 视图上绘制控件，Core Text 使用系统字体完成文本测量、绘制和字体回退。视图适配安全区、旋转和屏幕键盘，支持单指点击、拖动、滚动以及系统明暗主题。
+`samples/Gallery.iOS` 支持 iOS / iPadOS 15 及以上。每个 UIKit 窗口场景通过 `IActivityApplicationLifetime.MainViewFactory` 加载共享页面。`BubuView` 创建一个 CAMetalLayer 作为子层，交给 vello-csharp 的 wgpu/Metal 后端直接上屏；没有可用 GPU 或呈现失败时回退到 Core Graphics 绘制。Core Text 仍负责文本测量、字形与字体回退。视图适配安全区、旋转和屏幕键盘，支持单指点击、拖动、滚动以及系统明暗主题。
 
 在 Mac 上安装 .NET 11 SDK、与 iOS 工作负载匹配的 Xcode 和 iOS 模拟器，然后运行：
 
@@ -197,7 +197,9 @@ dotnet run -r iossimulator-arm64 --device YOUR_SIMULATOR_UDID
 
 以上命令适用于 Apple 芯片的 Mac。将 `YOUR_SIMULATOR_UDID` 替换为列表中目标模拟器的标识符。在同一目录下使用 `dotnet publish -c Release -r ios-arm64` 发布真机版本，需配置与应用标识匹配的 Apple 签名证书及描述文件。
 
-自建应用可参照 [Gallery 的启动入口](./samples/Gallery.iOS/Program.cs) 和 [场景配置](./samples/Gallery.iOS/Info.plist)。在 `BubuAppDelegate.CreateAppBuilder()` 中调用 `AppBuilder.Configure<MyApp>().UseiOS()`，在应用初始化回调中设置 `MainViewFactory`。切回前台会继续使用已连接场景的页面，场景断开时会释放页面。
+自建应用可参照 [Gallery 的启动入口](./samples/Gallery.iOS/Program.cs) 和 [场景配置](./samples/Gallery.iOS/Info.plist)。在 `BubuAppDelegate.CreateAppBuilder()` 中调用 `AppBuilder.Configure<MyApp>().UseiOS().UseVello()`，在应用初始化回调中设置 `MainViewFactory`。切回前台会继续使用已连接场景的页面，场景断开时会释放页面。
+
+GPU 上屏需要先在 vello-csharp 仓库的 macOS 机器上运行 `native/vello_capi/scripts/build-ios.sh`，把 `libvello_capi.a` 生成到 `vendor/vello-csharp/native/vello_capi/runtimes/ios/`；也可用 `VelloIosNativeDir` 指定其它位置，缺少时构建仍成功但会警告并走 Core Graphics 回退。Windows 本机只验证到托管代码编译与原生 C ABI 编译，Metal 实机渲染仍需 Xcode/模拟器验收。
 
 已在 iOS 27 的 iPhone 模拟器验证按钮、滚动、下拉框、明暗主题、前后台恢复和系统键盘输入，并在 iPad 模拟器验证中文、Emoji、渐变与阴影绘制。真机 arm64 Release 已通过未签名构建，真机安装和运行仍待验证。
 

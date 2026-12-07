@@ -34,6 +34,7 @@ public static class VelloAppBuilderExtensions
             var window = OperatingSystem.IsWindows() ? NativeWindowHandle.FromWin32(handle)
                 : OperatingSystem.IsAndroid() ? NativeWindowHandle.FromAndroid(handle)
                 : OperatingSystem.IsMacOS() ? NativeWindowHandle.FromAppKit(handle)
+                : OperatingSystem.IsIOS() ? NativeWindowHandle.FromUIKit(handle)
                 : NativeWindowHandle.FromWin32(handle);
             return Create(window, width, height);
         }

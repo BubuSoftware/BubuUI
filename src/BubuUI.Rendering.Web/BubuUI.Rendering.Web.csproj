@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>BubuUI.Rendering.Web</RootNamespace>
+    <Description>Browser WebGPU presenter for BubuUI, backed by the vello_webgpu WASM bridge.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BubuUI.Rendering/BubuUI.Rendering.csproj" />
+  </ItemGroup>
+</Project>
