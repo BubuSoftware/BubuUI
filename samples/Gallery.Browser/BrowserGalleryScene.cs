@@ -72,11 +72,14 @@ internal sealed class BrowserGalleryHost : IDisposable
             .Build();
 
         var window = app.MainWindow ?? throw new InvalidOperationException("GalleryApp did not create a window.");
-        var root = window.Content ?? throw new InvalidOperationException("Gallery window has no content.");
+        if (window.Content is null) throw new InvalidOperationException("Gallery window has no content.");
         var themeSource = window.Theme ?? app.DefaultTheme ?? FluentTheme.Light;
         var themeBinding = new ThemeBinding(themeSource);
         var painter = new ElementPainter(themeBinding.Current, textPainter);
-        var host = new HeadlessRoot(root);
+        // Attach the Window (a root with no content parent), not window.Content —
+        // HeadlessRoot resolves the window's ContentElement itself and propagating
+        // attachment from the window satisfies ValidateHostRoot.
+        var host = new HeadlessRoot(window);
 
         return new BrowserGalleryHost(app, window, host, themeSource, painter, width, height);
     }
