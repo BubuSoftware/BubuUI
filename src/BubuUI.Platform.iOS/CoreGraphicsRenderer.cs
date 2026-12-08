@@ -133,10 +133,12 @@ internal static class CoreGraphicsRenderer
                 case PathVerb.MoveTo: context.MoveTo((NFloat)s.X0, (NFloat)s.Y0); break;
                 case PathVerb.LineTo: context.AddLineToPoint((NFloat)s.X0, (NFloat)s.Y0); break;
                 case PathVerb.QuadraticTo:
-                    context.AddQuadCurveToPoint((NFloat)s.X0, (NFloat)s.Y0, (NFloat)s.X1, (NFloat)s.Y1);
+                    // X0/Y0 is the end point; X1/Y1 is the control point.
+                    context.AddQuadCurveToPoint((NFloat)s.X1, (NFloat)s.Y1, (NFloat)s.X0, (NFloat)s.Y0);
                     break;
                 case PathVerb.CubicTo:
-                    context.AddCurveToPoint((NFloat)s.X0, (NFloat)s.Y0, (NFloat)s.X1, (NFloat)s.Y1, (NFloat)s.X2, (NFloat)s.Y2);
+                    // X1/Y1 and X2/Y2 are controls; X0/Y0 is the end point.
+                    context.AddCurveToPoint((NFloat)s.X1, (NFloat)s.Y1, (NFloat)s.X2, (NFloat)s.Y2, (NFloat)s.X0, (NFloat)s.Y0);
                     break;
                 case PathVerb.Close: context.ClosePath(); break;
             }
