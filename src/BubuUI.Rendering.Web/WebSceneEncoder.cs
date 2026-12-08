@@ -1,7 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Text;
+using BubuUI.Text;
 
 namespace BubuUI.Rendering.Web;
 
@@ -12,8 +10,12 @@ namespace BubuUI.Rendering.Web;
 /// Version 2 covers solid/gradient brushes, paths, glyph runs, images, clips,
 /// layers, dashed strokes and BubuUI drop shadows. An instance keeps stable
 /// resource ids so font/image payloads are only sent to the browser once.
+///
+/// The display-list walk (transform stack, command dispatch, glyph/image
+/// placement) is shared with the native Vello backend via DisplayListWalker;
+/// this class only emits the VWGP wire bytes.
 /// </summary>
-public sealed class WebSceneEncoder
+public sealed class WebSceneEncoder : ISceneSink
 {
     private const uint Magic = 0x5057_4756; // "VWGP"
     private const ushort Version = 2;
@@ -24,283 +26,304 @@ public sealed class WebSceneEncoder
     private readonly HashSet<uint> _uploadedImages = new();
     private uint _nextFontId = 1;
     private uint _nextImageId = 1;
+
+    private MemoryStream _stream = null!;
+    private BinaryWriter _writer = null!;
+    private long _countOffset;
     private int _count;
+
+    private sealed class UnsupportedCommandException : Exception;
 
     public bool TryEncode(DisplayList list, out byte[] bytes)
     {
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
-        writer.Write(Magic);
-        writer.Write(Version);
-        var countOffset = stream.Position;
-        writer.Write(0u);
-
-        _count = 0;
-        var transform = Transform.Identity;
-        var stack = new Stack<Transform>();
-
-        foreach (var command in list.Commands)
+        try
         {
-            switch (command)
-            {
-                case PushTransform push:
-                    stack.Push(transform);
-                    transform = push.Transform * transform;
-                    break;
-                case PopTransform:
-                    transform = stack.Count > 0 ? stack.Pop() : Transform.Identity;
-                    break;
-
-                case PushClip clip:
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)4);
-                        WriteRect(w, clip.Rect);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case PushClipPath clipPath:
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)15);
-                        WritePath(w, clipPath.Path);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case PopClip:
-                    Emit(writer, w => w.Write((byte)5));
-                    break;
-
-                case PushLayer layer:
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)16);
-                        w.Write((float)Math.Clamp(layer.Opacity, 0, 1));
-                        w.Write(BlendCode(layer.Blend));
-                    });
-                    break;
-                case PopLayer:
-                    Emit(writer, w => w.Write((byte)17));
-                    break;
-
-                case FillRect fill:
-                    if (!WritePaint(writer, fill.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)1);
-                        WriteRect(w, fill.Rect);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case FillRoundedRect rounded:
-                    if (!WritePaint(writer, rounded.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)2);
-                        WritePath(w, PathGeometry.RoundedRectangle(rounded.Rect, rounded.Radius));
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case FillEllipse ellipse:
-                    if (!WritePaint(writer, ellipse.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)2);
-                        WritePath(w, PathGeometry.Ellipse(ellipse.Bounds));
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case StrokeRect strokeRect:
-                    if (!WritePaint(writer, strokeRect.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)3);
-                        WritePath(w, PathGeometry.Rectangle(strokeRect.Rect));
-                        w.Write(strokeRect.Width);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case FillPath fillPath:
-                    if (!WritePaint(writer, fillPath.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)14);
-                        w.Write(fillPath.Path.FillRule == FillRule.EvenOdd ? (byte)1 : (byte)0);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)2);
-                        WritePath(w, fillPath.Path);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-                case StrokePath strokePath:
-                    if (!WritePaint(writer, strokePath.Brush)) return Fail(out bytes);
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        var dashes = strokePath.DashPattern;
-                        if (dashes is { Count: > 0 })
-                        {
-                            w.Write((byte)24);
-                            WritePath(w, strokePath.Path);
-                            w.Write(strokePath.Width);
-                            w.Write((uint)dashes.Count);
-                            w.Write(strokePath.DashPhase);
-                            foreach (var dash in dashes) w.Write(dash);
-                        }
-                        else
-                        {
-                            w.Write((byte)3);
-                            WritePath(w, strokePath.Path);
-                            w.Write(strokePath.Width);
-                        }
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-
-                case DrawGlyphs glyphs:
-                    if (!WritePaint(writer, glyphs.Brush)) return Fail(out bytes);
-                    if (glyphs.Glyphs.Glyphs.Count == 0) break;
-                    var glyphTransform = Transform.Translation(glyphs.Origin.X, glyphs.Origin.Y);
-                    if (glyphs.Transform is { } local) glyphTransform *= local;
-                    glyphTransform *= transform;
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, glyphTransform);
-                    });
-                    var opacityLayer = glyphs.Opacity < 0.999999;
-                    if (opacityLayer) Emit(writer, w => WriteLayer(w, glyphs.Opacity, LayerBlend.Normal));
-                    WriteGlyphRun(writer, glyphs);
-                    if (opacityLayer) Emit(writer, w => w.Write((byte)17));
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-
-                case DrawImage image:
-                    var imageId = GetImageId(image.Image);
-                    if (_uploadedImages.Add(imageId)) WriteImageUpload(writer, imageId, image.Image);
-                    var placement = Transform.Scale(
-                                        image.Destination.Width / image.Image.Width,
-                                        image.Destination.Height / image.Image.Height)
-                                    * Transform.Translation(image.Destination.X, image.Destination.Y)
-                                    * transform;
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, placement);
-                    });
-                    var imageLayer = image.Opacity < 0.999999;
-                    if (imageLayer) Emit(writer, w => WriteLayer(w, image.Opacity, LayerBlend.Normal));
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)21);
-                        w.Write(imageId);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)25);
-                        WriteRect(w, new Rect(0, 0, image.Image.Width, image.Image.Height));
-                    });
-                    if (imageLayer) Emit(writer, w => w.Write((byte)17));
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-
-                case DropShadow shadow:
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)6);
-                        WriteTransform(w, transform);
-                    });
-                    Emit(writer, w =>
-                    {
-                        w.Write((byte)23);
-                        WriteRect(w, shadow.Rect);
-                        w.Write(shadow.CornerRadius);
-                        w.Write(shadow.BlurRadius);
-                        w.Write(shadow.Offset.X);
-                        w.Write(shadow.Offset.Y);
-                        WriteColor(w, shadow.Color);
-                    });
-                    Emit(writer, w => w.Write((byte)7));
-                    break;
-
-                default:
-                    return Fail(out bytes);
-            }
+            DisplayListWalker.Walk(list, this);
+            bytes = _stream.ToArray();
+            return true;
         }
-
-        writer.Flush();
-        var buffer = stream.ToArray();
-        Array.Copy(BitConverter.GetBytes((uint)_count), 0, buffer, countOffset, 4);
-        bytes = buffer;
-        return true;
+        catch (UnsupportedCommandException)
+        {
+            bytes = [];
+            return false;
+        }
+        finally
+        {
+            _writer?.Dispose();
+            _stream?.Dispose();
+            _writer = null!;
+            _stream = null!;
+        }
     }
 
-    private static bool Fail(out byte[] bytes)
+    // ---- ISceneSink -----------------------------------------------------
+
+    public void Begin()
     {
-        bytes = [];
-        return false;
+        _stream = new MemoryStream();
+        _writer = new BinaryWriter(_stream, Encoding.UTF8, leaveOpen: true);
+        _writer.Write(Magic);
+        _writer.Write(Version);
+        _countOffset = _stream.Position;
+        _writer.Write(0u);
+        _count = 0;
     }
 
-    private void Emit(BinaryWriter writer, Action<BinaryWriter> write)
+    public void End()
     {
-        write(writer);
+        _writer.Flush();
+        var buffer = _stream.ToArray();
+        Array.Copy(BitConverter.GetBytes((uint)_count), 0, buffer, (int)_countOffset, 4);
+        // _stream.ToArray() already produced the final bytes in TryEncode; the
+        // patched buffer is copied back through _stream so the caller sees it.
+        _stream.SetLength(0);
+        _stream.Write(buffer, 0, buffer.Length);
+    }
+
+    public void PushTransform(Transform transform) { /* accumulated by the walker */ }
+    public void PopTransform() { /* accumulated by the walker */ }
+
+    public void PushClipRect(Rect rect, Transform transform)
+    {
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)4);
+            WriteRect(w, rect);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void PushClipPath(PathGeometry path, Transform transform)
+    {
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)15);
+            WritePath(w, path);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void PopClip() => Emit(w => w.Write((byte)5));
+
+    public void PushLayer(double opacity, LayerBlend blend)
+        => Emit(w => WriteLayer(w, opacity, blend));
+
+    public void PopLayer() => Emit(w => w.Write((byte)17));
+
+    public void FillRect(Rect rect, Brush brush, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)1);
+            WriteRect(w, rect);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void FillRoundedRect(Rect rect, double radius, Brush brush, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)2);
+            WritePath(w, PathGeometry.RoundedRectangle(rect, radius));
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void FillEllipse(Rect bounds, Brush brush, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)2);
+            WritePath(w, PathGeometry.Ellipse(bounds));
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void StrokeRect(Rect rect, Brush brush, double width, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)3);
+            WritePath(w, PathGeometry.Rectangle(rect));
+            w.Write(width);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void FillPath(PathGeometry path, Brush brush, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)14);
+            w.Write(path.FillRule == FillRule.EvenOdd ? (byte)1 : (byte)0);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)2);
+            WritePath(w, path);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void StrokePath(
+        PathGeometry path, Brush brush, double width,
+        IReadOnlyList<double>? dashPattern, double dashPhase, Transform transform)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            if (dashPattern is { Count: > 0 } dashes)
+            {
+                w.Write((byte)24);
+                WritePath(w, path);
+                w.Write(width);
+                w.Write((uint)dashes.Count);
+                w.Write(dashPhase);
+                foreach (var dash in dashes) w.Write(dash);
+            }
+            else
+            {
+                w.Write((byte)3);
+                WritePath(w, path);
+                w.Write(width);
+            }
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void DrawGlyphs(
+        FontFace font, ShapedBuffer glyphs, Brush brush,
+        Transform glyphTransform, double opacity)
+    {
+        WritePaint(brush);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, glyphTransform);
+        });
+        var opacityLayer = opacity < 0.999999;
+        if (opacityLayer) Emit(w => WriteLayer(w, opacity, LayerBlend.Normal));
+        WriteGlyphRun(font, glyphs);
+        if (opacityLayer) Emit(w => w.Write((byte)17));
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void DrawImage(ImageHandle image, Rect destination, Transform placement, double opacity)
+    {
+        var imageId = GetImageId(image);
+        if (_uploadedImages.Add(imageId)) WriteImageUpload(imageId, image);
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, placement);
+        });
+        var imageLayer = opacity < 0.999999;
+        if (imageLayer) Emit(w => WriteLayer(w, opacity, LayerBlend.Normal));
+        Emit(w =>
+        {
+            w.Write((byte)21);
+            w.Write(imageId);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)25);
+            WriteRect(w, new Rect(0, 0, image.Width, image.Height));
+        });
+        if (imageLayer) Emit(w => w.Write((byte)17));
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void DropShadow(
+        Rect rect, double cornerRadius, double blurRadius,
+        Point offset, Color color, Transform transform)
+    {
+        Emit(w =>
+        {
+            w.Write((byte)6);
+            WriteTransform(w, transform);
+        });
+        Emit(w =>
+        {
+            w.Write((byte)23);
+            WriteRect(w, rect);
+            w.Write(cornerRadius);
+            w.Write(blurRadius);
+            w.Write(offset.X);
+            w.Write(offset.Y);
+            WriteColor(w, color);
+        });
+        Emit(w => w.Write((byte)7));
+    }
+
+    public void Unknown(DrawCommand command) => throw new UnsupportedCommandException();
+
+    // ---- VWGP emit helpers ----------------------------------------------
+
+    private void Emit(Action<BinaryWriter> write)
+    {
+        write(_writer);
         _count++;
     }
 
-    private bool WritePaint(BinaryWriter writer, Brush brush)
+    private void WritePaint(Brush brush)
     {
         switch (brush)
         {
             case SolidColorBrush solid:
-                Emit(writer, w =>
+                Emit(w =>
                 {
                     w.Write((byte)22);
                     WriteColor(w, solid.Color);
                 });
-                return true;
+                return;
             case LinearGradient linear:
-                Emit(writer, w =>
+                Emit(w =>
                 {
                     w.Write((byte)9);
                     w.Write(linear.Start.X);
@@ -310,9 +333,9 @@ public sealed class WebSceneEncoder
                     w.Write(ExtendCode(linear.Extend));
                     WriteStops(w, linear.Stops);
                 });
-                return true;
+                return;
             case RadialGradient radial:
-                Emit(writer, w =>
+                Emit(w =>
                 {
                     w.Write((byte)10);
                     w.Write(radial.Center.X);
@@ -321,9 +344,9 @@ public sealed class WebSceneEncoder
                     w.Write(ExtendCode(radial.Extend));
                     WriteStops(w, radial.Stops);
                 });
-                return true;
+                return;
             case SweepGradient sweep:
-                Emit(writer, w =>
+                Emit(w =>
                 {
                     w.Write((byte)11);
                     w.Write(sweep.Center.X);
@@ -333,62 +356,52 @@ public sealed class WebSceneEncoder
                     w.Write(ExtendCode(sweep.Extend));
                     WriteStops(w, sweep.Stops);
                 });
-                return true;
+                return;
             default:
-                return false;
+                throw new UnsupportedCommandException();
         }
     }
 
-    private void WriteGlyphRun(BinaryWriter writer, DrawGlyphs command)
+    private void WriteGlyphRun(FontFace font, ShapedBuffer command)
     {
-        var fontId = GetFontId(command.Font);
+        var fontId = GetFontId(font);
         if (_uploadedFonts.Add(fontId))
         {
-            Emit(writer, w =>
+            Emit(w =>
             {
                 w.Write((byte)18);
                 w.Write(fontId);
-                w.Write((uint)Math.Max(command.Font.FaceIndex, 0));
-                var data = command.Font.Data.Span;
+                w.Write((uint)Math.Max(font.FaceIndex, 0));
+                var data = font.Data.Span;
                 w.Write((uint)data.Length);
                 w.Write(data);
             });
         }
-        Emit(writer, w =>
+        Emit(w =>
         {
             w.Write((byte)19);
             w.Write(fontId);
-            w.Write((float)command.Glyphs.FontSize);
-            w.Write((uint)command.Glyphs.Glyphs.Count);
-            double penX = 0;
-            foreach (var glyph in command.Glyphs.Glyphs)
+            w.Write((float)command.FontSize);
+            var positioned = ScenePrimitives.PositionGlyphs(command);
+            w.Write((uint)positioned.Length);
+            foreach (var glyph in positioned)
             {
-                w.Write((uint)glyph.GlyphId);
-                w.Write((float)(penX + glyph.XOffset));
-                w.Write((float)-glyph.YOffset);
-                penX += glyph.XAdvance;
+                w.Write(glyph.GlyphId);
+                w.Write(glyph.X);
+                w.Write(glyph.Y);
             }
         });
     }
 
-    private void WriteImageUpload(BinaryWriter writer, uint textureId, ImageHandle image)
+    private void WriteImageUpload(uint textureId, ImageHandle image)
     {
-        Emit(writer, w =>
+        Emit(w =>
         {
             w.Write((byte)20);
             w.Write(textureId);
             w.Write((uint)image.Width);
             w.Write((uint)image.Height);
-            var src = image.Pixels.Span;
-            var premul = new byte[image.Width * image.Height * 4];
-            for (var i = 0; i < premul.Length; i += 4)
-            {
-                var a = src[i + 3];
-                premul[i] = (byte)(src[i] * a / 255);
-                premul[i + 1] = (byte)(src[i + 1] * a / 255);
-                premul[i + 2] = (byte)(src[i + 2] * a / 255);
-                premul[i + 3] = a;
-            }
+            var premul = ScenePrimitives.PremultiplyAlpha(image);
             w.Write((uint)premul.Length);
             w.Write(premul);
         });
