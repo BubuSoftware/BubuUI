@@ -99,7 +99,7 @@ public class FocusVisualTests
         var root = new StackPanel { Padding = 30 }; var button = new Button { Width = 100, Height = 40 };
         root.Children.Add(button); using var host = new HeadlessRoot(FluentTest.Skin(root)) { AvailableSize = Surface }; host.UpdateLayout();
         var painter = new ElementPainter(FluentTheme.Dark);
-        using var backend = new Vello.VelloCpuBackend(new Vello.VelloBackendOptions { UseCpu = true, ValidateDisplayList = true });
+        using var backend = new Vello.VelloCpuBackend(new Vello.VelloBackendOptions { ValidateDisplayList = true });
         var compositor = new RetainedFrameCompositor(backend, (int)Surface.Width, (int)Surface.Height);
         void Compare()
         {

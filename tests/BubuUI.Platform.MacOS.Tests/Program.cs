@@ -54,7 +54,7 @@ internal static partial class Program
     private static void PopupShadowScenario(bool software = false)
     {
         var previousMeasurer = TextMeasurer.Current;
-        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseVello(new() { ValidateDisplayList = true, UseSoftwareRasterizer = software }).UseHarfBuzzText().Build();
+        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseVello(new() { ValidateDisplayList = true, ForceCpuRasterizer = software }).UseHarfBuzzText().Build();
         using var services = (IDisposable)app.Services;
         try
         {
@@ -127,7 +127,7 @@ internal static partial class Program
             popup.Show();
             CocoaPopupAssertions.Transparent(popup.SurfaceHandle);
             using var presenter = VelloSurfaceBackend.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight,
-                new() { ValidateDisplayList = true, UseSoftwareRasterizer = software });
+                new() { ValidateDisplayList = true, ForceCpuRasterizer = software });
             CocoaPopupAssertions.Transparent(popup.SurfaceHandle);
             foreach (var size in new[] { new Size(220, 140), new Size(260, 160) })
             {
@@ -403,7 +403,7 @@ internal static partial class Program
         using var window = new MacOSWindow("Software raster with Metal presentation", 400, 300);
         window.Show();
         using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle, window.ClientWidth, window.ClientHeight,
-            new() { UseSoftwareRasterizer = true, ValidateDisplayList = true });
+            new() { ForceCpuRasterizer = true, ValidateDisplayList = true });
         void Draw(Color color)
         {
             var width = presenter.Width; var height = presenter.Height;
@@ -511,7 +511,7 @@ internal static partial class Program
             Assert.Equal("macOS 剪贴板 😀", window.Clipboard.GetText());
             using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle,
                 Math.Max(1, window.ClientWidth), Math.Max(1, window.ClientHeight));
-            Assert.Equal(WgpuBackend.Metal, presenter.BackendType);
+            Assert.Equal(global::Vello.WgpuTextureFormat.Rgba8Unorm, presenter.Format);
             using var editor = new TextBox();
             using var host = new WindowHost(window, presenter, editor, new() { AlwaysRender = true });
             host.FrameTicked += (_, e) =>

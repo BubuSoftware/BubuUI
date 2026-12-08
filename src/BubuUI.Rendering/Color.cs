@@ -2,7 +2,7 @@ namespace BubuUI.Rendering;
 
 /// <summary>
 /// 渲染用 RGBA 颜色（非预乘，sRGB 字节分量）。
-/// 与 <c>VelloSharp.RgbaColor</c> 等后端类型解耦，后端负责转换。
+/// 与具体后端颜色类型解耦，后端负责转换。
 /// </summary>
 public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
 {

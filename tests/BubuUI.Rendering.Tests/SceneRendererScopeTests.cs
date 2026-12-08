@@ -4,7 +4,7 @@ using LayerBlend = BubuUI.Rendering.LayerBlend;
 namespace BubuUI.Rendering.Tests;
 
 /// <summary>
-/// vello-csharp 没有 VelloSharp 的 retained Scene.Append，这里把原来的
+/// vello-csharp 没有 retained Scene.Append，这里把原来的
 /// "缓存片段与整帧等价" 测试改写为翻译层的作用域语义测试：裁剪、图层、
 /// 变换的嵌套必须稳定且与 display list 内容一致。
 /// </summary>

@@ -18,7 +18,7 @@ internal static partial class Program
         var previousMeasurer = TextMeasurer.Current;
         var clipboard = Clipboard.Current;
         var app = (ModalPopupApp)AppBuilder.Configure<ModalPopupApp>().UseMacOS()
-            .UseVello(new VelloSurfaceOptions { UseSoftwareRasterizer = true, ValidateDisplayList = true })
+            .UseVello(new VelloSurfaceOptions { ForceCpuRasterizer = true, ValidateDisplayList = true })
             .UseHarfBuzzText().UseFluentTheme(ThemeVariant.Light).Build();
         using var services = (IDisposable)app.Services;
         app.Mode = mode;

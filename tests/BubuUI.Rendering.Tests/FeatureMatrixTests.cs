@@ -142,8 +142,11 @@ public class FeatureMatrixTests
         RenderTarget gpu;
         try
         {
-            cpu = RenderWith(Build(), useCpu: true);
-            gpu = RenderWith(Build(), useCpu: false);
+            using var gpuBackend = new VelloGpuBackend();
+            var list = Build();
+            cpu = RenderWith(list);
+            gpu = new RenderTarget((int)list.Size.Width, (int)list.Size.Height);
+            gpuBackend.Render(list, gpu);
         }
         catch (Exception)
         {
@@ -158,9 +161,9 @@ public class FeatureMatrixTests
         Assert.True(differing < cpu.Pixels.Length * 0.005, $"{differing} bytes differ between CPU and GPU");
     }
 
-    private static RenderTarget RenderWith(DisplayList list, bool useCpu)
+    private static RenderTarget RenderWith(DisplayList list)
     {
-        using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = useCpu });
+        using var backend = new VelloCpuBackend();
         var target = new RenderTarget((int)list.Size.Width, (int)list.Size.Height);
         backend.Render(list, target);
         return target;

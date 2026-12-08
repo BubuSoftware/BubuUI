@@ -12,7 +12,6 @@ public static class Render
     {
         using var backend = new VelloCpuBackend(new VelloBackendOptions
         {
-            UseCpu = true,
             ValidateDisplayList = true,
         });
         var target = new RenderTarget(width, height);
@@ -41,7 +40,7 @@ public static class Render
     {
         try
         {
-            var gpu = new VelloCpuBackend(new VelloBackendOptions { UseCpu = false, ValidateDisplayList = true });
+            var gpu = new VelloGpuBackend();
             var probe = new RenderTarget(32, 32);
             gpu.Render(new DisplayList(new Size(32, 32)), probe);
             backend = gpu;

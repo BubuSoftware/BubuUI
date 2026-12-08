@@ -202,7 +202,7 @@ public class RetainedPaintTests
 
     /// <summary>
     /// GPU 后端分支的 retained 合成验证：脏区外保持上一帧像素、脏区内与 GPU 整帧渲染一致。
-    /// （VelloSharp 无 scissor API，光栅化仍整帧；retained 语义由合成层与段复用共同保证。）
+    /// （光栅化仍整帧；retained 语义由合成层与段复用共同保证。）
     /// </summary>
     [Fact]
     public void RetainedCompositor_GpuBackend_MatchesCpu()

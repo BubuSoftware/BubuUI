@@ -78,6 +78,13 @@ public sealed class VelloSceneRenderer : IDisposable
         Render(list, target, targetSize);
     }
 
+    /// <summary>Headless GPU entry point: translate into a vello_gpu scene.</summary>
+    public void Render(DisplayList list, GpuScene scene, Size targetSize)
+    {
+        using var target = new GpuDrawTarget(scene, 0);
+        Render(list, target, targetSize);
+    }
+
     /// <summary>Translate the display list into either a CPU or GPU drawing target.</summary>
     internal void Render(DisplayList list, IDrawTarget ctx, Size targetSize)
     {
@@ -191,9 +198,8 @@ public sealed class VelloSceneRenderer : IDisposable
                             shadow.Rect.X + shadow.Offset.X + shadow.Rect.Width,
                             shadow.Rect.Y + shadow.Offset.Y + shadow.Rect.Height),
                         (float)shadow.CornerRadius,
-                        // vello_cpu truncates its Gaussian at 2.5 sigma while the
-                        // previous VelloSharp backend used a wider kernel. Scale sigma
-                        // so CSS blur-radius keeps the same visible falloff.
+                        // vello_cpu truncates its Gaussian at 2.5 sigma; scale sigma
+                        // so CSS blur-radius keeps the intended visible falloff.
                         (float)(Math.Max(shadow.BlurRadius, 0) * 0.6875));
                     ctx.ResetTransform();
                     break;

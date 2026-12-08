@@ -26,7 +26,7 @@ public static class GallerySnapshot
         var widthPx = Math.Max(1, (int)Math.Round(logicalSize.Width * scale));
         var heightPx = Math.Max(1, (int)Math.Round(logicalSize.Height * scale));
 
-        using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = true, ValidateDisplayList = true });
+        using var backend = new VelloCpuBackend(new VelloBackendOptions { ValidateDisplayList = true });
         var target = new RenderTarget(widthPx, heightPx);
         backend.Render(list, target);
         PngEncoder.Write(path, target);

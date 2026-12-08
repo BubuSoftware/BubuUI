@@ -37,7 +37,7 @@ public class ScrollBarRenderingTests
         var root = new Border { Content = viewer, Padding = 10 };
         var surface = new Size(240, 160); using var host = new HeadlessRoot(FluentTest.Skin(root)) { AvailableSize = surface }; host.UpdateLayout();
         var painter = new ElementPainter(FluentTheme.Dark);
-        using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = true, ValidateDisplayList = true });
+        using var backend = new VelloCpuBackend(new VelloBackendOptions { ValidateDisplayList = true });
         var compositor = new RetainedFrameCompositor(backend, 240, 160);
         var first = painter.BuildFrame(root, surface); compositor.Composite(first.List, first.Damage);
         var origin = viewer.PointFromRoot(Point.Zero);

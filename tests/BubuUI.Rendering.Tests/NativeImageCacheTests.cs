@@ -50,7 +50,7 @@ public class NativeImageCacheTests
     [InlineData(true)]
     public void ImagesAlreadyDrawn_SurviveCacheEviction(bool sparse)
     {
-        using IRenderBackend backend = sparse ? new VelloSparseBackend() : new VelloCpuBackend(new VelloBackendOptions { UseCpu = true });
+        using IRenderBackend backend = sparse ? new VelloSparseBackend() : new VelloCpuBackend();
         var list = new DisplayList(new Size(260, 2));
         for (var i = 0; i < 130; i++)
             list.Add(new DrawImage(ImageHandle.Solid(1, 1, new Color((byte)i, 80, 160)), new Rect(i * 2, 0, 2, 2)));

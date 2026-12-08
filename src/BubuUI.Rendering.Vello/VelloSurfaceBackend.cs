@@ -12,21 +12,12 @@ public readonly record struct SurfaceFrameTimings(
 public sealed class VelloSurfaceOptions
 {
     /// <summary>
-    /// Kept for API compatibility. The vello-csharp backend always rasterizes
-    /// on CPU and presents through a wgpu surface.
+    /// Force CPU rasterization and present through the wgpu surface instead of
+    /// using a vello_gpu scene. The default is GPU-first with CPU fallback.
     /// </summary>
-    public bool UseSoftwareRasterizer { get; init; }
-
-    public AntialiasingMode Antialiasing { get; init; } = AntialiasingMode.Area;
-
-    /// <summary>Preferred wgpu backend (informational; wgpu auto-selects).</summary>
-    public WgpuBackend? PreferredBackend { get; init; } = OperatingSystem.IsWindows()
-        ? WgpuBackend.Dx12
-        : OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? WgpuBackend.Metal : WgpuBackend.Vulkan;
+    public bool ForceCpuRasterizer { get; init; }
 
     public bool PreferVsync { get; init; } = true;
-
-    public bool PreferNonSrgbFormat { get; init; } = true;
 
     public bool ValidateDisplayList { get; init; }
 }
@@ -63,15 +54,11 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
     public int Width { get; private set; }
     public int Height { get; private set; }
 
-    public WgpuBackend? BackendType => _options.PreferredBackend;
-
     public WgpuTextureFormat Format => WgpuTextureFormat.Rgba8Unorm;
-
-    public PresentMode PresentMode => _options.PreferVsync ? PresentMode.Fifo : PresentMode.Immediate;
 
     public bool IsVsync => _options.PreferVsync;
 
-    public string Diagnostics => $"present={PresentMode}, surface={Width}x{Height}";
+    public string Diagnostics => $"present={(IsVsync ? "Fifo" : "Immediate")}, surface={Width}x{Height}";
 
     public long PresentedFrames { get; private set; }
 
@@ -126,7 +113,7 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
             // GPU-first: try a real vello_gpu scene presented through the wgpu
             // surface. Fall back to CPU raster + GPU blit if no device is
             // available or the GPU renderer cannot be created.
-            if (!backend._options.UseSoftwareRasterizer && GpuSurfaceRenderer.IsGpuAvailable)
+            if (!backend._options.ForceCpuRasterizer && GpuSurfaceRenderer.IsGpuAvailable)
             {
                 try
                 {

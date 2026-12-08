@@ -5,11 +5,6 @@ namespace BubuUI.Rendering.Vello;
 
 public sealed class VelloBackendOptions
 {
-    /// <summary>Use the CPU rasterizer (kept for API compatibility; always CPU here).</summary>
-    public bool UseCpu { get; init; } = true;
-
-    public AntialiasingMode Antialiasing { get; init; } = AntialiasingMode.Area;
-
     /// <summary>Validate display list stack pairing before rendering (debug/tests).</summary>
     public bool ValidateDisplayList { get; init; }
 }
@@ -53,7 +48,7 @@ public sealed class VelloCpuBackend : IRenderBackend
         EnsureSize(target.Width, target.Height);
 
         // Record the display list, then rasterize into the pixmap with a
-        // transparent clear (matches VelloSharp RenderParams(0,0,0,0)).
+        // transparent clear so compositing matches the other backends.
         _renderer.Render(list, _context!, target.Size);
         _context!.RenderWith(_pixmap!, new RasterizerSettings
         {

@@ -18,7 +18,7 @@ public sealed class SharedSurfaceDeviceTests
     private static void VerifyLifetime(bool software)
     {
         var app = AppBuilder.Configure<ProbeApp>()
-            .UseVello(new VelloSurfaceOptions { UseSoftwareRasterizer = software }).Build();
+            .UseVello(new VelloSurfaceOptions { ForceCpuRasterizer = software }).Build();
         using var services = (IDisposable)app.Services;
         var factory = app.Services.GetRequiredService<ISurfaceFactory>();
         using var owner = new Win32Window("Shared device test", 240, 180, quitOnDestroy: false);

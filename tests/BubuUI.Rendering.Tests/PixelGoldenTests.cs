@@ -12,7 +12,7 @@ namespace BubuUI.Rendering.Tests;
 ///
 /// 设计要点：
 ///  - 场景全部为纯图元（矩形 / 圆角 / 椭圆 / 描边 / 渐变 / 变换 / 裁剪），无文本、无字体、无图像，
-///    避免系统字体差异；CPU 后端 AntialiasingMode.Area 固定，输出跨运行可复现。
+///    避免系统字体差异；CPU 后端使用固定 area 抗锯齿，输出跨运行可复现。
 ///  - 基线是仓库内**文本**文件 TestData/PixelGolden.baseline.txt，不提交二进制 PNG，
 ///    规避跨平台编码差异；每行「场景名=ContentHash:X16;x,y=#RRGGBBAA;...」。
 ///  - 双层门禁：hash 为整幅精确防漂移；语义探针（<see cref="PixelProbe"/> DSL，区域/颜色/计数断言）
@@ -398,7 +398,6 @@ public class PixelGoldenTests
         const int w = 64, h = 64;
         using var backend = new VelloCpuBackend(new VelloBackendOptions
         {
-            UseCpu = true,
             ValidateDisplayList = true,
         });
         var compositor = new RetainedFrameCompositor(backend, w, h);
