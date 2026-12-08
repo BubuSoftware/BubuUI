@@ -33,6 +33,10 @@
             _self = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("galleryViewport.onResize", _self);
             await JS.InvokeVoidAsync("galleryInput.attach", _self);
+            // Drive animatable state (toggle thumb, hover colours, progress bars) with
+            // requestAnimationFrame — the mobile/desktop hosts advance animations every
+            // frame; without this the browser only paints on input events.
+            await JS.InvokeVoidAsync("galleryClock.start", _self);
         }
         catch (Exception ex)
         {
@@ -130,6 +134,21 @@
         }
     }
 
+    [JSInvokable]
+    public async Task OnAnimationFrame(double elapsedSeconds)
+    {
+        if (_host is null || _surface is null || elapsedSeconds <= 0) return;
+        try
+        {
+            _host.AdvanceAnimations(TimeSpan.FromSeconds(elapsedSeconds));
+            _surface.Render(_host.BuildFrame());
+        }
+        catch (Exception ex)
+        {
+            await LogErrorAsync(ex);
+        }
+    }
+
     private async Task RenderViewportAsync(int width, int height)
     {
         if (_host is null)
@@ -208,7 +227,10 @@
     {
         _resizeCts?.Cancel();
         _resizeCts?.Dispose();
+        try { _ = JS.InvokeVoidAsync("galleryClock.stop"); }
+        catch { /* disposal must not throw */ }
         _self?.Dispose();
         _surface?.Dispose();
+        _host?.Dispose();
     }
 }

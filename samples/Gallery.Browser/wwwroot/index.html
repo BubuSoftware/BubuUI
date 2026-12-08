@@ -25,6 +25,27 @@
                     component.invokeMethodAsync('OnViewportResize', ...window.galleryViewport.size()));
             },
         };
+        // requestAnimationFrame clock for UI animations (toggle thumb, hover, progress).
+        // The host returns true while transitions are still running so we stop ticking
+        // when the UI is idle and avoid burning a frame every vsync forever.
+        window.galleryClock = {
+            start: (component) => {
+                if (window.galleryClock._running) return;
+                window.galleryClock._running = true;
+                let last = 0;
+                const tick = (now) => {
+                    if (!window.galleryClock._running) return;
+                    const elapsed = last === 0 ? 0 : (now - last) / 1000;
+                    last = now;
+                    try {
+                        component.invokeMethodAsync('OnAnimationFrame', elapsed).catch(() => { });
+                    } catch (_) { }
+                    requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            },
+            stop: () => { window.galleryClock._running = false; },
+        };
         window.galleryInput = {
             attach: (component) => {
                 const canvas = document.getElementById('velloCanvas');

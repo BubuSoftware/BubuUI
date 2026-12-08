@@ -14,10 +14,15 @@ namespace BubuUI.Samples.GalleryBrowser;
 /// kept alive across frames and input events, so clicks, focus, text and scrolling
 /// mutate the actual .bui controls instead of a freshly rebuilt tree.
 /// </summary>
-internal sealed class BrowserGalleryHost
+internal sealed class BrowserGalleryHost : IDisposable
 {
     private readonly Application _app;
     private readonly Window _window;
+    // HeadlessRoot attaches the element tree to a host, which fires OnAttached on
+    // every element. Without it, animatable glyph state such as ToggleSwitch.Progress
+    // stays at its default (0), so an "on" switch renders its thumb on the left.
+    // Mobile hosts use the same HeadlessRoot for exactly this reason.
+    private readonly HeadlessRoot _host;
     private readonly Element _root;
     private readonly ThemeBinding _themeBinding;
     private readonly ElementPainter _painter;
@@ -25,21 +30,21 @@ internal sealed class BrowserGalleryHost
     private int _width;
     private int _height;
 
-    public InputRouter Input { get; }
+    public InputRouter Input => _host.Input;
 
     private BrowserGalleryHost(
-        Application app, Window window, Element root, IHostTheme themeSource,
+        Application app, Window window, HeadlessRoot host, IHostTheme themeSource,
         ElementPainter painter, int width, int height)
     {
         _app = app;
         _window = window;
-        _root = root;
+        _host = host;
+        _root = host.Content;
         _themeBinding = new ThemeBinding(themeSource);
         _themeSource = themeSource;
         _painter = painter;
         _width = width;
         _height = height;
-        Input = new InputRouter(root);
     }
 
     public static BrowserGalleryHost Create(byte[] fontBytes, int width, int height)
@@ -71,8 +76,9 @@ internal sealed class BrowserGalleryHost
         var themeSource = window.Theme ?? app.DefaultTheme ?? FluentTheme.Light;
         var themeBinding = new ThemeBinding(themeSource);
         var painter = new ElementPainter(themeBinding.Current, textPainter);
+        var host = new HeadlessRoot(root);
 
-        return new BrowserGalleryHost(app, window, root, themeSource, painter, width, height);
+        return new BrowserGalleryHost(app, window, host, themeSource, painter, width, height);
     }
 
     public void SetSize(int width, int height)
@@ -111,6 +117,11 @@ internal sealed class BrowserGalleryHost
         _painter.Prepare(_root);
         return _painter.Build(_root, size, 1.0);
     }
+
+    /// <summary>Progress running transitions by one frame (toggle thumb, hover colours, etc.).</summary>
+    public void AdvanceAnimations(TimeSpan elapsed) => _host.AdvanceAnimations(elapsed);
+
+    public void Dispose() => _host.Dispose();
 }
 
 /// <summary>
