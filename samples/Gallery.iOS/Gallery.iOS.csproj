@@ -11,9 +11,11 @@
     <VelloIosNativeDir Condition="'$(VelloIosNativeDir)' == ''">$(MSBuildThisFileDirectory)../../vendor/vello-csharp/native/vello_capi/runtimes</VelloIosNativeDir>
     <VelloIosRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</VelloIosRid>
     <VelloIosRid Condition="'$(VelloIosRid)' == ''">ios-arm64</VelloIosRid>
-    <VelloIosFallback Condition="!Exists('$(VelloIosNativeDir)/$(VelloIosRid)/libvello_capi.a') and Exists('$(VelloIosNativeDir)/ios/libvello_capi.a')">$(VelloIosNativeDir)/ios/libvello_capi.a</VelloIosFallback>
+    <VelloIosFallback Condition="'$(VelloIosRid)' != 'ios-arm64' and !Exists('$(VelloIosNativeDir)/$(VelloIosRid)/libvello_capi.a') and Exists('$(VelloIosNativeDir)/iossimulator/libvello_capi.a')">$(VelloIosNativeDir)/iossimulator/libvello_capi.a</VelloIosFallback>
     <VelloIosStaticLib Condition="'$(VelloIosFallback)' != ''">$(VelloIosFallback)</VelloIosStaticLib>
     <VelloIosStaticLib Condition="'$(VelloIosStaticLib)' == ''">$(VelloIosNativeDir)/$(VelloIosRid)/libvello_capi.a</VelloIosStaticLib>
+    <VelloIosExportsFile Condition="'$(VelloIosFallback)' != ''">$(VelloIosNativeDir)/iossimulator/vello-exports.txt</VelloIosExportsFile>
+    <VelloIosExportsFile Condition="'$(VelloIosExportsFile)' == ''">$(VelloIosNativeDir)/$(VelloIosRid)/vello-exports.txt</VelloIosExportsFile>
     <!-- iOS uses CoreTextPainter; HarfBuzz's native assets package only ships a device slice. -->
     <ShouldIncludeNativeHarfBuzzSharp Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^iossimulator'))">False</ShouldIncludeNativeHarfBuzzSharp>
   </PropertyGroup>
@@ -48,6 +50,17 @@
                          Condition="'%(_LinkerFrameworks.Identity)' == 'libHarfBuzzSharp'" />
       <_NativeExecutableFrameworks Remove="@(_NativeExecutableFrameworks)"
                                    Condition="'%(_NativeExecutableFrameworks.Identity)' == 'libHarfBuzzSharp'" />
+    </ItemGroup>
+  </Target>
+  <!-- Static libraries are not scanned by the managed linker, so their P/Invoke
+       entry points must be added explicitly to the native export list. -->
+  <Target Name="IncludeVelloNativeSymbols" BeforeTargets="_ComputeLinkNativeExecutableInputs"
+          Condition="Exists('$(VelloIosExportsFile)')">
+    <ReadLinesFromFile File="$(VelloIosExportsFile)">
+      <Output TaskParameter="Lines" ItemName="_VelloNativeSymbols" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_ProcessedReferenceNativeSymbol Include="@(_VelloNativeSymbols)" />
     </ItemGroup>
   </Target>
   <Target Name="WarnVelloIosLibraryMissing" BeforeTargets="PrepareForBuild" Condition="!Exists('$(VelloIosStaticLib)')">
