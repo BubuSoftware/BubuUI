@@ -198,8 +198,10 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
                     try
                     {
                         _sceneRenderer.Render(list, _gpuTarget!, new Size(Width, Height));
-                        _gpuRenderer!.Present();
-                        _hasFrame = true;
+                        // An occluded window has no drawable yet: skip this frame
+                        // and retry on the next tick instead of degrading to CPU.
+                        if (_gpuRenderer!.TryPresent())
+                            _hasFrame = true;
                     }
                     catch (Exception)
                     {
@@ -216,8 +218,8 @@ public sealed class VelloSurfaceBackend : ISurfacePresenter
             {
                 var renderer = _cpuRenderer ?? throw new ObjectDisposedException(nameof(VelloSurfaceBackend));
                 _sceneRenderer.Render(list, renderer.Context, new Size(Width, Height));
-                renderer.Present();
-                _hasFrame = true;
+                if (renderer.TryPresent())
+                    _hasFrame = true;
             }
         }
         PresentedFrames++;
