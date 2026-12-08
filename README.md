@@ -201,7 +201,7 @@ dotnet run -r iossimulator-arm64 --device YOUR_SIMULATOR_UDID
 
 GPU 上屏需要先在 vello-csharp 仓库的 macOS 机器上运行 `native/vello_capi/scripts/build-ios.sh`，按 RID 把 `libvello_capi.a` 生成到 `vendor/vello-csharp/native/vello_capi/runtimes/{ios-arm64,iossimulator-arm64,iossimulator-x64}/`（另有 lipo 合并的 `runtimes/iossimulator/` 供通用工具使用）。脚本同时生成 `vello-exports.txt`，Gallery.iOS 会把它加入原生导出符号并按当前 `RuntimeIdentifier` 选取对应静态库；也可用 `VelloIosNativeDir` 指定其它位置，缺少时构建仍成功但会警告并走 Core Graphics 回退。Windows 本机只验证到托管代码编译与原生 C ABI 编译，Metal 实机渲染仍需 Xcode/模拟器验收。
 
-已在 iOS 27 的 iPhone 模拟器验证按钮、滚动、下拉框、明暗主题、前后台恢复和系统键盘输入，并在 iPad 模拟器验证中文、Emoji、渐变与阴影绘制。最新一轮模拟器试运行中 Gallery 界面正常渲染；原生库已成功静态链接并加载，但模拟器没有可用 Metal 设备，因此按设计回退到 Core Graphics。真机安装和运行仍待验证。
+已在 iOS 27 的 iPhone 模拟器验证按钮、滚动、下拉框、明暗主题、前后台恢复和系统键盘输入，并在 iPad 模拟器验证中文、Emoji、渐变与阴影绘制。最新一轮模拟器试运行中 Gallery 通过 Vello GPU 后端渲染成功（日志为 `backend: Vello (GPU scene, wgpu surface)`，surface 尺寸为设备像素）。模拟器 Metal 通过软件模拟提供 Apple2 GPU family，其 `max_inter_stage_shader_variables` 为 15（wgpu 默认值 16），绑定层按 adapter 实际 limits 请求 device 后即可正常使用。真机安装和运行仍待验证。
 
 ## FreeOTP 桌面应用
 

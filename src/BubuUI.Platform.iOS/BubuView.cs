@@ -74,6 +74,7 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         try
         {
             _presenter = _surfaceFactory.Create(NativeWindowHandle.FromMetalLayer(_metalLayer.Handle), width, height);
+            Console.WriteLine($"ios surface: {_presenter.Description}");
         }
         catch (Exception ex)
         {
@@ -132,8 +133,13 @@ internal sealed class BubuView : UIView, ISystemThemeProvider
         if (shrank && _editor.IsFirstResponder && _host.Focus.Focused is TextBox editor)
             RevealEditor(editor);
 
-        // UIKit's CGContext already scales points to device pixels.
-        var frame = _painter.BuildFrame(_host.Content, size);
+        // CoreGraphics gets point coordinates because UIKit's CGContext applies
+        // the scale itself. The Vello presenter renders into a device-pixel
+        // CAMetalLayer, so its display list needs the DPI transform explicitly.
+        var scale = UIScreen.MainScreen.Scale;
+        var frame = _presenter is null
+            ? _painter.BuildFrame(_host.Content, size)
+            : _painter.BuildFrame(_host.Content, size, scale);
         if (frame.Damage.IsEmpty) return;
         if (_presenter is not null)
         {
