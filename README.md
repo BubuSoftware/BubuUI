@@ -199,7 +199,7 @@ dotnet run -r iossimulator-arm64 --device YOUR_SIMULATOR_UDID
 
 自建应用可参照 [Gallery 的启动入口](./samples/Gallery.iOS/Program.cs) 和 [场景配置](./samples/Gallery.iOS/Info.plist)。在 `BubuAppDelegate.CreateAppBuilder()` 中调用 `AppBuilder.Configure<MyApp>().UseiOS().UseVello()`，在应用初始化回调中设置 `MainViewFactory`。切回前台会继续使用已连接场景的页面，场景断开时会释放页面。
 
-GPU 上屏需要先在 vello-csharp 仓库的 macOS 机器上运行 `native/vello_capi/scripts/build-ios.sh`，把 `libvello_capi.a` 生成到 `vendor/vello-csharp/native/vello_capi/runtimes/ios/`；也可用 `VelloIosNativeDir` 指定其它位置，缺少时构建仍成功但会警告并走 Core Graphics 回退。Windows 本机只验证到托管代码编译与原生 C ABI 编译，Metal 实机渲染仍需 Xcode/模拟器验收。
+GPU 上屏需要先在 vello-csharp 仓库的 macOS 机器上运行 `native/vello_capi/scripts/build-ios.sh`，按 RID 把 `libvello_capi.a` 生成到 `vendor/vello-csharp/native/vello_capi/runtimes/{ios-arm64,iossimulator-arm64,iossimulator-x64}/`（另有 lipo 合并的 `runtimes/iossimulator/` 供通用工具使用）。Gallery.iOS 会按当前 `RuntimeIdentifier` 选取对应静态库；也可用 `VelloIosNativeDir` 指定其它位置，缺少时构建仍成功但会警告并走 Core Graphics 回退。Windows 本机只验证到托管代码编译与原生 C ABI 编译，Metal 实机渲染仍需 Xcode/模拟器验收。
 
 已在 iOS 27 的 iPhone 模拟器验证按钮、滚动、下拉框、明暗主题、前后台恢复和系统键盘输入，并在 iPad 模拟器验证中文、Emoji、渐变与阴影绘制。真机 arm64 Release 已通过未签名构建，真机安装和运行仍待验证。
 

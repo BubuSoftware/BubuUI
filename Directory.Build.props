@@ -9,6 +9,10 @@
     <IsPackable>false</IsPackable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- Mobile builds must not leak host desktop native libraries into app bundles. -->
+  <PropertyGroup Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^(android|ios|maccatalyst)')) or '$(TargetPlatformIdentifier)' == 'Android' or '$(TargetPlatformIdentifier)' == 'iOS' or '$(TargetPlatformIdentifier)' == 'MacCatalyst'">
+    <VelloIsMobileTarget>true</VelloIsMobileTarget>
+  </PropertyGroup>
   <!-- VSIX keeps its own marketplace version. MinVer 7 also supports its .NET 8 build host. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'BubuUI.VisualStudio'">
     <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="all" />

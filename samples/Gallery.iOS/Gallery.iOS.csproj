@@ -7,9 +7,15 @@
     <ApplicationTitle>BubuUI Gallery</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
-    <!-- Output of vello-csharp/native/vello_capi/scripts/build-ios.sh (macOS only). -->
-    <VelloIosNativeDir Condition="'$(VelloIosNativeDir)' == ''">$(MSBuildThisFileDirectory)../../vendor/vello-csharp/native/vello_capi/runtimes/ios</VelloIosNativeDir>
-    <VelloIosStaticLib>$(VelloIosNativeDir)/libvello_capi.a</VelloIosStaticLib>
+    <!-- Per-RID output of vello-csharp/native/vello_capi/scripts/build-ios.sh (macOS only). -->
+    <VelloIosNativeDir Condition="'$(VelloIosNativeDir)' == ''">$(MSBuildThisFileDirectory)../../vendor/vello-csharp/native/vello_capi/runtimes</VelloIosNativeDir>
+    <VelloIosRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</VelloIosRid>
+    <VelloIosRid Condition="'$(VelloIosRid)' == ''">ios-arm64</VelloIosRid>
+    <VelloIosFallback Condition="!Exists('$(VelloIosNativeDir)/$(VelloIosRid)/libvello_capi.a') and Exists('$(VelloIosNativeDir)/ios/libvello_capi.a')">$(VelloIosNativeDir)/ios/libvello_capi.a</VelloIosFallback>
+    <VelloIosStaticLib Condition="'$(VelloIosFallback)' != ''">$(VelloIosFallback)</VelloIosStaticLib>
+    <VelloIosStaticLib Condition="'$(VelloIosStaticLib)' == ''">$(VelloIosNativeDir)/$(VelloIosRid)/libvello_capi.a</VelloIosStaticLib>
+    <!-- iOS uses CoreTextPainter; HarfBuzz's native assets package only ships a device slice. -->
+    <ShouldIncludeNativeHarfBuzzSharp Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^iossimulator'))">False</ShouldIncludeNativeHarfBuzzSharp>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Gallery/Gallery.csproj" />
@@ -17,6 +23,33 @@
     <ProjectReference Include="../../src/BubuUI.Rendering.Vello/BubuUI.Rendering.Vello.csproj" />
     <NativeReference Include="$(VelloIosStaticLib)" Kind="Static" ForceLoad="true" Condition="Exists('$(VelloIosStaticLib)')" />
   </ItemGroup>
+  <!-- HarfBuzzSharp's iOS nativeassets package only contains a device framework.
+       iOS text shaping uses CoreTextPainter, so drop it from simulator link inputs. -->
+  <Target Name="RemoveHarfBuzzFrameworkForSimulator" BeforeTargets="_ComputePublishLocation"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^iossimulator'))">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.Filename)' == 'libHarfBuzzSharp' or '%(ResolvedFileToPublish.Filename)' == 'libvello_capi'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="RemoveHarfBuzzNativeReferenceForSimulator" BeforeTargets="ResolveNativeReferences"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^iossimulator'))">
+    <ItemGroup>
+      <NativeReference Remove="@(NativeReference)"
+                       Condition="'%(NativeReference.Filename)' == 'libHarfBuzzSharp'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="RemoveHarfBuzzFromNativeLinkForSimulator" BeforeTargets="_LinkNativeExecutable"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^iossimulator'))">
+    <ItemGroup>
+      <_NativeReferences Remove="@(_NativeReferences)"
+                         Condition="'%(_NativeReferences.Filename)' == 'libHarfBuzzSharp'" />
+      <_LinkerFrameworks Remove="@(_LinkerFrameworks)"
+                         Condition="'%(_LinkerFrameworks.Identity)' == 'libHarfBuzzSharp'" />
+      <_NativeExecutableFrameworks Remove="@(_NativeExecutableFrameworks)"
+                                   Condition="'%(_NativeExecutableFrameworks.Identity)' == 'libHarfBuzzSharp'" />
+    </ItemGroup>
+  </Target>
   <Target Name="WarnVelloIosLibraryMissing" BeforeTargets="PrepareForBuild" Condition="!Exists('$(VelloIosStaticLib)')">
     <Warning Text="libvello_capi.a not found at $(VelloIosStaticLib). GPU presentation is unavailable; run native/vello_capi/scripts/build-ios.sh in vello-csharp on macOS or set VelloIosNativeDir. The app still builds and uses the CoreGraphics fallback." />
   </Target>
