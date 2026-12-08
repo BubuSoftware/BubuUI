@@ -22,7 +22,7 @@ public sealed partial class VelloWebSurface : ISurfacePresenter
     [SupportedOSPlatform("browser")]
     private static partial void JsRender(byte[] encoded);
 
-    private readonly WebSceneEncoder _encoder = new();
+    private WebSceneEncoder _encoder = new();
     private bool _disposed;
 
     private VelloWebSurface(string canvasId, int width, int height)
@@ -58,6 +58,9 @@ public sealed partial class VelloWebSurface : ISurfacePresenter
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (width <= 0 || height <= 0 || (width == Width && height == Height)) return;
         JsResize(width, height);
+        // The native renderer recreates its Scene on resize, dropping uploaded
+        // font/image resources. Start a fresh encoder so the next frame resends them.
+        _encoder = new WebSceneEncoder();
         Width = width;
         Height = height;
     }

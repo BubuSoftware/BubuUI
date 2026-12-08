@@ -56,6 +56,39 @@ public class WebSceneEncoderTests
     }
 
     [Fact]
+    public void WritesCurveControlPointsBeforeEndPoint()
+    {
+        var path = new PathGeometryBuilder()
+            .MoveTo(0, 0)
+            .CubicTo(10, 20, 30, 40, 50, 60)
+            .Close()
+            .Build();
+        var list = new DisplayList(new Size(100, 100))
+            .Add(new FillPath(path, Color.White));
+
+        var encoder = new WebSceneEncoder();
+        Assert.True(encoder.TryEncode(list, out var bytes));
+
+        // VWGP cubic payload is c1, c2, end — not the PathSegment field order.
+        var expected = new byte[48];
+        for (var i = 0; i < 6; i++)
+            Array.Copy(BitConverter.GetBytes((double)(i * 10 + 10)), 0, expected, i * 8, 8);
+        Assert.True(IndexOf(bytes, expected) >= 0, "cubic control points must precede the end point");
+    }
+
+    private static int IndexOf(byte[] source, byte[] pattern)
+    {
+        for (var i = 0; i + pattern.Length <= source.Length; i++)
+        {
+            var match = true;
+            for (var j = 0; j < pattern.Length; j++)
+                if (source[i + j] != pattern[j]) { match = false; break; }
+            if (match) return i;
+        }
+        return -1;
+    }
+
+    [Fact]
     public void DoesNotResendResourcesOnSecondFrame()
     {
         var encoder = new WebSceneEncoder();

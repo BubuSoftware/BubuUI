@@ -484,18 +484,21 @@ public sealed class WebSceneEncoder
                     writer.Write(segment.Y0);
                     break;
                 case PathVerb.QuadraticTo:
-                    writer.Write(segment.X0);
-                    writer.Write(segment.Y0);
+                    // PathSegment stores the end point in X0/Y0 and the control point in X1/Y1.
+                    // The VWGP wire format follows BezPath: control first, end second.
                     writer.Write(segment.X1);
                     writer.Write(segment.Y1);
-                    break;
-                case PathVerb.CubicTo:
                     writer.Write(segment.X0);
                     writer.Write(segment.Y0);
+                    break;
+                case PathVerb.CubicTo:
+                    // X1/Y1 = first control, X2/Y2 = second control, X0/Y0 = end point.
                     writer.Write(segment.X1);
                     writer.Write(segment.Y1);
                     writer.Write(segment.X2);
                     writer.Write(segment.Y2);
+                    writer.Write(segment.X0);
+                    writer.Write(segment.Y0);
                     break;
             }
         }
