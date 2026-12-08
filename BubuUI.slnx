@@ -16,6 +16,7 @@
       <Deploy Solution="Debug|iOS" />
     </Project>
     <Project Path="samples/Gallery.WebFrame/Gallery.WebFrame.csproj" />
+    <Project Path="samples/Gallery.Browser/Gallery.Browser.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/BubuUI.Compiler.Generator/BubuUI.Compiler.Generator.csproj" />
