@@ -44,6 +44,29 @@ public class InvalidationTests
     }
 
     [Fact]
+    public void FailedUpdate_PreservesFailedNodeAndUnvisitedChildren()
+    {
+        using var parent = new ParentComponent();
+        parent.EnsureInitialized();
+        parent.ProcessInvalidations();
+        parent.Rendered.Clear();
+        var error = new InvalidOperationException("render failure");
+        parent.Child.OnRender = () => throw error;
+        var later = new TestComponent();
+        parent.Child.Children.Add(later);
+        parent.Child.Invalidate();
+        later.Invalidate();
+
+        Assert.Same(error, Assert.Throws<InvalidOperationException>(() => parent.ProcessInvalidations()));
+        Assert.Equal(0, later.RenderCount);
+        parent.Child.OnRender = () => parent.Rendered.Add("recovered");
+        Assert.True(parent.ProcessInvalidations());
+        Assert.Contains("recovered", parent.Rendered);
+        Assert.Equal(1, later.RenderCount);
+        Assert.False(parent.ProcessInvalidations());
+    }
+
+    [Fact]
     public void Invalidate_MergesMultipleRequestsIntoOneRender()
     {
         var component = new TestComponent();

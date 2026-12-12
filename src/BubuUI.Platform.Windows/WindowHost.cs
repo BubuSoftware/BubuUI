@@ -298,6 +298,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
 
         while (!_disposed && !_uiRoot.IsDisposed && _window.PumpMessages())
         {
+            Win32Window.ThrowPendingCallbackFailure();
             _nativeFrameFailure?.Throw();
             if (_disposed || _uiRoot.IsDisposed || _window.IsClosed || IsExiting) break;
             frames.PumpOthers();
@@ -325,12 +326,14 @@ public sealed class WindowHost : IDisposable, IWindowHost
             if (maxFrames is { } limit && Ticks >= limit) break;
         }
 
+        Win32Window.ThrowPendingCallbackFailure();
         _nativeFrameFailure?.Throw();
         return RenderedFrames;
     }
 
     private FrameResult? TickFrame(UiSynchronizationContext context, int? maxFrames)
     {
+        Win32Window.ThrowPendingCallbackFailure();
         _nativeFrameFailure?.Throw();
         if (maxFrames is { } limit && Ticks >= limit) return null;
         var result = RenderFrame(context);
@@ -342,6 +345,7 @@ public sealed class WindowHost : IDisposable, IWindowHost
             FrameTicked?.Invoke(this, new HostFrameEventArgs(
                 Ticks, frame.Presented, frame.Milliseconds, frame.Size, frame.Damage));
         }
+        Win32Window.ThrowPendingCallbackFailure();
         _nativeFrameFailure?.Throw();
         return result;
     }

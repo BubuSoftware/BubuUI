@@ -11,6 +11,7 @@ namespace BubuUI.Rendering.SimdSkia;
 public sealed class SimdSkiaSceneRenderer : IDisposable
 {
     private readonly Dictionary<FontFace, SKTypeface> _fonts = new(ReferenceEqualityComparer.Instance);
+    private readonly SimdSkiaImageCache _images = new();
     private readonly SKAlphaType _alphaType;
     private bool _disposed;
 
@@ -163,25 +164,16 @@ public sealed class SimdSkiaSceneRenderer : IDisposable
         canvas.DrawText(blob, 0, 0, paint);
     }
 
-    private static void DrawImage(SKCanvas canvas, DrawImage command, Transform transform)
+    private void DrawImage(SKCanvas canvas, DrawImage command, Transform transform)
     {
-        var image = command.Image;
-        var pinned = GCHandle.Alloc(image.Pixels.ToArray(), GCHandleType.Pinned);
-        try
+        using var lease = _images.Acquire(command.Image);
+        SetMatrix(canvas, transform);
+        using var paint = new SKPaint
         {
-            var info = new SKImageInfo(image.Width, image.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-            using var bitmap = new SKBitmap();
-            if (!bitmap.InstallPixels(info, pinned.AddrOfPinnedObject(), image.Stride))
-                throw new InvalidOperationException("SimdSkia could not wrap an image handle.");
-            SetMatrix(canvas, transform);
-            using var paint = new SKPaint
-            {
-                IsAntialias = true,
-                Color = WithAlpha(SKColors.White, command.Opacity),
-            };
-            canvas.DrawBitmap(bitmap, ToRect(command.Destination), paint);
-        }
-        finally { pinned.Free(); }
+            IsAntialias = true,
+            Color = WithAlpha(SKColors.White, command.Opacity),
+        };
+        canvas.DrawBitmap(lease.Bitmap, ToRect(command.Destination), paint);
     }
 
     private static void DrawShadow(SKCanvas canvas, DropShadow command, Transform transform)
@@ -372,5 +364,6 @@ public sealed class SimdSkiaSceneRenderer : IDisposable
         _disposed = true;
         foreach (var typeface in _fonts.Values) typeface.Dispose();
         _fonts.Clear();
+        _images.Dispose();
     }
 }

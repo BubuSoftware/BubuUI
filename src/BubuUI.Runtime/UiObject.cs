@@ -466,59 +466,73 @@ public abstract partial class UiObject : IDisposable
         var rounds = 0;
         while (queue.Drain() is { Count: > 0 } batch)
         {
-            if (++rounds > MaxUpdateRounds)
-                throw new InvalidOperationException($"UI update loop exceeded {MaxUpdateRounds} rounds at '{batch[0].GetType().FullName}'. " +
-                    (batch[0]._lastChangedProperty is { } property
-                        ? $"Last property change: '{property}', origin: {batch[0]._lastPropertyOrigin}."
-                        : "No property change recorded; check explicit invalidation or observable input notifications."));
-            foreach (var node in batch.OrderBy(static node => node.UpdateDepth))
+            var ordered = batch.OrderBy(static node => node.UpdateDepth).ToArray();
+            var index = 0;
+            try
             {
-                if (node._disposed || !node._initialized) continue;
-                if (!ReferenceEquals(node.UpdateRoot, root))
+                if (++rounds > MaxUpdateRounds)
+                    throw new InvalidOperationException($"UI update loop exceeded {MaxUpdateRounds} rounds at '{batch[0].GetType().FullName}'. " +
+                        (batch[0]._lastChangedProperty is { } property
+                            ? $"Last property change: '{property}', origin: {batch[0]._lastPropertyOrigin}."
+                            : "No property change recorded; check explicit invalidation or observable input notifications."));
+                for (; index < ordered.Length; index++)
                 {
-                    node.Invalidate();
-                    continue;
-                }
-                UiThreadGuard.AssertUiThread(node, "UiObject.Render");
-                if (Interlocked.Exchange(ref node._styleReloadPending, 0) != 0 && node is Element styled)
-                {
-                    styled.ReloadStyles();
+                    var node = ordered[index];
+                    if (node._disposed || !node._initialized) continue;
+                    if (!ReferenceEquals(node.UpdateRoot, root))
+                    {
+                        node.Invalidate();
+                        continue;
+                    }
+                    UiThreadGuard.AssertUiThread(node, "UiObject.Render");
+                    if (Interlocked.Exchange(ref node._styleReloadPending, 0) != 0 && node is Element styled)
+                    {
+                        styled.ReloadStyles();
+                        didWork = true;
+                    }
+                    if (Interlocked.Exchange(ref node._hotReloadPending, 0) != 0)
+                    {
+                        try
+                        {
+                            node.ReloadUi();
+                            node._hotReloadFailed = false;
+                        }
+                        catch (Exception error)
+                        {
+                            node._hotReloadFailed = true;
+                            System.Diagnostics.Trace.TraceError($"BubuUI hot reload failed for {node.GetType()}: {error}");
+                        }
+                        didWork = true;
+                    }
+                    if (node._hotReloadFailed || node._disposed) continue;
+                    var shouldRender = node.ShouldRender();
+                    if (node._disposed) continue;
+                    if (!ReferenceEquals(node.UpdateRoot, root))
+                    {
+                        node.Invalidate();
+                        continue;
+                    }
+                    if (!shouldRender) { node.UpdateVisuals(); didWork = true; continue; }
+                    node.OnUpdating();
+                    if (node._disposed) continue;
+                    if (!ReferenceEquals(node.UpdateRoot, root))
+                    {
+                        node.Invalidate();
+                        continue;
+                    }
+                    node.Render();
+                    if (!node._disposed) node.OnUpdated();
+                    if (!node._disposed) node.UpdateVisuals();
                     didWork = true;
                 }
-                if (Interlocked.Exchange(ref node._hotReloadPending, 0) != 0)
-                {
-                    try
-                    {
-                        node.ReloadUi();
-                        node._hotReloadFailed = false;
-                    }
-                    catch (Exception error)
-                    {
-                        node._hotReloadFailed = true;
-                        System.Diagnostics.Trace.TraceError($"BubuUI hot reload failed for {node.GetType()}: {error}");
-                    }
-                    didWork = true;
-                }
-                if (node._hotReloadFailed || node._disposed) continue;
-                var shouldRender = node.ShouldRender();
-                if (node._disposed) continue;
-                if (!ReferenceEquals(node.UpdateRoot, root))
-                {
-                    node.Invalidate();
-                    continue;
-                }
-                if (!shouldRender) { node.UpdateVisuals(); didWork = true; continue; }
-                node.OnUpdating();
-                if (node._disposed) continue;
-                if (!ReferenceEquals(node.UpdateRoot, root))
-                {
-                    node.Invalidate();
-                    continue;
-                }
-                node.Render();
-                if (!node._disposed) node.OnUpdated();
-                if (!node._disposed) node.UpdateVisuals();
-                didWork = true;
+            }
+            catch
+            {
+                // Drain transfers ownership of the batch to us. Keep the failed node and
+                // all unvisited work reachable, but do not retry user code in this call.
+                for (; index < ordered.Length; index++)
+                    if (!ordered[index]._disposed) ordered[index].EnqueueInvalidation();
+                throw;
             }
         }
         return didWork;

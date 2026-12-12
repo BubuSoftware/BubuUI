@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BubuUI.Platform.Windows.Tests" />
+    <InternalsVisibleTo Include="BubuUI.Rendering.Tests" />
     <ProjectReference Include="..\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <ProjectReference Include="..\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
   </ItemGroup>

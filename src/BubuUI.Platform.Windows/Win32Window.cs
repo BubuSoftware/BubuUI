@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -360,8 +361,13 @@ public sealed partial class Win32Window : IDisposable
     /// </summary>
     public bool PumpMessages()
     {
-        while (Win32Native.PeekMessageW(out var message, nint.Zero, 0, 0, Win32Native.PM_REMOVE))
+        ThrowPendingCallbackFailure();
+        while (true)
         {
+            var hasMessage = Win32Native.PeekMessageW(out var message, nint.Zero, 0, 0, Win32Native.PM_REMOVE);
+            // Peek/GetMessage can dispatch synchronous sent messages before returning.
+            ThrowPendingCallbackFailure();
+            if (!hasMessage) break;
             if (message.message == 0x0012 /* WM_QUIT */)
             {
                 CloseThreadWindows();
@@ -370,6 +376,7 @@ public sealed partial class Win32Window : IDisposable
 
             Win32Native.TranslateMessage(ref message);
             Win32Native.DispatchMessageW(ref message);
+            ThrowPendingCallbackFailure();
         }
 
         return !IsClosed;
@@ -378,7 +385,9 @@ public sealed partial class Win32Window : IDisposable
     /// <summary>阻塞直到下一条消息；返回 false 表示窗口已关闭。</summary>
     public bool WaitForMessage()
     {
+        ThrowPendingCallbackFailure();
         var result = Win32Native.GetMessageW(out var message, nint.Zero, 0, 0);
+        ThrowPendingCallbackFailure();
         if (result == 0)
         {
             CloseThreadWindows();
@@ -392,6 +401,7 @@ public sealed partial class Win32Window : IDisposable
 
         Win32Native.TranslateMessage(ref message);
         Win32Native.DispatchMessageW(ref message);
+        ThrowPendingCallbackFailure();
         return !IsClosed;
     }
 
@@ -531,6 +541,16 @@ public sealed partial class Win32Window : IDisposable
         }
     }
 
+    // Message pumps dispatch every window on this thread, including popups.
+    [ThreadStatic] private static ExceptionDispatchInfo? _callbackFailure;
+
+    internal static void ThrowPendingCallbackFailure()
+    {
+        var failure = _callbackFailure;
+        _callbackFailure = null;
+        failure?.Throw();
+    }
+
     private static nint StaticWindowProc(nint hwnd, uint message, nint wParam, nint lParam)
     {
         Win32Window? window;
@@ -540,7 +560,15 @@ public sealed partial class Win32Window : IDisposable
         }
 
         if (window is not null && window._initialized)
-            return window.WindowProc(message, wParam, lParam);
+        {
+            try { return window.WindowProc(message, wParam, lParam); }
+            catch (Exception error)
+            {
+                // Never unwind managed exceptions through the reverse P/Invoke boundary.
+                _callbackFailure ??= ExceptionDispatchInfo.Capture(error);
+                return 0;
+            }
+        }
 
         return Win32Native.DefWindowProcW(hwnd, message, wParam, lParam);
     }
