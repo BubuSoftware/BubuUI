@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 using Xunit.Abstractions;
 

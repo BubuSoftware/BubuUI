@@ -78,7 +78,7 @@ git push origin v0.0.2-alpha.0
 
 | 构建组 | 包 |
 |---|---|
-| Desktop | `BubuUI.Compiler.Generator`、`BubuUI.Runtime`、`BubuUI.Rendering`、`BubuUI.Text.Shaping`、`BubuUI.Rendering.Vello`、`BubuUI.Platform.Windows`、`BubuUI.Platform.Linux`、`BubuUI.Platform.MacOS`、`BubuUI.Themes.Fluent`、`BubuUI.Templates` |
+| Desktop | `BubuUI.Compiler.Generator`、`BubuUI.Runtime`、`BubuUI.Rendering`、`BubuUI.Text.Shaping`、`BubuUI.Rendering.SimdSkia`、`BubuUI.Platform.Windows`、`BubuUI.Platform.Linux`、`BubuUI.Platform.MacOS`、`BubuUI.Themes.Fluent`、`BubuUI.Templates` |
 | Android | `BubuUI.Platform.Android` |
 | iOS | `BubuUI.Platform.iOS` |
 

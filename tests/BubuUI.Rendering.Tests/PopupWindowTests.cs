@@ -247,7 +247,7 @@ public class PopupWindowTests
     [Fact]
     public void SoftwarePopupCoverageRetainsPremultipliedAlphaAndClearsPreviousPixels()
     {
-        using var backend = new BubuUI.Rendering.Vello.VelloSparseBackend();
+        using var backend = new BubuUI.Rendering.SimdSkia.SimdSkiaSparseBackend();
         var target = new RenderTarget(4, 4);
         backend.Render(new DisplayList(new(4, 4)).Add(new FillRect(new(0, 0, 4, 4), new Color(200, 80, 40, 128))), target);
         Render.AssertColor(new(100, 40, 20, 128), target.GetPixel(1, 1), tolerance: 1);

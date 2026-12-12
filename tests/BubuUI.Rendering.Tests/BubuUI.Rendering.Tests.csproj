@@ -14,7 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <ProjectReference Include="../../src/BubuUI.Themes.Fluent/BubuUI.Themes.Fluent.csproj" />
-    <ProjectReference Include="..\..\src\BubuUI.Rendering.Vello\BubuUI.Rendering.Vello.csproj" />
+    <ProjectReference Include="..\..\src\BubuUI.Rendering.SimdSkia\BubuUI.Rendering.SimdSkia.csproj" />
     <ProjectReference Include="..\..\src\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
   </ItemGroup>
 

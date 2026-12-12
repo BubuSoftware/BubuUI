@@ -14,7 +14,7 @@ $projects = switch ($Group) {
         'BubuUI.Runtime'
         'BubuUI.Rendering'
         'BubuUI.Text.Shaping'
-        'BubuUI.Rendering.Vello'
+        'BubuUI.Rendering.SimdSkia'
         'BubuUI.Platform.Windows'
         'BubuUI.Platform.Linux'
         'BubuUI.Platform.MacOS'

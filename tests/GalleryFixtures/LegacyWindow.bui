@@ -14,7 +14,7 @@
             @* 头部：标题区 + 主题切换（Click 由宿主接线：SetTheme 换 token 表 → 整帧重绘）。 *@
             <StackPanel Gap="4">
                 <TextBlock FontSize="28" TextWrapping="Wrap">BubuUI Gallery</TextBlock>
-                <TextBlock FontSize="13" TextWrapping="Wrap">Reactive UI → scene graph → Vello. Scroll to browse every feature; Tab / Space to focus, Esc to clear focus.</TextBlock>
+                <TextBlock FontSize="13" TextWrapping="Wrap">Reactive UI → scene graph → SimdSkia. Scroll to browse every feature; Tab / Space to focus, Esc to clear focus.</TextBlock>
                 <WrapPanel Gap="8">
                     <Button Class="tool" Ref={ThemeButton}>Toggle theme</Button>
                 </WrapPanel>

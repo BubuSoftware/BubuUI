@@ -1,7 +1,7 @@
 using BubuUI;
 using BubuUI.Controls;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Themes.Fluent;
 
 /// <summary>Actual input-driven control states, with no Gallery class styles or hand-painted controls.</summary>
@@ -43,7 +43,7 @@ internal static class StateSheet
             }
         }
         list.Add(new PopTransform());
-        using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = true, ValidateDisplayList = true });
+        using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions { UseCpu = true, ValidateDisplayList = true });
         var target = new RenderTarget((int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale));
         backend.Render(list, target);
         var path = System.IO.Path.Combine(output, $"states-{(theme.IsLight ? "light" : "dark")}-{scale * 100:0}.png");

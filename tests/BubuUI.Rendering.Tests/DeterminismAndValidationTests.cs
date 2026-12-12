@@ -39,7 +39,7 @@ public class DeterminismAndValidationTests
         var list = new DisplayList(new Size(48, 48))
             .Add(new FillRect(new Rect(8, 8, 32, 32), new Color(90, 160, 30)));
 
-        using var backend = new BubuUI.Rendering.Vello.VelloCpuBackend();
+        using var backend = new BubuUI.Rendering.SimdSkia.SimdSkiaCpuBackend();
         var target = new RenderTarget(48, 48);
         backend.Render(list, target);
         var first = target.ContentHash();
@@ -69,8 +69,8 @@ public class DeterminismAndValidationTests
             .Add(new PushClip(new Rect(0, 0, 16, 16)))
             .Add(new FillRect(new Rect(0, 0, 16, 16), Color.White));
 
-        using var backend = new BubuUI.Rendering.Vello.VelloCpuBackend(
-            new BubuUI.Rendering.Vello.VelloBackendOptions { ValidateDisplayList = true });
+        using var backend = new BubuUI.Rendering.SimdSkia.SimdSkiaCpuBackend(
+            new BubuUI.Rendering.SimdSkia.SimdSkiaBackendOptions { ValidateDisplayList = true });
         var target = new RenderTarget(16, 16);
 
         Assert.Throws<InvalidOperationException>(() => backend.Render(list, target));

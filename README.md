@@ -126,7 +126,7 @@ Windows 拖动窗口边框时会按最新客户区实时重新布局和上屏，
 
 ## Linux 桌面
 
-`Gallery` 自动选择 Windows / Linux / macOS 平台。Linux 使用 SDL3 3.2+ 创建 X11 或 Wayland 窗口，Vello 通过 Vulkan 上屏；需安装 `libSDL3.so.0`、Vulkan loader/驱动和字体（建议 DejaVu Sans、Noto CJK、Noto Color Emoji）。
+`Gallery` 自动选择 Windows / Linux / macOS 平台。Linux 使用 SDL3 3.2+ 创建 X11 或 Wayland 窗口，SimdSkia 通过 Vulkan 上屏；需安装 `libSDL3.so.0`、Vulkan loader/驱动和字体（建议 DejaVu Sans、Noto CJK、Noto Color Emoji）。
 
 ```bash
 dotnet run --project samples/Gallery.Desktop
@@ -139,11 +139,11 @@ dotnet run --project samples/Gallery.Desktop -- --cpu --shot out/gallery-linux.p
 dotnet publish samples/Gallery.Desktop -c Release -r linux-x64 --self-contained true
 ```
 
-自建应用通过 `.UseLinux().UseVello().UseHarfBuzzText()` 注册平台。窗口、DPI 缩放、输入/输入法、剪贴板及验证范围见 [Linux 平台说明](./design/26-linux-platform.md)。已在 WSLg 验证 X11 / Wayland 原生窗口、队列输入与缩放；仓库提供 Linux X11 原生窗口 CI。旧 SDL 配合缺少输入法协议的 Wayland 环境会回退基本键盘输入，完整 IME 可选择 X11；真实输入法候选交互仍需验收。
+自建应用通过 `.UseLinux().UseSimdSkia().UseHarfBuzzText()` 注册平台。窗口、DPI 缩放、输入/输入法、剪贴板及验证范围见 [Linux 平台说明](./design/26-linux-platform.md)。已在 WSLg 验证 X11 / Wayland 原生窗口、队列输入与缩放；仓库提供 Linux X11 原生窗口 CI。旧 SDL 配合缺少输入法协议的 Wayland 环境会回退基本键盘输入，完整 IME 可选择 X11；真实输入法候选交互仍需验收。
 
 ## macOS 桌面
 
-macOS 使用 SDL3 Cocoa 窗口与 Vello Metal 上屏，支持 Retina、Command 快捷键、Option 词导航、中文/emoji 字体回退、输入法和系统剪贴板。
+macOS 使用 SDL3 Cocoa 窗口与 SimdSkia Metal 上屏，支持 Retina、Command 快捷键、Option 词导航、中文/emoji 字体回退、输入法和系统剪贴板。
 
 ```bash
 brew install sdl3 harfbuzz
@@ -152,7 +152,7 @@ dotnet run --project samples/Gallery.Desktop -- --cpu --shot out/gallery-macos.p
 dotnet publish samples/Gallery.Desktop -c Release -r osx-arm64 --self-contained true
 ```
 
-自建应用使用 `.UseMacOS().UseVello().UseHarfBuzzText()`；从进程主线程同步调用 `Start(args)`。Intel 发布使用 `osx-x64`。依赖、平台契约与验证范围见 [macOS 平台说明](./design/27-macos-platform.md)。
+自建应用使用 `.UseMacOS().UseSimdSkia().UseHarfBuzzText()`；从进程主线程同步调用 `Start(args)`。Intel 发布使用 `osx-x64`。依赖、平台契约与验证范围见 [macOS 平台说明](./design/27-macos-platform.md)。
 
 ## Android 实验宿主
 
@@ -171,7 +171,7 @@ protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
         .UseFluentTheme();
 ```
 
-可继续链式调用 `ConfigureServices` / `UseStyles`。共享 `GalleryApp` 在初始化回调中取得 `IActivityApplicationLifetime`，设置 `MainViewFactory`；桌面仍创建 `MainWindow`。`MainActivity` 只需继承 `BubuActivity`，基类负责创建视图、暂停/恢复和释放。Activity 重建会创建新页面，应用与服务容器保留，当前应用主题继续生效。页面内容状态尚未自动保存。Android 的生命周期由系统驱动，不调用桌面的阻塞式 `Start()`；当前视图仍使用 Vello CPU 渲染，不需要桌面的 `UseVello()` 表面工厂。
+可继续链式调用 `ConfigureServices` / `UseStyles`。共享 `GalleryApp` 在初始化回调中取得 `IActivityApplicationLifetime`，设置 `MainViewFactory`；桌面仍创建 `MainWindow`。`MainActivity` 只需继承 `BubuActivity`，基类负责创建视图、暂停/恢复和释放。Activity 重建会创建新页面，应用与服务容器保留，当前应用主题继续生效。页面内容状态尚未自动保存。Android 的生命周期由系统驱动，不调用桌面的阻塞式 `Start()`；当前视图仍使用 SimdSkia CPU 渲染，不需要桌面的 `UseSimdSkia()` 表面工厂。
 
 安装 .NET 11 Android 工作负载、Android SDK 和 JDK，将 ANDROID_NDK_HOME 指向解压后的 Android NDK（已验证 r28c），然后从 Android 入口项目发布样例：
 
@@ -179,7 +179,7 @@ protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
 dotnet publish samples/Gallery.Android -c Release
 ```
 
-宿主从 NDK 打包 arm64 C++ 运行库；也可通过 MSBuild 属性 AndroidCppRuntime 指定官方 arm64 libc++_shared.so 的完整路径。已在 4 KB 页 arm64 真机验证 Release 冷启动、触摸按钮、滑动和前后台切换。当前 Vello 和 HarfBuzz 原生包仍报告 16 KB 对齐警告。点击可编辑的 TextBox 会打开 Android 系统键盘。已在真机验证中文候选词提交和返回键收起键盘，输入内容同步到 TextBox 和 TextChanged 事件。惯性滚动、无障碍桥接和 GPU 上屏尚未接入。
+宿主从 NDK 打包 arm64 C++ 运行库；也可通过 MSBuild 属性 AndroidCppRuntime 指定官方 arm64 libc++_shared.so 的完整路径。已在 4 KB 页 arm64 真机验证 Release 冷启动、触摸按钮、滑动和前后台切换。当前 SimdSkia 和 HarfBuzz 原生包仍报告 16 KB 对齐警告。点击可编辑的 TextBox 会打开 Android 系统键盘。已在真机验证中文候选词提交和返回键收起键盘，输入内容同步到 TextBox 和 TextChanged 事件。惯性滚动、无障碍桥接和 GPU 上屏尚未接入。
 
 ## iOS 实验宿主
 
@@ -210,7 +210,7 @@ dotnet run -r iossimulator-arm64 --device YOUR_SIMULATOR_UDID
 - 单一符号目录；公开可写 CLR 属性、UiProperty、路由事件、委托、附加属性、默认内容及具名槽。
 - 双向绑定目标必须为可写 UiProperty；源可为普通字段或属性，与 ui/C# 来源无关。
 - Class/Style、Element 控件模板与命名主题、类型化共享资源；模板默认值与 local 覆盖；声明式自定义样式属性和字面量转换器。
-- Measure/Arrange、输入/焦点/路由、HarfBuzz 文本与逐字素字体回退（中文/彩色 emoji）、Vello CPU/GPU、保留显示列表及 damage/跳帧。
+- Measure/Arrange、输入/焦点/路由、HarfBuzz 文本与逐字素字体回退（中文/彩色 emoji）、SimdSkia CPU/GPU、保留显示列表及 damage/跳帧。
 - UI 同步上下文与后台安全失效；构建失败临时作用域清理，真实内容树资源释放。
 - LSP 诊断、补全、源映射与符号导航，共用目录和生成代码。
 
@@ -248,7 +248,7 @@ dotnet run --project sandbox/FluentCheck -- out/fluent
 
 泛型模板标签暂不支持。原生窗口由平台层创建，运行时不依赖具体绘制后端。AOT 发布仍受原生渲染依赖限制。GPU 路径已支持原生场景片段缓存、脏区局部光栅化和保留帧；最终上屏仍复制完整表面。数据绑定的 ListBox/ComboBox 达到 128 项后自动虚拟化，在有限滚动视口内仅实现可见范围。实现与验收边界见[框架修复报告](./design/reports/framework-hardening-2026-11-18.md)。
 
-需要软件栅格时可使用 `.UseVello(new VelloSurfaceOptions { UseSoftwareRasterizer = true })`：`VelloSparseBackend` 在 CPU 上绘制完整画面，GPU 仅上传纹理并呈现；变化帧全量重绘，空闲帧继续跳过。该模式不使用原生场景片段缓存或 GPU 局部光栅；圆角阴影支持高斯模糊并复用缓存。离屏软件渲染也可直接使用 `VelloSparseBackend`。
+需要软件栅格时可使用 `.UseSimdSkia(new SimdSkiaSurfaceOptions { UseSoftwareRasterizer = true })`：`SimdSkiaCpuBackend` 在 CPU 上绘制完整画面，GPU 仅上传纹理并呈现；变化帧全量重绘，空闲帧继续跳过。该模式不使用原生场景片段缓存或 GPU 局部光栅；圆角阴影支持高斯模糊并复用缓存。离屏软件渲染也可直接使用 `SimdSkiaCpuBackend`。
 
 当前环境有一项已在重构前代码复现的精确像素 golden 差异；未改基线掩盖。详细命令、测试数和隔离证据见 [验证报告](./design/reports/root-type-unification-2026-11-13.md)。
 

@@ -3,7 +3,7 @@ namespace BubuUI.Rendering;
 /// <summary>
 /// 表面工厂（D101）：把「窗口句柄 → 上屏表面」抽象出来，让平台生命周期
 /// （<see cref="BubuUI.IApplicationLifetime"/> 实现）不依赖具体渲染后端——
-/// Vello 包以 <c>UseVello()</c> 注册本接口，未来其他后端（CPU/Skia/...）同法接入。
+/// SimdSkia 包以 <c>UseSimdSkia()</c> 注册本接口，未来其他后端（CPU/Skia/...）同法接入。
 /// </summary>
 public interface ISurfaceFactory
 {

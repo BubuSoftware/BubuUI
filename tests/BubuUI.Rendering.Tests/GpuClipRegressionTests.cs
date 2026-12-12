@@ -1,4 +1,4 @@
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;

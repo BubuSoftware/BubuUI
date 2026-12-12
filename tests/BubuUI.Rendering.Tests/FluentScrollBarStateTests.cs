@@ -1,5 +1,5 @@
 using BubuUI.Controls;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
@@ -112,8 +112,8 @@ public class FluentScrollBarStateTests
     {
         var (viewer, host, painter, _, theme) = Create(false, false); using var scope = host;
         viewer.Background = new(243, 243, 243);
-        using var backend = new VelloSparseBackend();
-        using var referenceBackend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
+        using var referenceBackend = new SimdSkiaSparseBackend();
         var compositor = new RetainedFrameCompositor(backend, 160, 160);
         void Check()
         {

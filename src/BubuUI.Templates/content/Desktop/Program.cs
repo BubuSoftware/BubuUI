@@ -2,13 +2,13 @@ using BubuUI;
 using BubuUI.Platform.Linux;
 using BubuUI.Platform.MacOS;
 using BubuUI.Platform.Windows;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using BubuUI.Themes.Fluent;
 using BubuApp;
 
 var builder = AppBuilder.Configure<App>()
-    .UseVello()
+    .UseSimdSkia()
     .UseHarfBuzzText()
     .UseFluentTheme();
 

@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../BubuUI.Platform.Shared/MobileTextEdit.cs" Link="MobileTextEdit.cs" />
-    <ProjectReference Include="../BubuUI.Rendering.Vello/BubuUI.Rendering.Vello.csproj" />
+    <ProjectReference Include="../BubuUI.Rendering.SimdSkia/BubuUI.Rendering.SimdSkia.csproj" />
   </ItemGroup>
 </Project>

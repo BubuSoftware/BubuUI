@@ -20,6 +20,8 @@ public readonly record struct NativeWindowHandle
     public nint Handle { get; }
     public nint Display { get; }
     public int Screen { get; }
+    /// <summary>Optional owning toolkit window (e.g. SDL_Window*) for CPU presenters.</summary>
+    public nint Owner { get; init; }
     /// <summary>The native window supports compositing the surface's per-pixel alpha.</summary>
     public bool IsTransparent { get; init; }
 

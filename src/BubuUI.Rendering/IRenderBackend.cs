@@ -20,7 +20,7 @@ public enum RenderCapabilities
 }
 
 /// <summary>
-/// 渲染后端。契约层不认识 Vello；换后端只替换实现。
+/// 渲染后端。契约层不认识 SimdSkia；换后端只替换实现。
 /// 实现须支持同一 <see cref="DisplayList"/> 的重复渲染（幂等），CPU 目标要可复现。
 /// </summary>
 public interface IRenderBackend : IDisposable

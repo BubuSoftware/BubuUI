@@ -6,7 +6,7 @@ A BubuUI desktop application for Windows, Linux and macOS. Requires the .NET 11 
 dotnet run
 ```
 
-- `Program.cs` selects the platform and configures Vello rendering, HarfBuzz text and the Fluent theme.
+- `Program.cs` selects the platform and configures SimdSkia rendering, HarfBuzz text and the Fluent theme.
 - `App.cs` creates the main window.
 - `MainWindow.bui` defines the window and an interactive counter. The source generator automatically discovers `.bui` and `.bss` files.
 - Update `BubuUIVersion` in the project file to upgrade all BubuUI packages together.

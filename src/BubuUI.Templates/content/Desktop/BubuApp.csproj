@@ -13,7 +13,7 @@
     <PackageReference Include="BubuUI.Platform.Windows" Version="$(BubuUIVersion)" />
     <PackageReference Include="BubuUI.Platform.Linux" Version="$(BubuUIVersion)" />
     <PackageReference Include="BubuUI.Platform.MacOS" Version="$(BubuUIVersion)" />
-    <PackageReference Include="BubuUI.Rendering.Vello" Version="$(BubuUIVersion)" />
+    <PackageReference Include="BubuUI.Rendering.SimdSkia" Version="$(BubuUIVersion)" />
     <PackageReference Include="BubuUI.Text.Shaping" Version="$(BubuUIVersion)" />
     <PackageReference Include="BubuUI.Themes.Fluent" Version="$(BubuUIVersion)" />
   </ItemGroup>

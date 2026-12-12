@@ -67,7 +67,7 @@ internal static class SdlNative
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void SDL_DestroyCursor(nint cursor);
     internal const uint InitVideo = 0x20;
-    internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000 | 0x20000000; // hidden, resizable, high density, Metal
+    internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000; // hidden, resizable, high density
     internal const uint Quit = 0x100, WindowExposed = 0x204, WindowResized = 0x206,
         WindowPixelSizeChanged = 0x207, WindowMinimized = 0x209, WindowRestored = 0x20b,
         WindowMouseLeave = 0x20d, WindowFocusGained = 0x20e, WindowFocusLost = 0x20f,

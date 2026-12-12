@@ -8,7 +8,7 @@ namespace BubuUI;
 /// <code>
 /// AppBuilder.Configure&lt;GalleryApp&gt;()
 ///     .UseWindows()                       // 平台后端（Platform.Windows 扩展）
-///     .UseVello()                         // 渲染表面（Rendering.Vello 扩展）
+///     .UseSimdSkia()                         // 渲染表面（Rendering.SimdSkia 扩展）
 ///     .UseHarfBuzzText()                  // 文本管线（Text.Shaping 扩展）
 ///     .UseTheme(ElementTheme.Dark)
 ///     .UseStyles(StyleRegistry.Instance, AppStyles.Apply)
@@ -73,7 +73,7 @@ public sealed class AppBuilder
         return this;
     }
 
-    /// <summary>平台/后端扩展点（<c>UseWindows()/UseVello()/UseHarfBuzzText()</c> 等内部经此注册）。</summary>
+    /// <summary>平台/后端扩展点（<c>UseWindows()/UseSimdSkia()/UseHarfBuzzText()</c> 等内部经此注册）。</summary>
     public AppBuilder UseSetup(IPlatformSetup setup)
     {
         if (setup is null) throw new ArgumentNullException(nameof(setup));

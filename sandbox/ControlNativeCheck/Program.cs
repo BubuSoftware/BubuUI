@@ -2,7 +2,7 @@ using BubuUI;
 using BubuUI.Controls;
 using BubuUI.Platform.Windows;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Gallery;
 
@@ -10,7 +10,7 @@ using var shaper = TextShaperFactory.TryCreate();
 using var text = shaper is null ? null : new HarfBuzzTextPainter(shaper);
 if (text is not null) TextMeasurer.Current = text;
 using var window = new Win32Window("BubuUI control input selfcheck", 500, 430);
-using var presenter = VelloSurfaceBackend.Create(window.Handle, window.ClientWidth, window.ClientHeight, new VelloSurfaceOptions { PreferVsync = false, ValidateDisplayList = true });
+using var presenter = SimdSkiaSurfaceBackend.Create(window.Handle, window.ClientWidth, window.ClientHeight, new SimdSkiaSurfaceOptions { PreferVsync = false, ValidateDisplayList = true });
 using var root = new StackPanel { Padding = 16, Gap = 12 };
 var editor = new TextBox(); var combo = new ComboBox { ItemsSource = new[] { "one", "two" } };
 var button = new Button { Label = "Pointer / keyboard focus" };

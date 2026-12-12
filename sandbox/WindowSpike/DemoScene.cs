@@ -1,6 +1,6 @@
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text;
 using BubuUI.Text.Shaping;
 
@@ -68,7 +68,7 @@ public sealed class DemoScene : IDisposable
         {
             list.Add(new DrawGlyphs(Font(arial), Shape(arial, "BubuUI · G2 surface slice", 26),
                 new Point(40, 64), new Color(236, 240, 250)));
-            list.Add(new DrawGlyphs(Font(arial), Shape(arial, "Win32 host + Vello GPU present", 14),
+            list.Add(new DrawGlyphs(Font(arial), Shape(arial, "Win32 host + SimdSkia GPU present", 14),
                 new Point(40, 90), new Color(140, 158, 190)));
 
             var note = $"frame {state.ClickCount} · pointer {(state.PointerInside ? "inside" : "outside")} · key {state.LastKey}";

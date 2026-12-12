@@ -13,7 +13,7 @@
     <ProjectReference Include="..\..\samples\Gallery\Gallery.csproj" />
     <ProjectReference Include="..\..\samples\Gallery.Offscreen\Gallery.Offscreen.csproj" />
     <ProjectReference Include="..\..\src\BubuUI.Platform.Windows\BubuUI.Platform.Windows.csproj" />
-    <ProjectReference Include="..\..\src\BubuUI.Rendering.Vello\BubuUI.Rendering.Vello.csproj" />
+    <ProjectReference Include="..\..\src\BubuUI.Rendering.SimdSkia\BubuUI.Rendering.SimdSkia.csproj" />
   </ItemGroup>
 
 </Project>

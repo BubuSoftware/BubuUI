@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using BubuUI.Controls;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -29,7 +29,7 @@ public class NativeDesktopTests
         Assert.Contains(window.VideoDriver, new[] { "x11", "wayland" });
         window.Clipboard.SetText("Linux 剪贴板 😀");
         Assert.Equal("Linux 剪贴板 😀", window.Clipboard.GetText());
-        using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle,
+        using var presenter = SimdSkiaSurfaceBackend.Create(window.SurfaceHandle,
             Math.Max(1, window.ClientWidth), Math.Max(1, window.ClientHeight));
         using var editor = new TextBox();
         using var host = new WindowHost(window, presenter, editor, new() { AlwaysRender = true });
@@ -94,7 +94,7 @@ public class NativeDesktopTests
     [LinuxDesktopFact]
     public void LinuxBuilderRunsFullLifetimeAndDefaultFontsDrawCjkAndEmoji()
     {
-        var app = AppBuilder.Configure<NativeApp>().UseLinux().UseVello().UseHarfBuzzText().Build();
+        var app = AppBuilder.Configure<NativeApp>().UseLinux().UseSimdSkia().UseHarfBuzzText().Build();
         var previousMeasurer = TextMeasurer.Current;
         using var services = (IDisposable)app.Services;
         try
@@ -104,7 +104,7 @@ public class NativeDesktopTests
             painter.Paint(list, "Hello 中文 😀", 28, new(8, 8), Color.Black);
             Assert.All(list.Commands.OfType<DrawGlyphs>().SelectMany(run => run.Glyphs.Glyphs),
                 glyph => Assert.NotEqual(0, glyph.GlyphId));
-            using var cpu = new VelloCpuBackend();
+            using var cpu = new SimdSkiaCpuBackend();
             var target = new RenderTarget(500, 90);
             cpu.Render(list, target);
             Assert.True(target.CountPixelsDifferentFrom(Color.Transparent) > 100);

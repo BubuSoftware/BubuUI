@@ -6,12 +6,12 @@
     <RootNamespace>WindowSpike</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Description>G2 window spike: Win32 host + Vello GPU surface presentation.</Description>
+    <Description>G2 window spike: Win32 host + SimdSkia GPU surface presentation.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BubuUI.Platform.Windows\BubuUI.Platform.Windows.csproj" />
-    <ProjectReference Include="..\..\src\BubuUI.Rendering.Vello\BubuUI.Rendering.Vello.csproj" />
+    <ProjectReference Include="..\..\src\BubuUI.Rendering.SimdSkia\BubuUI.Rendering.SimdSkia.csproj" />
     <ProjectReference Include="..\..\src\BubuUI.Rendering\BubuUI.Rendering.csproj" />
     <ProjectReference Include="..\..\src\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
   </ItemGroup>

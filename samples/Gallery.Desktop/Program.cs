@@ -4,7 +4,7 @@ using BubuUI.Platform.Linux;
 using BubuUI.Platform.MacOS;
 using BubuUI.Rendering;
 using BubuUI.Themes.Fluent;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Gallery;
 using Gallery.Services;
@@ -21,7 +21,7 @@ if (options is null)
     return 2;
 
 var builder = AppBuilder.Configure<GalleryApp>()
-    .UseVello(new VelloSurfaceOptions { PreferVsync = options.Vsync })
+    .UseSimdSkia(new SimdSkiaSurfaceOptions { PreferVsync = options.Vsync })
     .UseHarfBuzzText()
     .UseFluentTheme(options.Theme)
     .ConfigureServices(s =>

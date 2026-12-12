@@ -24,7 +24,7 @@ internal static class SdlNative
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void SDL_DestroyCursor(nint cursor);
     internal const uint InitVideo = 0x20;
-    internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000 | 0x10000000; // hidden, resizable, high density, Vulkan
+    internal const ulong WindowFlags = 0x8 | 0x20 | 0x2000; // hidden, resizable, high density
     internal const ulong PopupMenu = 0x80000, Tooltip = 0x40000, InputFocus = 0x200, Transparent = 0x40000000;
     internal const uint PixelFormatAbgr8888 = 0x16762004;
     internal const uint Quit = 0x100, WindowExposed = 0x204, WindowResized = 0x206,

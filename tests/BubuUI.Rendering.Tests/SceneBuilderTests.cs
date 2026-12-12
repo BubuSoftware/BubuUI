@@ -1,12 +1,12 @@
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
 
 /// <summary>
-/// <see cref="VelloSceneBuilder"/> 是 CPU 与 GPU 后端共用的唯一翻译层。
+/// <see cref="SimdSkiaSceneRenderer"/> 是 CPU 与 GPU 后端共用的唯一翻译层。
 /// 这里验证同一 display list 经两条路径得到等价像素，防止重构时两条路径漂移。
 /// </summary>
 public class SceneBuilderTests

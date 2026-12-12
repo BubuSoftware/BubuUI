@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using BubuUI.Controls;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using BubuUI.Themes.Fluent;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +18,7 @@ internal static partial class Program
         var previousMeasurer = TextMeasurer.Current;
         var clipboard = Clipboard.Current;
         var app = (ModalPopupApp)AppBuilder.Configure<ModalPopupApp>().UseMacOS()
-            .UseVello(new VelloSurfaceOptions { UseSoftwareRasterizer = true, ValidateDisplayList = true })
+            .UseSimdSkia(new SimdSkiaSurfaceOptions { UseSoftwareRasterizer = true, ValidateDisplayList = true })
             .UseHarfBuzzText().UseFluentTheme(ThemeVariant.Light).Build();
         using var services = (IDisposable)app.Services;
         app.Mode = mode;

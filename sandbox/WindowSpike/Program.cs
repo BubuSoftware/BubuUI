@@ -2,10 +2,10 @@ using System.Diagnostics;
 using BubuUI;
 using BubuUI.Platform.Windows;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using WindowSpike;
 
-// G2-00/01 spike：真实窗口 + Vello GPU surface 呈现。
+// G2-00/01 spike：真实窗口 + SimdSkia GPU surface 呈现。
 //   dotnet run --project sandbox/WindowSpike -c Release
 //   dotnet run --project sandbox/WindowSpike -c Release -- --frames 120 --shot out/window-frame.png
 
@@ -111,11 +111,11 @@ window.CharacterTyped += (_, e) => lastKey = $"'{e.Character}'";
 
 window.Closing += (_, _) => Console.WriteLine("window closing");
 
-using var presenter = VelloSurfaceBackend.Create(
+using var presenter = SimdSkiaSurfaceBackend.Create(
     window.Handle,
     Math.Max(window.ClientWidth, 1),
     Math.Max(window.ClientHeight, 1),
-    new VelloSurfaceOptions { PreferVsync = vsync });
+    new SimdSkiaSurfaceOptions { PreferVsync = vsync });
 
 Console.WriteLine($"backend: {presenter.Name}, wgpu={presenter.BackendType}, format={presenter.Format}, present={presenter.PresentMode}");
 Console.WriteLine($"caps: {presenter.Diagnostics}");
@@ -287,7 +287,7 @@ static void SaveOffscreen(DemoScene scene, FrameState state, string path, int wi
     var scaled = state with { Size = new Size(width, height) };
     var list = scene.Build(scaled);
 
-    using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = true, ValidateDisplayList = true });
+    using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions { UseCpu = true, ValidateDisplayList = true });
     var target = new RenderTarget(width, height);
     backend.Render(list, target);
     PngEncoder.Write(path, target);
@@ -296,7 +296,7 @@ static void SaveOffscreen(DemoScene scene, FrameState state, string path, int wi
 
 static int RunOffscreen(DemoScene scene, int width, int height, int frames, string? path, SceneParts parts, bool gpu)
 {
-    using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = !gpu, ValidateDisplayList = true });
+    using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions { UseCpu = !gpu, ValidateDisplayList = true });
     var target = new RenderTarget(width, height);
     var clock = Stopwatch.StartNew();
 

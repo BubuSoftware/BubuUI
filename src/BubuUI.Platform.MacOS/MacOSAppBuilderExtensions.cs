@@ -6,7 +6,7 @@ namespace BubuUI.Platform.MacOS;
 
 /// <summary>
 /// AppBuilder 扩展（D101）：注册 MacOS 桌面生命周期——把 <see cref="Application.MainWindow"/>
-/// 的描述材料化为 MacOS 窗口 + 表面（<c>ISurfaceFactory</c>，另经 <c>UseVello()</c> 注册）+
+/// 的描述材料化为 MacOS 窗口 + 表面（<c>ISurfaceFactory</c>，另经 <c>UseSimdSkia()</c> 注册）+
 /// <see cref="WindowHost"/> 帧循环，跑至窗口关闭。
 /// </summary>
 public static class MacOSAppBuilderExtensions
@@ -65,7 +65,7 @@ internal sealed class MacOSDesktopLifetime : IApplicationLifetime, IWindowLifeti
             var textPainter = app.Services.GetService<ITextPainter>();
             var surfaceFactory = app.Services.GetService<ISurfaceFactory>()
                 ?? throw new InvalidOperationException(
-                    "No ISurfaceFactory registered. Add a render backend first (e.g. AppBuilder.UseVello()).");
+                    "No ISurfaceFactory registered. Add a render backend first (e.g. AppBuilder.UseSimdSkia()).");
 
             var width = window.Width > 0 ? (int)window.Width : 960;
             var height = window.Height > 0 ? (int)window.Height : 640;

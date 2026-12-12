@@ -1,15 +1,15 @@
 using System.Diagnostics;
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text;
 using BubuUI.Text.Shaping;
 
 namespace RenderSpike;
 
 /// <summary>
-/// G1-08 性能 harness。分段记录：display list 构建（托管）/ 渲染（scene 构建 + FFI + 光栅化）。
-/// CPU 与 GPU 各跑一遍，并比对像素一致性。
+/// 性能 harness。分段记录 display list 构建（托管）与 SimdSkia CPU 光栅化耗时；
+/// 同一场景重复渲染两遍，并比对像素一致性。
 /// </summary>
 public static class Bench
 {
@@ -31,24 +31,24 @@ public static class Bench
             new Scenario("200-elements-640", 640, 400, 200, () => Elements(640, 400, 200)),
         };
 
-        Console.WriteLine("| 场景 | 尺寸 | 命令数 | list 构建 | CPU 渲染 | CPU 总计 | GPU 渲染 | GPU 总计 | 像素一致性 |");
-        Console.WriteLine("|---|---|---:|---:|---:|---:|---:|---:|---|");
+        Console.WriteLine("| 场景 | 尺寸 | 命令数 | list 构建 | 光栅渲染 | 总计 | 重复渲染 | 像素一致性 |");
+        Console.WriteLine("|---|---|---:|---:|---:|---:|---:|---|");
 
         foreach (var scenario in scenarios)
         {
             var list = scenario.Build();
             var buildMs = MeasureBuild(scenario.Build);
-            var (cpuMs, cpuFrame) = Measure(scenario, useCpu: true);
-            var (gpuMs, gpuFrame) = Measure(scenario, useCpu: false);
-            var match = Compare(cpuFrame, gpuFrame);
+            var (rasterMs, firstFrame) = Measure(scenario, "first");
+            var (repeatMs, repeatFrame) = Measure(scenario, "repeat");
+            var match = Compare(firstFrame, repeatFrame);
 
             Console.WriteLine(
                 $"| {scenario.Name} | {scenario.Width}x{scenario.Height} | {list.Commands.Count} | " +
-                $"{buildMs:F2} ms | {cpuMs:F2} ms | {buildMs + cpuMs:F2} ms | {gpuMs:F2} ms | {buildMs + gpuMs:F2} ms | {match} |");
+                $"{buildMs:F2} ms | {rasterMs:F2} ms | {buildMs + rasterMs:F2} ms | {repeatMs:F2} ms | {match} |");
         }
 
         Console.WriteLine();
-        Console.WriteLine($"迭代次数 {Iterations}（预热 {Warmup}），CPU = vello_cpu，GPU = wgpu readback。");
+        Console.WriteLine($"迭代次数 {Iterations}（预热 {Warmup}），光栅化 = SimdSkia CPU；两轮渲染语义相同，仅用于稳定性与确定性检查。");
         Console.WriteLine($"机器：{Environment.MachineName}，{Environment.OSVersion}，.NET {Environment.Version}，{Environment.ProcessorCount} 逻辑核。");
     }
 
@@ -61,11 +61,11 @@ public static class Bench
         return sw.Elapsed.TotalMilliseconds / Iterations;
     }
 
-    private static (double Milliseconds, RenderTarget Frame) Measure(Scenario scenario, bool useCpu)
+    private static (double Milliseconds, RenderTarget Frame) Measure(Scenario scenario, string pass)
     {
         try
         {
-            using var backend = new VelloCpuBackend(new VelloBackendOptions { UseCpu = useCpu });
+            using var backend = new SimdSkiaCpuBackend();
             var target = new RenderTarget(scenario.Width, scenario.Height);
             var list = scenario.Build();
 
@@ -79,7 +79,7 @@ public static class Bench
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"{scenario.Name} / useCpu={useCpu} failed: {ex.Message}");
+            Console.Error.WriteLine($"{scenario.Name} / {pass} failed: {ex.Message}");
             return (double.NaN, new RenderTarget(1, 1));
         }
     }

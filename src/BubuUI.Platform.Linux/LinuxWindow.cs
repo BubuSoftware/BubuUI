@@ -97,10 +97,12 @@ public sealed class LinuxWindow : ILinuxWindow, ISystemThemeProvider
                 "x11" => NativeWindowHandle.FromXlib(
                     (nint)SdlNative.SDL_GetNumberProperty(properties, "SDL.window.x11.window", 0),
                     SdlNative.SDL_GetPointerProperty(properties, "SDL.window.x11.display", 0),
-                    (int)SdlNative.SDL_GetNumberProperty(properties, "SDL.window.x11.screen", 0)),
+                    (int)SdlNative.SDL_GetNumberProperty(properties, "SDL.window.x11.screen", 0))
+                    with { Owner = _window },
                 "wayland" => NativeWindowHandle.FromWayland(
                     SdlNative.SDL_GetPointerProperty(properties, "SDL.window.wayland.surface", 0),
-                    SdlNative.SDL_GetPointerProperty(properties, "SDL.window.wayland.display", 0)),
+                    SdlNative.SDL_GetPointerProperty(properties, "SDL.window.wayland.display", 0))
+                    with { Owner = _window },
                 _ => throw new PlatformNotSupportedException($"SDL video driver '{VideoDriver}' has no supported GPU surface. Use x11 or wayland."),
             };
         }

@@ -1,5 +1,5 @@
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
@@ -11,7 +11,7 @@ public sealed class SoftwareShadowTests
     [InlineData(64)]
     public void PopupShadowHasSmoothGaussianFalloffAtLightAndDarkOpacity(byte opacity)
     {
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var target = new RenderTarget(160, 140);
         var list = new DisplayList(target.Size)
             .Add(new DropShadow(new(40, 40, 80, 60), 8, 8, new(0, 4), new(0, 0, 0, opacity)));
@@ -32,7 +32,7 @@ public sealed class SoftwareShadowTests
     [Fact]
     public void ColoredShadowUsesPremultipliedAlphaWithoutDarkFringes()
     {
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var target = new RenderTarget(160, 140);
         var shadow = new DropShadow(new(40, 40, 80, 60), 8, 8, Point.Zero, new(200, 100, 50, 128));
         backend.Render(new DisplayList(target.Size).Add(shadow), target);
@@ -52,7 +52,7 @@ public sealed class SoftwareShadowTests
     [Fact]
     public void RoundedShadowFollowsDpiOffsetTranslationAndClipping()
     {
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var transformed = new RenderTarget(220, 180);
         backend.Render(new DisplayList(transformed.Size)
             .Add(new PushTransform(Transform.Scale(2) * Transform.Translation(7, 9)))
@@ -76,7 +76,7 @@ public sealed class SoftwareShadowTests
     [Fact]
     public void ZeroBlurKeepsTheOffsetSilhouetteAndEmptyFramesClearCachedShadows()
     {
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var target = new RenderTarget(120, 100);
         backend.Render(new DisplayList(target.Size)
             .Add(new DropShadow(new(20, 20, 60, 40), 8, 0, new(4, 6), new(0, 0, 0, 64))), target);
@@ -90,7 +90,7 @@ public sealed class SoftwareShadowTests
     [Fact]
     public void CachePressureAndRepeatedFramesKeepAllShadowImagesAliveUntilRasterization()
     {
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var target = new RenderTarget(820, 100);
         var list = new DisplayList(target.Size);
         for (var index = 0; index < 20; index++)

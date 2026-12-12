@@ -1,16 +1,16 @@
 using System.Diagnostics;
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text;
 using BubuUI.Text.Shaping;
 using RenderSpike;
 
-// G1 渲染 gate 的可运行入口。
+// SimdSkia 离屏渲染的可运行入口。
 //   dotnet run --project sandbox/RenderSpike -c Release          # 输出 PNG
 //   dotnet run --project sandbox/RenderSpike -c Release -- bench # 性能表
 
-var mode = args.Length > 0 && args[0] is "bench" or "gpu" ? args[0] : "render";
+var mode = args.Length > 0 && args[0] == "bench" ? "bench" : "render";
 var outputDirectory = args.Length > 1
     ? args[1]
     : args.Length == 1 && mode == "render"
@@ -24,7 +24,7 @@ if (mode == "bench")
     return;
 }
 
-using var backend = new VelloCpuBackend(new VelloBackendOptions
+using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions
 {
     UseCpu = true,
     ValidateDisplayList = true,
@@ -107,7 +107,7 @@ static void WriteDemo(string directory, IRenderBackend backend)
         using var shaper = new HarfBuzzTextShaper(fontPath);
         var font = FontFace.Load(fontPath);
         var title = shaper.Shape("BubuUI render gate", 28);
-        var body = shaper.Shape("HarfBuzz shaping -> Vello glyph run", 16);
+        var body = shaper.Shape("HarfBuzz shaping -> SimdSkia glyph run", 16);
         list.Add(new DrawGlyphs(font, title, new Point(32, 360), new Color(255, 255, 255)));
         list.Add(new DrawGlyphs(font, body, new Point(32, 384), new Color(180, 200, 255)));
         Console.WriteLine($"text: '{title.Text}' width={title.Width:F2}px, {title.Glyphs.Count} glyphs");

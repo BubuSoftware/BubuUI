@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
@@ -396,7 +396,7 @@ public class PixelGoldenTests
     public void RetainedCompositor_DirtyRegionOnly_MatchesFullRedraw()
     {
         const int w = 64, h = 64;
-        using var backend = new VelloCpuBackend(new VelloBackendOptions
+        using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions
         {
             UseCpu = true,
             ValidateDisplayList = true,

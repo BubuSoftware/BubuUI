@@ -105,7 +105,7 @@ public sealed class MacOSWindow : IMacOSWindow, ISystemThemeProvider
         get
         {
             VerifyAccess();
-            return NativeWindowHandle.FromAppKit(_metalView);
+            return NativeWindowHandle.FromAppKit(_metalView) with { Owner = _window };
         }
     }
 

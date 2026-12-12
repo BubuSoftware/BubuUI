@@ -6,14 +6,14 @@ using Android.Views;
 using Android.Widget;
 using BubuUI.Controls;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Canvas = Android.Graphics.Canvas;
 using Point = BubuUI.Point;
 
 namespace BubuUI.Platform.Android;
 
-/// <summary>Single-touch Android host, backed by the Vello software rasterizer.</summary>
+/// <summary>Single-touch Android host, backed by the SimdSkia software rasterizer.</summary>
 public sealed class BubuView : FrameLayout, ISystemThemeProvider
 {
     private readonly AndroidTextEditor _editor;
@@ -23,7 +23,7 @@ public sealed class BubuView : FrameLayout, ISystemThemeProvider
     private readonly bool _ownsText;
     private readonly ThemeBinding _theme;
     private readonly ElementPainter _painter;
-    private readonly VelloSparseBackend _renderer = new();
+    private readonly SimdSkiaCpuBackend _renderer = new();
     private readonly Paint _paint = new(PaintFlags.FilterBitmap);
     private readonly int _touchSlop;
     private RenderTarget? _target;

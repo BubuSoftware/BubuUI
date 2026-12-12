@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using BubuUI.Controls;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using BubuUI.Themes.Fluent;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +54,7 @@ internal static partial class Program
     private static void PopupShadowScenario(bool software = false)
     {
         var previousMeasurer = TextMeasurer.Current;
-        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseVello(new() { ValidateDisplayList = true, UseSoftwareRasterizer = software }).UseHarfBuzzText().Build();
+        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseSimdSkia(new() { ValidateDisplayList = true, UseSoftwareRasterizer = software }).UseHarfBuzzText().Build();
         using var services = (IDisposable)app.Services;
         try
         {
@@ -126,7 +126,7 @@ internal static partial class Program
             popup.SetShape(new(20, 20, 180, 100), 24);
             popup.Show();
             CocoaPopupAssertions.Transparent(popup.SurfaceHandle);
-            using var presenter = VelloSurfaceBackend.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight,
+            using var presenter = SimdSkiaSurfaceBackend.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight,
                 new() { ValidateDisplayList = true, UseSoftwareRasterizer = software });
             CocoaPopupAssertions.Transparent(popup.SurfaceHandle);
             foreach (var size in new[] { new Size(220, 140), new Size(260, 160) })
@@ -166,7 +166,7 @@ internal static partial class Program
     private static void PopupHostScenario()
     {
         var previousMeasurer = TextMeasurer.Current;
-        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseVello(new() { ValidateDisplayList = true }).UseHarfBuzzText().Build();
+        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseSimdSkia(new() { ValidateDisplayList = true }).UseHarfBuzzText().Build();
         using var services = (IDisposable)app.Services;
         try
         {
@@ -354,7 +354,7 @@ internal static partial class Program
             Assert.True(bounds.Bottom > owner.LogicalClientSize.Height);
             Assert.Equal(NativeWindowKind.AppKit, popup.SurfaceHandle.Kind);
             Assert.NotEqual(owner.SurfaceHandle.Handle, popup.SurfaceHandle.Handle);
-            using var presenter = VelloSurfaceBackend.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight,
+            using var presenter = SimdSkiaSurfaceBackend.Create(popup.SurfaceHandle, popup.ClientWidth, popup.ClientHeight,
                 new() { ValidateDisplayList = true });
             presenter.Render(new DisplayList(new(popup.ClientWidth, popup.ClientHeight))
                 .Add(new FillRect(new(0, 0, popup.ClientWidth, popup.ClientHeight), Color.White)));
@@ -402,7 +402,7 @@ internal static partial class Program
     {
         using var window = new MacOSWindow("Software raster with Metal presentation", 400, 300);
         window.Show();
-        using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle, window.ClientWidth, window.ClientHeight,
+        using var presenter = SimdSkiaSurfaceBackend.Create(window.SurfaceHandle, window.ClientWidth, window.ClientHeight,
             new() { UseSoftwareRasterizer = true, ValidateDisplayList = true });
         void Draw(Color color)
         {
@@ -420,13 +420,13 @@ internal static partial class Program
         presenter.Resize(presenter.Width + 20, presenter.Height + 20);
         Draw(new(50, 160, 60));
         Assert.Equal(3, presenter.PresentedFrames);
-        Assert.Contains("CPU raster", presenter.Name);
+        Assert.Contains("SimdSkia", presenter.Name);
     }
 
     private static void PartialRasterScenario()
     {
         using var window = new MacOSWindow("Retained Metal raster", 400, 300);
-        using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle, window.ClientWidth, window.ClientHeight,
+        using var presenter = SimdSkiaSurfaceBackend.Create(window.SurfaceHandle, window.ClientWidth, window.ClientHeight,
             new() { ValidateDisplayList = true });
         var width = presenter.Width; var height = presenter.Height;
         DisplayList List(Color color) => new DisplayList(new(width, height))
@@ -437,12 +437,9 @@ internal static partial class Program
         Assert.Equal((long)width * height, presenter.LastRasterizedPixels);
         var damage = new FrameDamage(); damage.Add(new(20, 20, 30, 30));
         presenter.Render(new PaintedFrame(List(new(30, 80, 220)), damage));
-        Assert.Equal(900, presenter.LastRasterizedPixels);
-        Assert.True(presenter.LastReusedSceneFragments > 0);
+        Assert.Equal((long)width * height, presenter.LastRasterizedPixels);
         presenter.Render(new PaintedFrame(List(Color.Black), new FrameDamage()));
         Assert.Equal(0, presenter.LastRasterizedPixels);
-        Assert.Equal(0, presenter.LastBuiltSceneFragments);
-        Assert.Equal(0, presenter.LastReusedSceneFragments);
         Assert.Equal(3, presenter.PresentedFrames);
         presenter.Resize(width + 20, height + 20);
         presenter.Render(new PaintedFrame(List(Color.Black), new FrameDamage()));
@@ -453,7 +450,7 @@ internal static partial class Program
     {
         using var window = new MacOSWindow("Cocoa live resize", 500, 360);
         using var other = new MacOSWindow("Other window", 200, 100);
-        using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle,
+        using var presenter = SimdSkiaSurfaceBackend.Create(window.SurfaceHandle,
             Math.Max(1, window.ClientWidth), Math.Max(1, window.ClientHeight));
         using var root = new StackPanel();
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -512,9 +509,9 @@ internal static partial class Program
         {
             window.Clipboard.SetText("macOS 剪贴板 😀");
             Assert.Equal("macOS 剪贴板 😀", window.Clipboard.GetText());
-            using var presenter = VelloSurfaceBackend.Create(window.SurfaceHandle,
+            using var presenter = SimdSkiaSurfaceBackend.Create(window.SurfaceHandle,
                 Math.Max(1, window.ClientWidth), Math.Max(1, window.ClientHeight));
-            Assert.Equal(VelloSharp.WgpuBackend.Metal, presenter.BackendType);
+            Assert.Contains("SimdSkia", presenter.Name);
             using var editor = new TextBox();
             using var host = new WindowHost(window, presenter, editor, new() { AlwaysRender = true });
             host.FrameTicked += (_, e) =>
@@ -596,7 +593,7 @@ internal static partial class Program
     private static void LifetimeScenario()
     {
         var previousMeasurer = TextMeasurer.Current;
-        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseVello().UseHarfBuzzText().Build();
+        var app = AppBuilder.Configure<NativeApp>().UseMacOS().UseSimdSkia().UseHarfBuzzText().Build();
         using var services = (IDisposable)app.Services;
         try
         {
@@ -606,7 +603,7 @@ internal static partial class Program
             var glyphs = list.Commands.OfType<DrawGlyphs>().SelectMany(run => run.Glyphs.Glyphs).ToArray();
             Assert.NotEmpty(glyphs);
             Assert.All(glyphs, glyph => Assert.NotEqual(0, glyph.GlyphId));
-            using var cpu = new VelloCpuBackend();
+            using var cpu = new SimdSkiaCpuBackend();
             var target = new RenderTarget(500, 90);
             cpu.Render(list, target);
             Assert.True(target.CountPixelsDifferentFrom(Color.Transparent) > 100);

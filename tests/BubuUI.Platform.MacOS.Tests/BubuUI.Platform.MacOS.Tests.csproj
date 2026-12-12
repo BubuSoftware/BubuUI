@@ -11,7 +11,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="../../src/BubuUI.Platform.MacOS/BubuUI.Platform.MacOS.csproj" />
     <ProjectReference Include="../../src/BubuUI.Themes.Fluent/BubuUI.Themes.Fluent.csproj" />
-    <ProjectReference Include="../../src/BubuUI.Rendering.Vello/BubuUI.Rendering.Vello.csproj" />
+    <ProjectReference Include="../../src/BubuUI.Rendering.SimdSkia/BubuUI.Rendering.SimdSkia.csproj" />
   </ItemGroup>
 <PropertyGroup><DefineConstants>$(DefineConstants);SCHEDULER_MACOS</DefineConstants></PropertyGroup>
 <ItemGroup><Compile Include="../Shared/NestedWindowLoopTests.cs" Link="NestedWindowLoopTests.cs" /></ItemGroup>

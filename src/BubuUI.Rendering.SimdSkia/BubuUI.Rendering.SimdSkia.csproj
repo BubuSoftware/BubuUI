@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>BubuUI.Rendering.SimdSkia</RootNamespace>
+    <Description>BubuUI SimdSkia render backend (managed rasterizer).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BubuUI.Platform.Windows.Tests" />
+    <ProjectReference Include="..\BubuUI.Rendering\BubuUI.Rendering.csproj" />
+    <ProjectReference Include="..\BubuUI.Text.Shaping\BubuUI.Text.Shaping.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SimdSkia" Version="0.1.16" />
+    <PackageReference Include="SimdSkia.Cpu" Version="0.1.16" />
+  </ItemGroup>
+
+</Project>

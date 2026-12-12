@@ -4,7 +4,7 @@ using BubuUI;
 using BubuUI.Controls;
 using BubuUI.Platform.Windows;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using BubuUI.Themes.Fluent;
 using Gallery;
@@ -92,11 +92,11 @@ using (galleryRoot)
         return RunCpu();
 
     using var window = new Win32Window("BubuUI · Gallery Check", width, height);
-    using var presenter = VelloSurfaceBackend.Create(
+    using var presenter = SimdSkiaSurfaceBackend.Create(
         window.Handle,
         Math.Max(window.ClientWidth, 1),
         Math.Max(window.ClientHeight, 1),
-        new VelloSurfaceOptions { PreferVsync = vsync });
+        new SimdSkiaSurfaceOptions { PreferVsync = vsync });
 
     Console.WriteLine($"backend: {presenter.Name}, wgpu={presenter.BackendType}, format={presenter.Format}, present={presenter.PresentMode}");
     Console.WriteLine($"surface: {presenter.Width}x{presenter.Height} px, vsync={vsync}, max-fps={maxFps}");

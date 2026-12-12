@@ -7,7 +7,7 @@ namespace BubuUI.Platform.Windows;
 
 /// <summary>
 /// AppBuilder 扩展（D101）：注册 Win32 桌面生命周期——把 <see cref="Application.MainWindow"/>
-/// 的描述材料化为 Win32 窗口 + 表面（<c>ISurfaceFactory</c>，另经 <c>UseVello()</c> 注册）+
+/// 的描述材料化为 Win32 窗口 + 表面（<c>ISurfaceFactory</c>，另经 <c>UseSimdSkia()</c> 注册）+
 /// <see cref="WindowHost"/> 帧循环，跑至窗口关闭。
 /// </summary>
 [SupportedOSPlatform("windows")]
@@ -65,7 +65,7 @@ internal sealed class ClassicDesktopLifetime : IApplicationLifetime, IWindowLife
             var textPainter = app.Services.GetService<ITextPainter>();
             var surfaceFactory = app.Services.GetService<ISurfaceFactory>()
                 ?? throw new InvalidOperationException(
-                    "No ISurfaceFactory registered. Add a render backend first (e.g. AppBuilder.UseVello()).");
+                    "No ISurfaceFactory registered. Add a render backend first (e.g. AppBuilder.UseSimdSkia()).");
 
             var width = window.Width > 0 ? (int)window.Width : 960;
             var height = window.Height > 0 ? (int)window.Height : 640;

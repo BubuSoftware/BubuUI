@@ -30,7 +30,7 @@
     <Project Path="src/BubuUI.Platform.Windows/BubuUI.Platform.Windows.csproj" />
     <Project Path="src/BubuUI.Platform.Linux/BubuUI.Platform.Linux.csproj" />
     <Project Path="src/BubuUI.Platform.MacOS/BubuUI.Platform.MacOS.csproj" />
-    <Project Path="src/BubuUI.Rendering.Vello/BubuUI.Rendering.Vello.csproj" />
+    <Project Path="src/BubuUI.Rendering.SimdSkia/BubuUI.Rendering.SimdSkia.csproj" />
     <Project Path="src/BubuUI.Rendering/BubuUI.Rendering.csproj" />
     <Project Path="src/BubuUI.Themes.Fluent/BubuUI.Themes.Fluent.csproj" />
     <Project Path="src/BubuUI.Templates/BubuUI.Templates.csproj" />

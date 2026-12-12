@@ -1,4 +1,4 @@
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Xunit;
 
@@ -26,7 +26,7 @@ public class ColorEmojiScalingTests
         list.Add(new PushTransform(Transform.Scale(scale)));
         painter.Paint(list, "😀😀😀", size, new(8, 8), Color.Black);
         list.Add(new PopTransform());
-        using var backend = new VelloSparseBackend();
+        using var backend = new SimdSkiaSparseBackend();
         var frame = new RenderTarget(600, 400);
         backend.Render(list, frame);
         var count = 0;

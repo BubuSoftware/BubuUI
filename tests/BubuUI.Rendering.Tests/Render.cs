@@ -1,6 +1,6 @@
 using BubuUI;
 using BubuUI.Rendering;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using Xunit;
 
 namespace BubuUI.Rendering.Tests;
@@ -10,7 +10,7 @@ public static class Render
 {
     public static RenderTarget Frame(DisplayList list, int width, int height)
     {
-        using var backend = new VelloCpuBackend(new VelloBackendOptions
+        using var backend = new SimdSkiaCpuBackend(new SimdSkiaBackendOptions
         {
             UseCpu = true,
             ValidateDisplayList = true,
@@ -39,19 +39,11 @@ public static class Render
     /// </summary>
     public static bool TryCreateGpuBackend(out IRenderBackend backend)
     {
-        try
-        {
-            var gpu = new VelloCpuBackend(new VelloBackendOptions { UseCpu = false, ValidateDisplayList = true });
-            var probe = new RenderTarget(32, 32);
-            gpu.Render(new DisplayList(new Size(32, 32)), probe);
-            backend = gpu;
-            return true;
-        }
-        catch
-        {
-            backend = null!;
-            return false;
-        }
+        // The SimdSkia migration removed the wgpu/GPU path; only the deterministic CPU
+        // backend remains. GPU-specific tests must skip instead of silently comparing
+        // the CPU backend against itself.
+        backend = null!;
+        return false;
     }
 
     /// <summary>仓库根目录（含 BubuUI.slnx 的最近祖先）。</summary>

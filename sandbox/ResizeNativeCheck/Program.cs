@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 using BubuUI;
 using BubuUI.Controls;
 using BubuUI.Platform.Windows;
-using BubuUI.Rendering.Vello;
+using BubuUI.Rendering.SimdSkia;
 using BubuUI.Text.Shaping;
 using Gallery;
 
@@ -14,8 +14,8 @@ using var shaper = TextShaperFactory.TryCreate();
 using var text = shaper is null ? null : new HarfBuzzTextPainter(shaper);
 if (text is not null) TextMeasurer.Current = text;
 using var window = new Win32Window("BubuUI live resize selfcheck", 720, 480);
-using var presenter = VelloSurfaceBackend.Create(window.Handle, window.ClientWidth, window.ClientHeight,
-    new VelloSurfaceOptions { PreferVsync = false, ValidateDisplayList = true });
+using var presenter = SimdSkiaSurfaceBackend.Create(window.Handle, window.ClientWidth, window.ClientHeight,
+    new SimdSkiaSurfaceOptions { PreferVsync = false, ValidateDisplayList = true });
 using var root = new StackPanel { Padding = 16, Gap = 12 };
 var heading = new TextBlock { FontSize = 18, TextWrapping = TextWrapping.Wrap };
 heading.AddRun("Drag resizing rebuilds layout immediately: 中文和 emoji 😀 stay at the same font size while lines and control positions follow the available width.");
